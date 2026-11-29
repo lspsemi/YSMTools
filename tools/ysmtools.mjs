@@ -23,8 +23,10 @@
 //                                  delete release v<ver> and its tag; --reopen-card also marks the card
 //                                  "in development" again and restores the site version
 //   revert <commit> --yes          undo one commit on main as a new commit (no force push)
+//   redeploy [--no-watch] --yes    re-run the GitHub Pages deployment of the current main
+//                                  (when an automatic deployment failed); waits for the result
 //
-// Without --yes, code / release / undo-* / revert only print what they would do.
+// Without --yes, code / release / undo-* / revert / redeploy only print what they would do.
 // Items with "publish": false are removed from every upload and from release notes.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -37,7 +39,7 @@ const REPO_URL = 'https://github.com/lspsemi/YSMTools.git';
 const GH_REPO = 'lspsemi/YSMTools';
 const CHANGELOG = 'site/changelog.json';
 const SITE_HTML = 'site/index.html';
-const EXCLUDE = ['AGENTS.md', 'CLAUDE.md', 'docs', '.claude', 'output', '介绍视频', '打包软件.bat', '发布到GitHub.bat', 'public/__test__'];
+const EXCLUDE = ['AGENTS.md', 'CLAUDE.md', 'docs', '.claude', 'output', '介绍视频', '打包软件.bat', '发布到GitHub.bat', 'tools/ysmtools-menu.mjs', 'public/__test__'];
 const SITE_PATHS = ['site', '.github/workflows/pages.yml', 'tools/update-site-icons.mjs', 'tools/ysmtools.mjs', 'tools/publish-site-changelog.mjs'];
 const INSTALLER_DIR = 'src-tauri/target/release/bundle/nsis';
 // Installer names (docs §83): Tauri names the local file after productName ("YSM工具" from
@@ -275,12 +277,24 @@ function checkUploadedAsset(version, src) {
   console.log(`Installer on GitHub: ${a.name}, ${a.size} bytes (matches the local file).`);
 }
 
+/* ---------------- GitHub Pages ---------------- */
+const PAGES_WORKFLOW = 'pages.yml';
+const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const pagesRuns = (limit, extra = []) => JSON.parse(gh(['run', 'list', '-R', GH_REPO, '--workflow', PAGES_WORKFLOW, '--limit', String(limit), ...extra,
+  '--json', 'databaseId,status,conclusion,createdAt,headSha,event,displayTitle,url'], { quiet: true }));
+const fmtRun = r => `${r.status === 'completed' ? r.conclusion : r.status} ${r.createdAt.replace('T', ' ').slice(0, 16)} UTC ${short(r.headSha)} [${r.event}] ${r.displayTitle}`;
+const pagesUrl = () => { try { return gh(['api', `repos/${GH_REPO}/pages`, '--jq', '.html_url'], { quiet: true }); } catch { return `https://${GH_REPO.split('/')[0]}.github.io/${GH_REPO.split('/')[1]}/`; } };
+
 /* ---------------- commands ---------------- */
 const commands = {
   status() {
     const head = fetchMain();
     console.log(`YSMTools main: ${short(head)}\n` + git(['log', '--format=%h %ad %s', '--date=short', '-8', head]).split('\n').map(l => '  ' + l).join('\n'));
     console.log('\nReleases:\n' + gh(['release', 'list', '-R', GH_REPO, '--limit', '10'], { quiet: true }));
+    try {
+      const last = pagesRuns(1)[0];
+      if (last) console.log(`\nPages deployment: ${fmtRun(last)}` + (last.conclusion === 'failure' || last.conclusion === 'cancelled' ? '\n  -> failed; run "redeploy" (bat menu R) to deploy again' : ''));
+    } catch { console.log('\nPages deployment: could not read workflow runs.'); }
     const data = readChangelog(), dev = data.entries.find(e => e.status === 'dev');
     const hidden = dev ? (dev.items || []).filter(i => !isPublic(i)).length : 0;
     console.log(dev ? `\nLocal dev card: V${dev.version}, ${dev.items?.length || 0} item(s), ${hidden} kept local only` : '\nLocal changelog: no dev card');
@@ -415,6 +429,31 @@ const commands = {
       const parent = fetchMain();
       commitAndPush(parent, siteTree(parent), `Reopen ${version}: undo release on the site`, true);
     }
+  },
+
+  redeploy({ yes, flags }) {
+    const head = fetchMain();
+    const runs = pagesRuns(5);
+    console.log(`Recent Pages deployments (${PAGES_WORKFLOW}):\n` + (runs.length ? runs.map(r => '  ' + fmtRun(r)).join('\n') : '  (none)'));
+    const active = runs.find(r => r.status !== 'completed');
+    if (active) console.log(`Note: a deployment is still running (${active.url}); starting a new one cancels it (concurrency group "pages").`);
+    else if (runs[0]?.conclusion === 'success' && runs[0].headSha === head) console.log('The latest deployment of the current main succeeded; redeploying is usually not needed.');
+    console.log(`Would start ${PAGES_WORKFLOW} on main (${short(head)} "${git(['log', '-1', '--format=%s', head])}") and deploy site/ to ${pagesUrl()}`);
+    if (!yes) return console.log('Preview only. Add --yes to redeploy.');
+    const since = Date.now() - 5000;
+    gh(['workflow', 'run', PAGES_WORKFLOW, '-R', GH_REPO, '--ref', 'main'], { quiet: true });
+    console.log('Deployment started. Waiting for the run to appear...');
+    let run;
+    for (let i = 0; i < 20 && !run; i++) {
+      sleep(3000);
+      run = pagesRuns(5, ['--event', 'workflow_dispatch']).find(r => Date.parse(r.createdAt) >= since);
+    }
+    if (!run) fail(`Started, but the run did not show up yet. Check https://github.com/${GH_REPO}/actions/workflows/${PAGES_WORKFLOW}`);
+    console.log(`Run: ${run.url}`);
+    if (flags.has('--no-watch')) return;
+    try { execFileSync('gh', ['run', 'watch', String(run.databaseId), '-R', GH_REPO, '--exit-status', '--interval', '5'], { cwd: root, stdio: 'inherit' }); }
+    catch { fail(`Deployment failed again. Log: ${run.url}  (GitHub may be having an outage; try later, or run "gh run view ${run.databaseId} -R ${GH_REPO} --log-failed")`); }
+    console.log(`Deployed: ${pagesUrl()} (allow about a minute for the CDN).`);
   },
 
   revert({ args, yes, flags }) {

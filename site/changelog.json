@@ -2,6 +2,27 @@
   "_format": "entries newest first; every entry has a version. status \"dev\" = in development (at most one, first); no status = released. date: \"YYYY-MM-DD HH:MM\" locally, published as \"YYYY-MM-DD\". item type: new | improve | fix. zh/en text; `backticks` become <code>.",
   "entries": [
     {
+      "version": "1.1.23",
+      "date": "2026-11-30",
+      "items": [
+        {
+          "type": "new",
+          "zh": "新增启动窗口（设置 → 窗口 → 启动窗口，默认开启，下次启动生效）：启动时先播放一个小窗口，Logo 垫在不断变形的 Expressive 形状上，下方显示版本号和波浪进度条；播放时长可在设置中调节（1–20 秒，默认 3 秒），播放结束后才启动主窗口，启动窗口随之淡出。设置里可以预览效果。",
+          "en": "Added a splash window (Settings → Windows → Splash window, on by default, takes effect on the next start): when the app starts, a small window plays the logo on a morphing Expressive shape with the version and a wavy progress bar. Its play time can be set in Settings (1–20 s, 3 s by default); the main window starts only when it ends, and the splash fades out. It can be previewed from Settings."
+        },
+        {
+          "type": "new",
+          "zh": "3D 预览加载模型时改用 Material 3 Expressive 风格动画：进度条变成波浪进度条（完成时变平），沙漏换成像安卓原生那样不断变形、旋转的形状加载指示器；模型库生成封面时的指示器也同步更换。",
+          "en": "Loading a model in the 3D preview now uses Material 3 Expressive animations: the progress bar is a wavy progress indicator (it flattens when complete), and the hourglass is replaced by a morphing, rotating shape loading indicator like the one in native Android. The indicator beside cover generation in the library uses it too."
+        },
+        {
+          "type": "new",
+          "zh": "工具栏新增静音按钮（默认不静音，可在 设置 → 工具栏 中隐藏）：静音后模型的声音全部静音，模型播放声音时模型状态面板显示带 × 的扬声器。",
+          "en": "Added a mute button to the toolbar (unmuted by default; can be hidden in Settings → Toolbar). While muted, all model sounds are silent and the model status panel shows a crossed-out speaker when the model plays a sound."
+        }
+      ]
+    },
+    {
       "version": "1.1.22",
       "date": "2026-11-25",
       "items": [
