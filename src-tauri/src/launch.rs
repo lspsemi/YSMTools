@@ -46,8 +46,9 @@ pub fn load() -> LaunchOptions {
 }
 
 /// Creates the main window from tauri.conf.json (`"create": false` there) with
-/// the browser arguments for `options`.
-pub fn create_main_window(app: &tauri::App, options: LaunchOptions) -> tauri::Result<()> {
+/// the browser arguments for `options`. With the 启动窗口 on (splash.rs, 第 105 节)
+/// it is created only when the splash has finished playing.
+pub fn create_main_window(app: &AppHandle, options: LaunchOptions) -> tauri::Result<()> {
   let config = app
     .config()
     .app
@@ -56,13 +57,13 @@ pub fn create_main_window(app: &tauri::App, options: LaunchOptions) -> tauri::Re
     .find(|window| window.label == "main")
     .cloned()
     .expect("tauri.conf.json has no main window");
-  let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+  let mut builder = tauri::WebviewWindowBuilder::from_config(app, &config)?;
   if let Some(args) = browser_args(options) {
     builder = builder.additional_browser_args(&args);
   }
   // 独立窗口 (第 62 节): `window.open('./popout.html')` gets a real window
   // that keeps the opener relationship, so the page can move elements into it.
-  let handle = app.handle().clone();
+  let handle = app.clone();
   builder = builder.on_new_window(move |url, features| crate::popout::new_window(&handle, url, features));
   // A reload of the main page orphans its pop-outs (their page can no longer
   // be scripted and may unload without the window closing): close them, the
@@ -72,7 +73,11 @@ pub fn create_main_window(app: &tauri::App, options: LaunchOptions) -> tauri::Re
       crate::popout::close_all(window.app_handle());
     }
   });
-  builder.build()?;
+  // Hidden until the remembered size and position are applied (第 93 节).
+  let saved = crate::window_state::load();
+  builder = builder.visible(false);
+  let window = builder.build()?;
+  crate::window_state::restore(&window, saved);
   Ok(())
 }
 

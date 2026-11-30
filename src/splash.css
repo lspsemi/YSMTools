@@ -1,0 +1,70 @@
+/* 启动窗口 (第 105、107 节, src/splash.js). Window 760×860, transparent; the 360×440
+   splash sits in its center among random Expressive shapes (.splash-bit). The badge
+   floats over a rounded surface card. One random hue per start (--splash-hue)
+   drives the shape, the halo and the progress bar; the logo keeps its own
+   light palette (第 49、83 节). */
+html.splash-page,html.splash-page body{height:100%;margin:0;overflow:hidden;background:transparent}
+html.splash-page.is-browser body{background:var(--md-sys-color-surface-dim,var(--md-sys-color-surface))}
+.splash{
+  --splash-shape:oklch(0.9 0.075 var(--splash-hue));
+  --splash-halo:oklch(0.95 0.045 calc(var(--splash-hue) + 40));
+  --splash-active:oklch(0.55 0.16 var(--splash-hue));
+  --splash-track:oklch(0.88 0.04 var(--splash-hue));
+  position:absolute;left:50%;top:50%;width:360px;height:440px;margin:-220px 0 0 -180px;box-sizing:border-box;cursor:default;
+  transform-origin:50% 55%
+}
+/* Scene = the whole window; .splash-floor = the splash box on the "desktop"
+   (ground shadow and landing ripple stay there while the splash is tossed). */
+.splash-scene{position:fixed;inset:0;overflow:hidden;cursor:default}
+.splash-floor{position:absolute;left:50%;top:50%;width:360px;height:440px;margin:-220px 0 0 -180px;pointer-events:none}
+.splash-floor i{position:absolute;display:block;box-sizing:border-box}
+.splash-ground-card,.splash-ripple-card{left:32px;right:32px;top:164px;bottom:16px;border-radius:28px}
+.splash-ground-badge{left:72px;top:44px;width:216px;height:144px;border-radius:50%}
+.splash-ground{position:absolute;inset:0;filter:blur(14px);opacity:.2}
+.splash-ground i{background:oklch(0.2 0.03 var(--splash-hue))}
+[data-theme=dark] .splash-ground{opacity:.45}
+.splash-ripple{position:absolute;inset:0;opacity:0;--splash-active:oklch(0.55 0.16 var(--splash-hue));animation:splash-ripple .7s .34s cubic-bezier(.2,0,0,1) both}
+[data-theme=dark] .splash-ripple{--splash-active:oklch(0.82 0.11 var(--splash-hue))}
+.splash-ripple i{border:2px solid var(--splash-active)}
+/* Bits: each lands after the splash, closest first, with a small ring on impact. */
+.splash-bits{position:absolute;left:50%;top:50%;width:0;height:0}
+.splash-bit{position:absolute}
+.splash-bit svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1.5px oklch(0.2 0.03 0 / .18))}
+.splash-bit path{fill:var(--bit-color)}
+.splash-bit::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:1.5px solid var(--bit-color);opacity:0;animation:splash-bit-ring .55s var(--bit-ring,.9s) cubic-bezier(.2,0,0,1) both}
+.splash-scene.is-leaving .splash-bit{animation:splash-bit-out .4s cubic-bezier(.3,0,.8,.15) both}
+.splash-scene.is-leaving .splash-floor{opacity:0;transition:opacity .3s}
+[data-theme=dark] .splash{--splash-active:oklch(0.82 0.11 var(--splash-hue));--splash-track:oklch(0.38 0.04 var(--splash-hue));--splash-halo:oklch(0.42 0.06 calc(var(--splash-hue) + 40))}
+.splash-badge{position:absolute;left:50%;top:8px;width:216px;height:216px;margin-left:-108px;z-index:1;display:grid;place-items:center}
+.splash-badge>svg{position:absolute;overflow:visible}
+.splash-halo{inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px)}
+.splash-halo path{fill:var(--splash-halo)}
+.splash-shape{inset:22px;width:calc(100% - 44px);height:calc(100% - 44px)}
+.splash-shape path{fill:var(--splash-shape)}
+.splash-logo{position:relative;width:46%;height:auto;animation:splash-breathe 2.4s ease-in-out infinite}
+.splash-card{
+  position:absolute;left:32px;right:32px;top:164px;bottom:16px;box-sizing:border-box;padding:68px 24px 20px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  border-radius:var(--md-sys-shape-corner-extra-large,28px);color:var(--md-sys-color-on-surface);
+  background:linear-gradient(to bottom,color-mix(in oklch,var(--splash-active) 7%,var(--md-sys-color-surface-container-low)),var(--md-sys-color-surface-container-low) 55%);
+  box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--splash-active) 10%,transparent)
+}
+/* Version as a small tonal chip. */
+.splash-version{padding:2px 10px;border-radius:8px;background:color-mix(in oklch,var(--splash-active) 12%,transparent)}
+.splash-name{margin:0;font-size:22px;line-height:28px;font-weight:500;letter-spacing:0}
+.splash-version{margin:0;min-height:16px;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant)}
+.splash-progress{width:216px;height:12px;margin-top:22px;overflow:visible}
+.splash-progress path{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.splash-progress-wave{stroke:var(--splash-active)}
+.splash-progress-track{stroke:var(--splash-track)}
+.splash-progress-stop{fill:var(--splash-active);transition:opacity .2s}
+.splash-status{margin:10px 0 0;min-height:16px;font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-sys-color-on-surface-variant)}
+.splash :is(.splash-name,.splash-version,.splash-status){opacity:0;transition:opacity .25s}
+.splash.has-text :is(.splash-name,.splash-version,.splash-status){opacity:1}
+.splash.is-leaving{animation:splash-out .42s cubic-bezier(.3,0,.8,.15) both}
+@keyframes splash-ripple{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(1.1,1.08)}}
+@keyframes splash-bit-ring{0%{opacity:.7;transform:scale(.7)}100%{opacity:0;transform:scale(1.7)}}
+@keyframes splash-bit-out{to{opacity:0;transform:translate(calc(var(--bit-dx) * -.6),calc(var(--bit-dy) * -.6)) scale(.4)}}
+@keyframes splash-out{to{opacity:0;scale:1.08}}
+@keyframes splash-breathe{50%{scale:1.04}}
+@media (prefers-reduced-motion:reduce){.splash.is-leaving,.splash-scene.is-leaving .splash-bit{animation-duration:.01s;animation-delay:0s}.splash-logo,.splash-ripple,.splash-bit::after{animation:none}}

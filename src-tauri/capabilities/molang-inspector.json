@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "molang-inspector",
-  "description": "Molang 监视器 window (第 61 节): custom title bar drag/resize, close, events to the main window",
-  "windows": ["molang-inspector"],
+  "description": "Molang 监视器 (第 61 节) and 轮盘搜索 (第 81 节) windows: custom title bar drag/resize, close, events to the main window",
+  "windows": ["molang-inspector", "wheel-search"],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",

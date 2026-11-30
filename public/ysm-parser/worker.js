@@ -30,7 +30,9 @@ self.onmessage = async ({ data }) => {
     fs.mkdir('/output');
     const bytes = data?.bytes || data;
     fs.writeFile('/input/model.ysm', new Uint8Array(bytes));
-    module.callMain(['-i', '/input', '-o', '/output', ...(data?.rawGeometry ? ['--raw-geometry'] : [])]);
+    // Always raw faces (.ysmgeo): the preview draws what the game draws (第 88 节).
+    // V1/V2 packs have no raw geometry and still come out as JSON.
+    module.callMain(['-i', '/input', '-o', '/output', '--raw-geometry']);
     const entries = collectFiles(fs, '/output/model');
     if (!entries.length) throw new Error('YSMParser 没有生成可预览的模型文件');
     self.postMessage({ entries }, entries.map(([, bytes]) => bytes.buffer));

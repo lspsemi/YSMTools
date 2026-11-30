@@ -19,7 +19,8 @@ export const movementIndicator=state=>MOVEMENT_OF_STATE[state]||null;
 
 const icon=name=>`<span class="material-symbol-icon" aria-hidden="true">${name}</span>`;
 // Speaker body plus three waves; CSS shows the waves one by one, then hides them together.
-const SPEAKER=`<svg class="model-status-speaker" viewBox="0 0 24 24" aria-hidden="true"><path class="speaker-body" d="M3 9.5h3.6L11 5.6v12.8l-4.4-3.9H3z"/><path class="speaker-wave w1" d="M14 9.6a3.4 3.4 0 0 1 0 4.8"/><path class="speaker-wave w2" d="M16.3 7.3a6.6 6.6 0 0 1 0 9.4"/><path class="speaker-wave w3" d="M18.6 5a9.8 9.8 0 0 1 0 14"/></svg>`;
+// While muted (toolbar 静音) the waves are replaced by an × (.is-muted).
+const SPEAKER=`<svg class="model-status-speaker" viewBox="0 0 24 24" aria-hidden="true"><path class="speaker-body" d="M3 9.5h3.6L11 5.6v12.8l-4.4-3.9H3z"/><path class="speaker-wave w1" d="M14 9.6a3.4 3.4 0 0 1 0 4.8"/><path class="speaker-wave w2" d="M16.3 7.3a6.6 6.6 0 0 1 0 9.4"/><path class="speaker-wave w3" d="M18.6 5a9.8 9.8 0 0 1 0 14"/><path class="speaker-mute" d="M15 9l6 6M21 9l-6 6"/></svg>`;
 
 export function createModelStatus(viewport){
   const root=document.createElement('div');
@@ -31,7 +32,8 @@ export function createModelStatus(viewport){
   let last={};
   /**
    * state: {visible, labelHtml, labelText, action (wheel action playing),
-   * sound, play (操控模式), movement (indicator key or null)}
+   * sound, muted (sound is playing but 静音 is on), play (操控模式),
+   * movement (indicator key or null)}
    */
   function update(state){
     const visible=!!state?.visible;
@@ -40,6 +42,7 @@ export function createModelStatus(viewport){
     if(state.labelHtml!==last.labelHtml){label.innerHTML=state.labelHtml;label.title=state.labelText||'';}
     if(state.action!==last.action){kind.textContent=state.action?'animation':'accessibility_new';root.classList.toggle('is-action',!!state.action);}
     if(state.sound!==last.sound){sound.hidden=!state.sound;}
+    if(!!state.muted!==!!last.muted){sound.classList.toggle('is-muted',!!state.muted);sound.title=state.muted?tr('已静音（模型正在播放声音）'):tr('正在播放声音');}
     if(state.play!==last.play)moves.hidden=!state.play;
     if(state.movement!==last.movement){
       for(const [key,item] of moveItems){const on=key===state.movement;item.classList.toggle('is-active',on);if(on)item.setAttribute('aria-current','true');else item.removeAttribute('aria-current');}

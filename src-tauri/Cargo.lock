@@ -4801,7 +4801,7 @@ dependencies = [
 
 [[package]]
 name = "ysm-preview"
-version = "1.1.13"
+version = "1.1.25"
 dependencies = [
  "percent-encoding",
  "serde",

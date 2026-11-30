@@ -1,10 +1,10 @@
 import './library.css';
 import { getLibraryBackend } from './backend.js';
-import { readLibraryModel, readModelInfo, readPackBytes, renderCover, releaseCoverRenderer, openCoverSession } from './thumbnail.js';
+import { readLibraryModel, readModelInfo, readPackBytes, renderCover, releaseCoverRenderer, openCoverSession, COVER_LAYOUT } from './thumbnail.js';
 import { writeConfig } from '../app-config.js';
-import { icon, escapeText, sorters, readSavedView, coverButtonHtml, revealCover } from './cover-card.js';
+import { icon, escapeText, sorters, readSavedView, coverButtonHtml, revealCover, modelName, modelInfo } from './cover-card.js';
 import { tr } from '../i18n.js';
-import { hourglassHtml } from '../import-progress.js';
+import { loadingIndicatorHtml, startLoadingIndicators } from '../loading-indicator.js';
 
 // The model library page: a Steam-style grid of 2:3 character covers (or a
 // detail list), shown page by page, with batch import (pickers or drag and
@@ -75,7 +75,7 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
         <div class="library-toolbar-main">
           <div class="library-chips" role="radiogroup" aria-label="${tr('筛选')}"></div>
           <button class="library-chip library-dir-scope" id="library-dir-scope" type="button" aria-haspopup="menu" hidden></button>
-          <div class="library-progress" id="library-progress" hidden><span class="library-progress-text"></span><progress max="1" value="0"></progress>${hourglassHtml('is-compact library-progress-hourglass')}</div>
+          <div class="library-progress" id="library-progress" hidden><span class="library-progress-text"></span><progress max="1" value="0"></progress>${loadingIndicatorHtml('is-compact library-progress-hourglass')}</div>
           <button class="md-button text library-sort" id="library-sort" type="button" aria-haspopup="menu"></button>
           <div class="library-pager-mini" id="library-pager-mini"></div>
         </div>
@@ -127,7 +127,7 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
     <div class="library-drop" id="library-drop" aria-hidden="true" hidden><div>${icon('upload')}<strong>${tr('松开以导入到模型库')}</strong><span>${tr('.zip / .ysm 模型包、模型文件夹，或包含多个模型的文件夹')}</span></div></div>
     <dialog class="md-dialog library-frame-dialog" id="library-frame-dialog" aria-labelledby="library-frame-title"><form method="dialog">
       <h2 class="md-dialog-title" id="library-frame-title">${tr('调整封面')}<span class="library-frame-name"></span></h2>
-      <div class="library-frame-card"><img class="library-frame-layer" data-layer="background" alt="" hidden><canvas role="img" aria-label="${tr('封面实时预览')}" hidden></canvas><img class="library-frame-layer" data-layer="foreground" alt="" hidden><span class="spinner" aria-hidden="true"></span></div>
+      <div class="library-frame-card"><img class="library-frame-layer" data-layer="background" alt="" hidden><canvas role="img" aria-label="${tr('封面实时预览')}" hidden></canvas><img class="library-frame-layer" data-layer="foreground" alt="" hidden><span class="library-cover-caption"></span><span class="spinner" aria-hidden="true"></span></div>
       <div class="library-frame-controls"><button class="icon-button" type="button" data-frame="play" title="${tr('播放')}" aria-label="${tr('播放')}">${icon('play_arrow')}</button><input class="md-range" id="library-frame-range" type="range" min="0" max="1" step="0.01" value="0" aria-label="${tr('封面所在时间')}"><output for="library-frame-range"></output></div>
       <div class="md-dialog-actions"><button class="md-button text" value="cancel">${tr('取消')}</button><button class="md-button filled" value="save" disabled>${tr('保存封面')}</button></div>
     </form></dialog>
@@ -236,7 +236,7 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
   const isMounted=model=>view.dirScope==='all'?model.mounts.length>0:model.mounts.some(mount=>mount.dir===view.dirScope);
   function matching(){
     const text=query.trim().toLowerCase();
-    return library.models.filter(model=>!text||model.name.toLowerCase().includes(text)||model.fileName.toLowerCase().includes(text));
+    return library.models.filter(model=>!text||model.name.toLowerCase().includes(text)||modelName(model).toLowerCase().includes(text)||model.fileName.toLowerCase().includes(text));
   }
   function visibleModels(){
     return matching().filter(model=>view.filter==='all'||(view.filter==='mounted')===isMounted(model)).sort(sorters[view.sort]);
@@ -286,9 +286,9 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
   function coverHtml(model,badges=''){
     const checked=selected.has(model.id);
     return `<div class="library-cover-wrap">
-        ${coverButtonHtml(model,`data-action="open" aria-label="${tr('在查看器中打开 {0}', escapeText(model.name))}"`)}
+        ${coverButtonHtml(model,`data-action="open" aria-label="${tr('在查看器中打开 {0}', escapeText(modelName(model)))}"`)}
         ${badges?`<span class="library-badges">${badges}</span>`:''}
-        <button class="library-check" type="button" data-action="select" role="checkbox" aria-checked="${checked}" aria-label="${tr('选择 {0}', escapeText(model.name))}" title="${tr('选择（Shift 连选）')}">${icon('check')}</button>
+        <button class="library-check" type="button" data-action="select" role="checkbox" aria-checked="${checked}" aria-label="${tr('选择 {0}', escapeText(modelName(model)))}" title="${tr('选择（Shift 连选）')}">${icon('check')}</button>
       </div>`;
   }
   function itemActions(model){
@@ -303,7 +303,7 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
     return `<div class="library-tile${checked?' is-selected':''}" role="listitem" data-id="${model.id}">
       ${coverHtml(model,badgesHtml(model))}
       <div class="library-tile-footer">
-        <div class="library-tile-text"><strong title="${escapeText(model.name)}">${escapeText(model.name)}</strong><span>${typeLabel(model)} · ${formatSize(model.size)}</span></div>
+        <div class="library-tile-text"><strong title="${escapeText(modelName(model))}">${escapeText(modelName(model))}</strong><span>${typeLabel(model)} · ${formatSize(model.size)}</span></div>
         ${itemActions(model)}
       </div>
     </div>`;
@@ -311,7 +311,7 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
   // Detail list row: cover on the left, the pack's details on the right.
   // Clicking the details behaves like clicking the cover.
   function row(model){
-    const checked=selected.has(model.id),info=model.info;
+    const checked=selected.has(model.id),info=modelInfo(model);
     const fact=(label,value)=>value?`<div><dt>${label}</dt><dd>${value}</dd></div>`:'';
     const mounted=model.mounts.map(mount=>escapeText(labels.get(mount.dir))).filter(Boolean).join('、');
     let details;
@@ -324,7 +324,7 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
     return `<div class="library-row${checked?' is-selected':''}" role="listitem" data-id="${model.id}">
       ${coverHtml(model)}
       <div class="library-row-body" data-action="open">
-        <div class="library-row-title"><strong title="${escapeText(model.name)}">${escapeText(model.name)}</strong>${badgesHtml(model)}</div>
+        <div class="library-row-title"><strong title="${escapeText(modelName(model))}">${escapeText(modelName(model))}</strong>${badgesHtml(model)}</div>
         <span class="library-row-file" title="${escapeText(model.fileName)}">${tr('{0} · {1} · {2} · {3} 导入', escapeText(model.fileName), typeLabel(model), formatSize(model.size), formatDate(model.importedAt))}</span>
         ${details}
       </div>
@@ -409,10 +409,10 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
     view.page=next;render();scrollToGrid();
   }
 
-  // `covers` shows the hourglass beside the bar (cover generation only).
+  // `covers` shows the loading indicator beside the bar (cover generation only, 第 108 节).
   function setProgress(done,total,text,covers=false){
     const element=$('#library-progress');element.hidden=total===0;
-    element.querySelector('.library-progress-hourglass').hidden=!covers;
+    element.querySelector('.library-progress-hourglass').hidden=!covers;if(covers&&total)startLoadingIndicators();
     $('#library-toolbar').hidden=library.models.length===0&&total===0;
     element.querySelector('.library-progress-text').textContent=text;
     element.querySelector('progress').max=total||1;element.querySelector('progress').value=done;
@@ -423,7 +423,7 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
   async function generateCovers(models){
     let done=0;const failed=[];
     for(const model of models){
-      setProgress(done,models.length,tr('正在生成封面 {0} / {1}：{2}', done+1, models.length, model.name),true);
+      setProgress(done,models.length,tr('正在生成封面 {0} / {1}：{2}', done+1, models.length, modelName(model)),true);
       try{
         // A frame picked in the cover editor is kept.
         const {blob,name,info}=await renderCover(await readLibraryModel(backend,model),model.info?.coverTime??null);
@@ -433,7 +433,7 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
         dropCover(model.id);
         const record=library.models.find(item=>item.id===model.id);
         if(record){record.hasThumbnail=true;record.info=info;if(name)record.name=name;patchTile(record);}
-      }catch(error){console.error('Could not render cover:',model.fileName,error);failed.push(model.name);}
+      }catch(error){console.error('Could not render cover:',model.fileName,error);failed.push(modelName(model));}
       done++;
     }
     setProgress(0,0,'');
@@ -493,7 +493,8 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
     const output=element.querySelector('.library-frame-controls output'),play=element.querySelector('[data-frame=play]'),save=element.querySelector('[value=save]');
     const format=value=>value.toFixed(2);
     let session=null,playing=false;
-    element.querySelector('.library-frame-name').textContent=model.name;
+    element.querySelector('.library-frame-name').textContent=modelName(model);
+    card.querySelector('.library-cover-caption').textContent=modelName(model);
     for(const layer of Object.values(layers)){layer.hidden=true;layer.removeAttribute('src');}
     canvas.hidden=true;spinner.hidden=false;save.disabled=true;range.disabled=true;play.disabled=true;
     range.value='0';range.style.setProperty('--fill','0%');output.textContent='';
@@ -551,16 +552,18 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
   // Details of models imported before they were stored (or whose cover
   // failed) are read in the background, one at a time, for the rows shown.
   const infoPending=new Set(),infoFailed=new Set();let infoQueue=Promise.resolve();
+  // Info read before 第 95 节 has no i18n (the model's translated name, tips and
+  // authors); it is read again in every layout, keeping a picked cover frame.
+  const infoStale=model=>!model.info||!model.info.i18n;
   function fillInfo(models){
-    if(view.layout!=='list')return;
     for(const model of models){
-      if(model.info||infoPending.has(model.id)||infoFailed.has(model.id))continue;
+      if(!infoStale(model)||(!model.info&&view.layout!=='list')||infoPending.has(model.id)||infoFailed.has(model.id))continue;
       infoPending.add(model.id);
       infoQueue=infoQueue.then(async()=>{
         const record=library.models.find(entry=>entry.id===model.id);
         // Skipped when the row left the page meanwhile; read again when it returns.
-        if(!record||record.info||!grid.querySelector(`.library-row[data-id="${model.id}"]`)){infoPending.delete(model.id);return;}
-        try{record.info=await readModelInfo(await readLibraryModel(backend,record));await backend.setInfo(record.id,record.info);}
+        if(!record||!infoStale(record)||!grid.querySelector(`[data-id="${model.id}"]`)){infoPending.delete(model.id);return;}
+        try{const {coverTime,coverLayout}=record.info||{},info=await readModelInfo(await readLibraryModel(backend,record));if(coverTime!=null)info.coverTime=coverTime;if(coverLayout!=null)info.coverLayout=coverLayout;record.info=info;await backend.setInfo(record.id,info);}
         catch(error){console.error('Could not read model details:',record.fileName,error);infoFailed.add(record.id);}
         infoPending.delete(model.id);patchTile(record);
       });
@@ -672,7 +675,7 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
   // One toast for a batch: the successes, then the first failure.
   function reportErrors(errors,done){
     if(!errors.length){toast(done);return;}
-    const name=id=>library.models.find(model=>model.id===id)?.name??id;
+    const name=id=>{const model=library.models.find(entry=>entry.id===id);return model?modelName(model):id;};
     const first=errors[0];
     toast(tr('{0}{1} 项失败：{2}{3}：{4}', done?`${done}；`:'', errors.length, name(first.id), first.dir?` → ${labels.get(first.dir)??''}`:'', first.message));
   }
@@ -687,7 +690,7 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
       const where=dirs.length&&library.gameDirs.length>1?`（${dirs.map(id=>labels.get(id)).join('、')}）`:'';
       const kinds=new Set(models.filter(model=>ok.has(model.id)).flatMap(model=>model.mounts.map(mount=>mount.kind)));
       const note=mounted&&kinds.has('hardlink')?tr('，部分为硬链接'):mounted&&kinds.has('junction')?tr('，部分为目录联接'):'';
-      const single=ids.length===1?library.models.find(model=>model.id===ids[0])?.name:null;
+      const single=ids.length===1?modelName(library.models.find(model=>model.id===ids[0])??{name:null}):null;
       const subject=single??tr('{0} 个模型', ok.size);
       reportErrors(errors,ok.size?(mounted?tr('已挂载 {0}{1}{2}，重新加载游戏模型后生效', subject, where, note):tr('已取消挂载 {0}{1}', subject, where)):'');
     }catch(error){toast(error.message);}
@@ -706,7 +709,7 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
     }
     const current=new Set(model.mounts.map(mount=>mount.dir));
     const picked=await pickDirs({
-      title:tr('挂载“{0}”', model.name),intro:tr('勾选要挂载到的游戏目录，取消勾选会移除那里的链接。'),dirs,checked:current,confirm:tr('确定'),
+      title:tr('挂载“{0}”', modelName(model)),intro:tr('勾选要挂载到的游戏目录，取消勾选会移除那里的链接。'),dirs,checked:current,confirm:tr('确定'),
       status:dir=>current.has(dir.id)?`<span class="library-dir-status is-on">${tr('已挂载')}</span>`:model.conflicts.includes(dir.id)?`<span class="library-dir-status is-conflict">${tr('同名文件')}</span>`:'',
     });
     if(!picked)return;
@@ -742,14 +745,14 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
   async function removeModels(models){
     if(!models.length||busy)return;
     const mounted=models.filter(model=>model.mounts.length).length;
-    const names=models.slice(0,5).map(model=>`<li>${escapeText(model.name)}</li>`).join('')+(models.length>5?`<li>${tr('…等 {0} 个', models.length)}</li>`:'');
-    const title=models.length===1?tr('删除“{0}”？', models[0].name):tr('删除 {0} 个模型？', models.length);
+    const names=models.slice(0,5).map(model=>`<li>${escapeText(modelName(model))}</li>`).join('')+(models.length>5?`<li>${tr('…等 {0} 个', models.length)}</li>`:'');
+    const title=models.length===1?tr('删除“{0}”？', modelName(models[0])):tr('删除 {0} 个模型？', models.length);
     const answer=await dialog({title,body:`<p>${models.length===1?tr('将从模型库中删除这个模型及其封面'):tr('将从模型库中删除这些模型及其封面')}${mounted?tr('，并移除游戏目录中的链接（{0} 个已挂载）', mounted):''}${tr('。原始文件不受影响。')}</p>${models.length>1?`<ul class="library-dialog-list">${names}</ul>`:''}`,actions:[['cancel',tr('取消')],['delete',tr('删除'),'filled']]});
     if(answer!=='delete')return;
     busy=true;renderSelection();
     try{
       const {deleted,errors}=await backend.remove(models.map(model=>model.id));
-      const names=new Map(library.models.map(model=>[model.id,model.name]));
+      const names=new Map(library.models.map(model=>[model.id,modelName(model)]));
       for(const id of deleted){dropCover(id);selected.delete(id);}
       reportErrors(errors,deleted.length?(deleted.length===1?tr('已删除 {0}', names.get(deleted[0])):tr('已删除 {0} 个模型', deleted.length)):'');
       library.models=library.models.filter(model=>!deleted.includes(model.id));
@@ -870,8 +873,9 @@ export async function mountLibrary(container,{toast,openModel,cardWarmUp=()=>1})
   });
 
   await refresh();
-  // Covers missing from an earlier session (closed mid-batch) are rendered now.
-  const missing=library.models.filter(model=>!model.hasThumbnail);
+  // Covers missing from an earlier session (closed mid-batch), and 2:3 covers
+  // from before 第 112 节, are rendered now (a picked frame is kept).
+  const missing=library.models.filter(model=>!model.hasThumbnail||model.info?.coverLayout!==COVER_LAYOUT);
   if(missing.length){importing=true;generateCovers(missing).finally(()=>{importing=false;});}
   // Explorer thumbnails: warn when the provider is not installed, and hand
   // covers made before it existed to its cache (quietly, in the background).

@@ -10,7 +10,7 @@ const WHEEL=240,INNER=36,OUTER=110.4,LABEL_RADIUS=82.8,ICON_RADIUS=50,BADGE_RADI
 const CARD=280,CAPTION=34,WHEEL_PAD=20,WHEEL_CARD=CAPTION+WHEEL_PAD*2+WHEEL,ROW_GAP=18,COL_GAP=104,PAGE_GAP=12,PAGES_PER_ROW=4,MARGIN=28,HEADER=86;
 const PANEL_LINE=17,PANEL_PAD=14,PANEL_TEXT=CARD-PANEL_PAD*2,PILL_ROOM=120;
 
-const escapeXml=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+export const escapeXml=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 // Minecraft draws text with a 1px shadow in the same hue at 25% brightness.
 function shadowColor(color){
@@ -27,7 +27,7 @@ function runAttributes(run,fill){
   return attrs.join(' ');
 }
 // One <text> line of formatted runs, with the shadow layer for coloured runs.
-function textLine(runs,{x,y,size,anchor='middle',fill,weight=500,family}){
+export function textLine(runs,{x,y,size,anchor='middle',fill,weight=500,family}){
   const base=`x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" font-family="${escapeXml(family)}" text-anchor="${anchor}"`;
   const offset=Math.max(0.5,size/11);
   const shadow=runs.some(run=>shadowColor(run.color))?`<text ${base} transform="translate(${offset} ${offset})">${runs.map(run=>`<tspan ${runAttributes(run,shadowColor(run.color)||'transparent')}>${escapeXml(run.text)}</tspan>`).join('')}</text>`:'';
@@ -48,7 +48,7 @@ function splitRuns(runs,at){
   return [first,second];
 }
 // Greedy wrap of formatted runs to a pixel width.
-function wrapRuns(runs,width,measure,size){
+export function wrapRuns(runs,width,measure,size){
   const lines=[];let rest=runs;
   while(plainText(rest)){
     const chars=[...plainText(rest)];let fit=chars.length;
@@ -227,7 +227,7 @@ function pageRefPill(x,y,number,label,color,{theme,family,measure},align='start'
   return `<rect x="${left}" y="${y-11}" width="${width}" height="22" rx="11" fill="${theme.card}" stroke="${color}" stroke-width="1.5"/>${badge(left+12,y,number,color,family)}${textLine([{text:label}],{x:left+23,y:y+4,size:11,anchor:'start',fill:theme.onSurface,weight:600,family})}`;
 }
 
-async function rasterize(svg,width,height,scale,mime){
+export async function rasterize(svg,width,height,scale,mime){
   const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   try{
     const image=new Image();image.decoding='async';

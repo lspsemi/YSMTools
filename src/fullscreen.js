@@ -1,5 +1,5 @@
 // Two fullscreen modes (第 64 节):
-//   - app: the whole page (header button / F11);
+//   - app: the whole page (header button; F11 is the 3D view's, 第 86 节);
 //   - viewer: the 预览 3D view (#viewer-shell, toolbar button).
 //
 // Desktop (Tauri): the Fullscreen API is not used, so the browser never acts on

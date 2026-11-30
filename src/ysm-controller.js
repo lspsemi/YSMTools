@@ -1,4 +1,4 @@
-import { evaluateMolang, executeMolangStatements, animationLength, animationLoopMode, animationBlendWeight, executeTimeline, sampleAnimationBones } from './ysm-animation.js';
+import { evaluateMolang, executeMolangStatements, animationLength, animationLoopMode, animationBlendWeight, executeTimeline, sampleAnimationBones, runMolangEvent, flushDeferredCalls } from './ysm-animation.js';
 import { collectHoldTriggers, collectActionTriggers, resolveHoldAnimation, resolveSwingAnimation, resolveUseAnimation, mainAnimationFor } from './hand-items.js';
 
 const DEG=Math.PI/180;
@@ -6,6 +6,8 @@ const BUILTIN_STATE='ysm-builtin';
 const ENTRY_STATE_PREFIX='ysm-entry-';
 // EquipmentSlot.values() order in Minecraft 1.20.
 const EQUIPMENT_SLOTS=['mainhand','offhand','feet','legs','chest','head'];
+// LivingAnimatable.updateExpressionArgs: player_update's args[0] is the full-update flag (第 101 节).
+const UPDATE_ARGS=Object.freeze([1]),INIT_ARGS=Object.freeze([]);
 
 export function mergeControllerFiles(files=[]){
   const merged={};
@@ -192,15 +194,24 @@ class ControllerInstance {
   snapshot(){return {stateName:this.stateName,state:this.state,enterTime:this.enterTime,slots:this.slots.map(slot=>({...slot,timeline:{...slot.timeline}}))};}
   restore(saved){Object.assign(this,saved);}
   enter(stateName,state,context,now){
-    if(this.state)executeMolangStatements(this.state.on_exit,context);
-    executeMolangStatements(state.on_entry,context);
+    // transitionToEntry runs on_exit / on_entry client-side.
+    const clientSide=context.clientSide;context.clientSide=true;
+    try{
+      if(this.state)executeMolangStatements(this.state.on_exit,context);
+      executeMolangStatements(state.on_entry,context);
+    }finally{context.clientSide=clientSide;}
     context.audioChannel?.stopAll();
     for(const effect of state.sound_effects||[])context.audioChannel?.play(effect);
-    this.stateName=stateName;this.state=state;this.enterTime=now;
     const playsClips=stateName!==BUILTIN_STATE&&!stateName.startsWith(ENTRY_STATE_PREFIX);
+    // Each old clip slot flushes its deferred calls: the slots the new state
+    // does not use first, then the reused ones (第 101 节).
+    const old=this.slots,count=playsClips?state.animations.length:0;
+    for(let i=count;i<old.length;i++)flushDeferredCalls(old[i].defer,context);
+    for(let i=0;i<Math.min(count,old.length);i++)flushDeferredCalls(old[i].defer,context);
+    this.stateName=stateName;this.state=state;this.enterTime=now;
     // Every clip of the state blends in from the pose the bones had (the previous frame's).
     const from=playsClips&&state.blend&&state.animations.length?poseSnapshot(context):null;
-    this.slots=playsClips?state.animations.map(entry=>({name:entry.name,condition:entry.condition,active:true,timeline:{last:-1,cycle:0},blend:state.blend,from,ending:null,timelineDone:false})):[];
+    this.slots=playsClips?state.animations.map(entry=>({name:entry.name,condition:entry.condition,active:true,timeline:{last:-1,cycle:0},blend:state.blend,from,ending:null,timelineDone:false,defer:[]})):[];
   }
   update(context,now,animations){
     const visited=new Set();
@@ -214,8 +225,13 @@ class ControllerInstance {
       if(phase.begin!==undefined||slot.timelineDone)continue;
       if(phase.end!==undefined)slot.timelineDone=true;
       context.query.anim_time=phase.local;
+      // ysm.defer() in the clip's timeline goes to this slot's controller context;
+      // a finished PLAY_ONCE clip flushes it after its last events.
+      context.deferTarget=slot.defer;
       executeTimeline(animation,phase.local,context,slot.timeline,loopMode==='loop');
+      if(phase.end!==undefined)flushDeferredCalls(slot.defer,context);
     }
+    context.deferTarget=null;
   }
   step(context,now,animations,visited){
     const states=this.definition.states;
@@ -272,12 +288,18 @@ class ClipPlayer {
   constructor(){this.name=null;this.epoch=undefined;this.ending=null;this.last=null;}
   // stopTransition: the next clip (even the same one) starts over at once.
   restart(){this.name=undefined;}
+  // isAnimationFinished for the predicate's PlaybackFlags (第 101 节).
+  get finished(){const last=this.last;return !!last&&(last.mode==='once'?last.raw>=last.length:last.raw>last.length);}
   play(layer,clip,context,now,skeleton,{blend=null,epoch}={}){
     const index=skeleton.index;
+    // A `<prefix>_ctrl_<slot>` predicate returned STOP (第 101 节).
+    if(context.haltPredicate)clip=null;
     // A JSON controller re-entering ysm-builtin restarts the predicate (clearAnimation, no fade).
     if(epoch!==this.epoch){this.epoch=epoch;this.name=null;this.ending=null;this.last=null;}
     const name=clip?.name??null;
     if(name!==this.name){
+      // The controller context flushes ysm.defer() calls when its clip changes or ends (第 101 节).
+      flushDeferredCalls(context.deferTarget,context);
       if(name===null){if(this.last&&!this.ending)this.ending={start:now,weight:this.last.weight,values:captureBones(this.last.animation,this.last.time,context,index)};}
       else{this.start=now;this.blend=blend;this.from=blend?poseSnapshot(context):null;this.ending=null;}
       this.name=name;
@@ -289,7 +311,7 @@ class ClipPlayer {
       return;
     }
     const {animation,time,mode}=clip,weight=animationBlendWeight(animation,context),length=animationLength(animation);
-    this.last={animation,weight,time:mode==='loop'?(length>0&&Number.isFinite(length)?((time%length)+length)%length:0):Math.min(time,length)};
+    this.last={animation,weight,raw:time,length,mode,time:mode==='loop'?(length>0&&Number.isFinite(length)?((time%length)+length)%length:0):Math.min(time,length)};
     const elapsed=now-this.start;
     if(!this.blend||elapsed>=this.blend.length){sampleInto(layer,animation,time,mode,context,index);return;}
     const factor=this.blend.factor(elapsed),from=this.from,rest=skeleton.rest,value=[0,0,0];
@@ -317,26 +339,54 @@ export class YsmControllerRuntime {
    * "fp.arm.parallel_*" and the fp_arm clips parallel0..7) and the
    * "fp.arm.armor_*" controllers, over the first-person arm model.
    */
-  constructor(controllers=new Map(),animations={},{preview=false,arm=false}={}){
+  /**
+   * `events`: the model's Molang event hooks (event name → function sources,
+   * 第 101 节). `<prefix>_ctrl_<slot>` events also create controllers
+   * (ControllerSlotBinder / ParallelProcessor / NamedModelProcessor /
+   * ArmorSlotProcessor) and are each controller's predicate expression.
+   */
+  constructor(controllers=new Map(),animations={},{preview=false,arm=false,events=null}={}){
     this.controllers=controllers instanceof Map?controllers:normalizeControllers(controllers);
     this.animations=animations||{};
+    this.events=events instanceof Map?events:new Map();this.isArm=arm;this.preview=preview;this.needsInit=true;this.syncPending=[];
     this.layers=[];this.timelines=new Map();this.holdTriggers=collectHoldTriggers(this.animations);this.actionTriggers=collectActionTriggers(this.animations);this.holdStates={};this.players=new Map();
-    const names=[...this.controllers.keys()];
-    const controller=(name,builtin=null)=>{const definition=this.controllers.get(name);if(definition)this.layers.push({instance:new ControllerInstance(name,definition,builtin)});};
+    const names=[...this.controllers.keys()];events=this.events;
+    // PredicateBasedController.init: the first function of the event named
+    // like the controller with every "." replaced by "_ctrl_" (Java replace).
+    const ctrlFor=name=>events.get(name.replaceAll('.','_ctrl_'))?.[0]??null;
+    // Controllers named by events: "<prefix>_ctrl_<slot>…" → "<prefix>.<slot>…"
+    // (the prefix is used unescaped in the game's regex).
+    const eventControllers=pattern=>[...events.keys()].filter(key=>pattern.test(key)).map(key=>key.replaceAll('_ctrl_','.'));
+    // A controller with a JSON definition runs it; without one, a controller
+    // created by (or with) a _ctrl_ event still runs its predicate expression.
+    const controller=(name,builtin=null,playerKey=null)=>{
+      const definition=this.controllers.get(name),ctrl=ctrlFor(name);
+      if(definition)this.layers.push({instance:new ControllerInstance(name,definition,builtin),ctrl,playerKey});
+      else if(ctrl)this.layers.push({builtin,builtinKey:name,ctrl,playerKey});
+    };
     // ControllerSlotBinder: "player.<slot>" plus "player.<slot>_*", sorted.
     const prefix=arm?'fp.arm':'player',prefixPattern=prefix.replace('.','\\.');
-    const slotGroup=slot=>{const pattern=new RegExp(`^${prefixPattern}\\.${slot}(_.+)?$`);for(const name of names.filter(item=>pattern.test(item)).sort())controller(name);};
+    const slotGroup=slot=>{
+      const pattern=new RegExp(`^${prefixPattern}\\.${slot}(_.+)?$`),eventPattern=new RegExp(`^${prefix}_ctrl_${slot}(_.+)?$`);
+      for(const name of [...new Set([...names.filter(item=>pattern.test(item)),...eventControllers(eventPattern)])].sort())controller(name);
+    };
     // ParallelProcessor: controllers "player.<slot>_*" and clips "<slot>0".."<slot>7".
     // Only the "parallel" group is built in the deprecated (additive rotation)
     // mode; "pre_parallel" layers overwrite like any other controller.
     const parallelGroup=(slot,additive=false)=>{
       const slots=new Map(),pattern=new RegExp(`^${prefixPattern}\\.${slot}_.+`),clipPattern=new RegExp(`^${slot}[0-7]$`);
       for(const name of names)if(pattern.test(name))slots.set(name,null);
+      // Events "<prefix>_ctrl_<slot>_<n>" link clip "<slot><n>" (n = 0..7) when it exists.
+      const eventPattern=new RegExp(`^${prefix}_ctrl_${slot}_.+`);
+      for(const name of eventControllers(eventPattern)){
+        const suffix=name.slice(prefix.length+slot.length+2),index=/^[+-]?\d+$/.test(suffix)?Number(suffix):-1;
+        slots.set(name,index>=0&&index<=7&&Object.hasOwn(this.animations,slot+suffix)?slot+suffix:null);
+      }
       for(const [name,clip] of Object.entries(this.animations))if(clipPattern.test(name)&&!isEmptyAnimation(clip))slots.set(`${prefix}.${slot}_${name.slice(slot.length)}`,name);
       for(const key of [...slots.keys()].sort()){
-        const linked=slots.get(key),builtin=linked?(layer,context,now,options)=>this.sampleBuiltin(layer,key,linked,context,now,options):null;
-        if(this.controllers.has(key))this.layers.push({instance:new ControllerInstance(key,this.controllers.get(key),builtin),additive});
-        else if(linked)this.layers.push({builtin,builtinKey:key,linked,additive});
+        const linked=slots.get(key),builtin=linked?(layer,context,now,options)=>this.sampleBuiltin(layer,key,linked,context,now,options):null,ctrl=ctrlFor(key);
+        if(this.controllers.has(key))this.layers.push({instance:new ControllerInstance(key,this.controllers.get(key),builtin),additive,ctrl,playerKey:key});
+        else if(linked||ctrl)this.layers.push({builtin,builtinKey:key,linked,additive,ctrl,playerKey:key});
       }
     };
     this.layer=null;this.mainRequest=null;this.capRequest=null;
@@ -348,26 +398,26 @@ export class YsmControllerRuntime {
     parallelGroup('pre_parallel');
     controller('player.vehicle');
     slotGroup('pre_main');
-    if(this.controllers.has('player.main'))controller('player.main',(layer,context,now,options)=>this.sampleMain(layer,context,now,options));
-    else this.layers.push({main:true});
+    if(this.controllers.has('player.main'))controller('player.main',(layer,context,now,options)=>this.sampleMain(layer,context,now,options),'main');
+    else this.layers.push({main:true,ctrl:ctrlFor('player.main'),playerKey:'main'});
     slotGroup('post_main');
     // The hold, swing and use predicates stop for the GUI preview entity.
-    const predicate=(key,sample)=>{
+    const predicate=(key,sample,playerKey)=>{
       const builtin=preview?null:sample;
-      if(this.controllers.has(key))controller(key,builtin);else if(builtin)this.layers.push({builtin,builtinKey:key});
+      if(this.controllers.has(key))controller(key,builtin,playerKey);else if(builtin)this.layers.push({builtin,builtinKey:key,ctrl:ctrlFor(key),playerKey});else controller(key,null,playerKey);
     };
-    const hold=hand=>predicate(`player.hold_${hand}`,(layer,context,now,options)=>this.sampleHold(layer,hand,context,now,options));
+    const hold=hand=>predicate(`player.hold_${hand}`,(layer,context,now,options)=>this.sampleHold(layer,hand,context,now,options),`hold:${hand}`);
     slotGroup('pre_hold');hold('offhand');hold('mainhand');slotGroup('post_hold');
-    slotGroup('pre_swing');predicate('player.swing',(layer,context,now,options)=>this.sampleSwing(layer,context,now,options));slotGroup('post_swing');
-    slotGroup('pre_use');predicate('player.use',(layer,context,now,options)=>this.sampleUse(layer,context,now,options));slotGroup('post_use');
+    slotGroup('pre_swing');predicate('player.swing',(layer,context,now,options)=>this.sampleSwing(layer,context,now,options),'swing');slotGroup('post_swing');
+    slotGroup('pre_use');predicate('player.use',(layer,context,now,options)=>this.sampleUse(layer,context,now,options),'use');slotGroup('post_use');
     controller('player.passenger');
     // The cap controller plays wheel actions on top of main, so a clip only
     // overrides the bones it animates (a sound-only clip keeps idle running).
-    this.layers.push({cap:true});
+    this.layers.push({cap:true,ctrl:ctrlFor('player.cap'),playerKey:'cap'});
     // GUI-only controllers of the preview entity (PlayerAnimationController
     // "gui_hover" / "gui_focus"): ModelButton loops `hover` / `hover_fadeout`
     // / `focus` on them (see setGuiAnimations).
-    if(preview){this.layers.push({gui:'hover'});this.layers.push({gui:'focus'});}
+    if(preview){this.layers.push({gui:'hover',ctrl:ctrlFor('player.gui_hover'),playerKey:'gui:hover'});this.layers.push({gui:'focus',ctrl:ctrlFor('player.gui_focus'),playerKey:'gui:focus'});}
     parallelGroup('parallel',true);
     // ArmorSlotProcessor only runs outside the GUI preview.
     if(!preview)for(const slot of EQUIPMENT_SLOTS)controller(`player.armor_${slot}`);
@@ -391,7 +441,10 @@ export class YsmControllerRuntime {
     }
     return out;
   }
-  reset(){for(const layer of this.layers)layer.instance?.reset();this.timelines.clear();this.holdStates={};this.actionStates={};this.guiStates={};this.players.clear();this.lastDriven?.fill(-Infinity);}
+  reset(){
+    // initAnimationControllers → reset: player_init runs again on the next frame.
+    this.needsInit=true;this.syncPending=[];
+    for(const layer of this.layers){layer.instance?.reset();if(layer.defer)layer.defer.length=0;layer.wasPredicate=false;}this.timelines.clear();this.holdStates={};this.actionStates={};this.guiStates={};this.players.clear();this.lastDriven?.fill(-Infinity);}
   player(key){let player=this.players.get(key);if(!player){player=new ClipPlayer();this.players.set(key,player);}return player;}
   snapshot(){return {instances:this.layers.map(layer=>layer.instance?.snapshot()),timelines:new Map([...this.timelines].map(([key,value])=>[key,{...value}])),holdStates:structuredClone(this.holdStates)};}
   restore(saved){this.layers.forEach((layer,i)=>{if(layer.instance&&saved.instances[i])layer.instance.restore(saved.instances[i]);});this.timelines=saved.timelines;this.holdStates=saved.holdStates||{};}
@@ -519,21 +572,74 @@ export class YsmControllerRuntime {
     }
     this.skeleton=skeleton;this.index=skeleton.index;this.advance=advance;this.mainRequest=main;this.capRequest=cap;
     const layer=this.layer,animations=this.animations,driven=this.driven;
+    // LivingAnimatable.setupAnim queues player_init (first frame after a reset)
+    // and player_update (every frame) to run before the controllers
+    // (AnimationProcessor.preProcess). The first-person arm (PlayerGeoEntity) has neither.
+    if(advance&&!this.isArm){
+      if(this.needsInit){this.needsInit=false;runMolangEvent(this.events.get('player_init'),context,INIT_ARGS);}
+      runMolangEvent(this.events.get('player_update'),context,UPDATE_ARGS);
+    }
     for(const entry of this.layers){
       layer.clear();
       // The card (preview entity) is silent except for its GUI controllers' clips.
       const audio=entry.gui?context.guiAudio:context.audio;
       if(audio&&!entry.channel)entry.channel=audio.createChannel();
       context.audioChannel=audio?entry.channel:null;
-      if(entry.instance){if(advance)entry.instance.update(context,now,animations);entry.instance.contribute(layer,context,now,animations,this.index);}
-      else if(entry.main)this.sampleMain(layer,context,now);
-      else if(entry.cap)this.sampleCap(layer,context,now);
-      else if(entry.gui)this.sampleGui(layer,entry.gui,context,now);
-      else entry.builtin(layer,context,now);
-      layer.writeTo(skeleton,entry.additive&&(!entry.instance||entry.instance.stateName===BUILTIN_STATE),driven);
+      const instance=entry.instance;
+      if(instance&&advance)instance.update(context,now,animations);
+      // CompositeAnimationController: the predicate controller runs while there
+      // is no JSON controller or it is in ysm-builtin; leaving it flushes the
+      // predicate's deferred calls (evaluateExpressions).
+      const predicate=!instance||instance.stateName===BUILTIN_STATE;
+      if(instance&&advance){if(!predicate&&entry.wasPredicate)flushDeferredCalls(entry.defer,context);entry.wasPredicate=predicate;}
+      context.deferTarget=advance&&predicate?(entry.defer??=[]):null;
+      // The _ctrl_ predicate expression: 2 CONTINUE, 3 STOP, 4 PAUSE, else the built-in predicate.
+      const play=advance&&predicate&&entry.ctrl?this.runPredicate(entry,context):0;
+      if(play!==4){
+        const advancing=this.advance;
+        if(play===3){context.haltPredicate=true;this.advance=false;}
+        try{
+          if(instance)instance.contribute(layer,context,now,animations,this.index);
+          else if(entry.main)this.sampleMain(layer,context,now);
+          else if(entry.cap)this.sampleCap(layer,context,now);
+          else if(entry.gui)this.sampleGui(layer,entry.gui,context,now);
+          else entry.builtin?.(layer,context,now);
+        }finally{context.haltPredicate=false;this.advance=advancing;}
+      }
+      // A predicate controller with no clip is IDLE: CONTINUE / PAUSE process it, which flushes.
+      if(advance&&(play===2||play===4)&&!(entry.main||entry.cap||entry.gui||(instance?instance.builtin:entry.builtin)))flushDeferredCalls(entry.defer,context);
+      context.deferTarget=null;
+      layer.writeTo(skeleton,entry.additive&&predicate,driven);
     }
     this.easeUndrivenBones(skeleton,now);
     context.audioChannel=null;context.query.anim_time=main?.time??now;
+    if(advance)this.runSyncEvents(context);
+  }
+  /**
+   * PredicateBasedController.handleSoundExpression: evaluates the controller's
+   * `_ctrl_` expression client-side with its PlaybackFlags and returns
+   * ValueConversions.asInt of the result.
+   */
+  runPredicate(entry,context){
+    const query=context.query,finished=entry.playerKey&&this.players.get(entry.playerKey)?.finished?1:0;
+    query.all_animations_finished=finished;query.any_animation_finished=finished;
+    try{const value=runMolangEvent([entry.ctrl],context);return typeof value==='boolean'?(value?1:0):Math.trunc(Number(value)||0);}
+    finally{query.all_animations_finished=0;query.any_animation_finished=0;}
+  }
+  /**
+   * ysm.sync(…) → `sync` hooks after the controllers (AnimationProcessor.postProcess).
+   * The local player's call goes through the server and comes back, so its
+   * hooks run one frame later; the GUI preview entity runs them in the same
+   * frame. The first-person arm (PlayerGeoEntity) drops them.
+   */
+  runSyncEvents(context){
+    const queue=context.syncQueue;if(!queue)return;
+    if(this.isArm){queue.length=0;return;}
+    const due=this.syncPending;
+    if(this.preview)due.push(...queue.splice(0));
+    this.syncPending=this.preview?[]:queue.splice(0);
+    const sources=this.events.get('sync');
+    if(sources)for(const args of due)runMolangEvent(sources,context,args);
   }
   // AnimationProcessor: a bone channel no layer drove this frame eases from
   // its last driven value back to rest over 3 ticks (rotation by nlerp).

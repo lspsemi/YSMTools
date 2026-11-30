@@ -6,6 +6,8 @@ mod library;
 mod molang_inspector;
 mod open_file;
 mod popout;
+mod splash;
+mod window_state;
 
 use percent_encoding::percent_decode_str;
 use tauri::Manager;
@@ -39,14 +41,26 @@ pub fn run() {
       let options = launch::load();
       launch::manage(app, options);
       open_file::manage(app);
-      launch::create_main_window(app, options)?;
+      window_state::manage(app);
+      // 启动窗口 (第 105 节): plays for the chosen time first; the main window
+      // is created only when it ends (splash::finish).
+      if !splash::open_at_start(app, options) {
+        launch::create_main_window(app.handle(), options)?;
+      }
       Ok(())
     })
     // The other windows (独立窗口, Molang 监视器) are not owned by the main
     // window, so closing the main window has to end the app itself.
     .on_window_event(|window, event| {
+      if window.label() == "main" {
+        window_state::on_event(window, event);
+      }
       if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
         window.app_handle().exit(0);
+      }
+      // Closing the splash early (Alt+F4) must not leave the main window hidden.
+      if window.label() == splash::LABEL && matches!(event, tauri::WindowEvent::Destroyed) {
+        splash::finish(window.app_handle());
       }
     })
     .invoke_handler(tauri::generate_handler![
@@ -79,9 +93,12 @@ pub fn run() {
       explorer_thumbnails::library_explorer_save,
       molang_inspector::molang_inspector_open,
       molang_inspector::molang_inspector_close,
+      molang_inspector::wheel_search_open,
+      molang_inspector::wheel_search_close,
       popout::popout_fit,
       popout::window_control,
       popout::window_pin,
+      splash::splash_preview,
       open_file::open_file_take,
       open_file::open_file_read
     ])

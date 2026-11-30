@@ -1,0 +1,19 @@
+/* Layout of the trimmed web preview. Everything else comes from style.css,
+   copied unchanged from the full app (its nav-rail / cover / settings rules
+   simply match nothing here). */
+#app{padding:0!important;min-height:100dvh;display:flex;flex-direction:column}
+@media(max-width:600px){#app{padding:0!important}}
+.wp-header{flex:none;display:flex;align-items:center;gap:12px;height:64px;padding:0 16px;background:var(--md-sys-color-surface-container);color:var(--md-sys-color-on-surface)}
+.wp-brand{display:flex;align-items:center;gap:8px;font:500 16px/24px var(--md-ref-typeface);color:var(--md-sys-color-primary)}
+.wp-brand strong{color:var(--md-sys-color-on-surface)}
+.wp-model-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 16px/24px var(--md-ref-typeface)}
+.wp-header-actions{display:flex;align-items:center;gap:4px}
+.wp-header-actions .md-button{margin-left:8px}
+.wp-main{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px}
+.wp-main .viewer-shell{flex:1;min-height:0;display:flex;flex-direction:column}
+.wp-main #viewport{flex:1;height:auto;min-height:320px}
+.wp-main .viewer-tools{margin:12px 0 0 auto!important;border-radius:var(--md-sys-shape-corner-large)!important}
+.viewer-shell:fullscreen .viewer-tools{display:flex!important;margin:8px auto!important}
+.wp-details-head{padding:16px 0 8px}
+.wp-details-name{margin:0 0 4px;font:400 24px/32px var(--md-ref-typeface)}
+.viewer-sheet-header h2{margin-left:16px}

@@ -1,14 +1,19 @@
 import { readModelArchive, prepareModelPackage } from '../model-package.js';
 import { tr } from '../i18n.js';
-import { readConfig } from '../app-config.js';
 
-// Steam library covers are 2:3 portraits (600×900); render at 2/3 of that.
-export const COVER_WIDTH=400,COVER_HEIGHT=600;
+// 第 112 节: covers are the whole in-game card, ModelButton's 52×90 at 8×
+// (like the viewer's sidebar card): the model preview fills the top 70 of 90
+// (52:70) and the GUI
+// background / foreground stretch over the full card, so its name bar sits
+// below the model. The name itself is drawn by the page (cover-card.js) in
+// the interface language. COVER_LAYOUT marks covers made this way; older
+// ones (2:3, then 7:12) are rendered again once.
+export const COVER_WIDTH=416,COVER_PREVIEW_HEIGHT=560,COVER_HEIGHT=720,COVER_LAYOUT=3;
 
 // Reads a library model back into a package path -> File map.
 export async function readLibraryModel(backend,model){
   const data=await backend.readModel(model.id);
-  if(!model.isDir)return readModelArchive(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),{rawGeometry:readConfig('settings')?.renderMode==='raw'});
+  if(!model.isDir)return readModelArchive(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));
   const paths=JSON.parse(new TextDecoder().decode(data)),byPath=new Map();
   for(const path of paths)byPath.set(path,new File([await backend.readModelFile(model.id,path)],path.split('/').pop()));
   return byPath;
@@ -17,7 +22,7 @@ export async function readLibraryModel(backend,model){
 // A .zip / .ysm pack given as raw bytes (e.g. a file outside the library)
 // as a package path -> File map.
 export function readPackBytes(data){
-  return readModelArchive(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),{rawGeometry:readConfig('settings')?.renderMode==='raw'});
+  return readModelArchive(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));
 }
 
 // One hidden ModelViewer renders every cover, so batch imports do not touch
@@ -45,14 +50,29 @@ const stripFormatting=value=>String(value??'').replace(/§x(?:§[0-9a-f]){6}|§[
 const MOD_NAMES={carryon:tr('搬运'),tac:'TaCZ',swem:'SWEM',parcool:'ParCool',slashblade:tr('拔刀剑'),tlm:tr('东方女仆')};
 
 // Plain-text details the library list view shows, from prepareModelPackage().
-function packageInfo({metadata,files}){
+// 第 95 节: the model's lang/<locale>.json name, tips and authors, per locale
+// ({} when it has none; also marks info read with this version).
+function packageTranslations(languages){
+  const out={};
+  for(const [locale,strings] of languages||[]){
+    const entry={},name=strings.get('metadata.name'),tips=strings.get('metadata.tips'),authors=[];
+    if(name!=null)entry.name=stripFormatting(name);
+    if(tips!=null)entry.tips=stripFormatting(tips);
+    for(const [key,value] of strings){const match=/^metadata\.authors\.(\d+)\.(name|role)$/.exec(key);if(match)(authors[match[1]]??={})[match[2]]=stripFormatting(value);}
+    if(authors.length)entry.authors=Array.from(authors,author=>author??null);
+    if(Object.keys(entry).length)out[locale]=entry;
+  }
+  return out;
+}
+function packageInfo({metadata,files,languages}){
   const meta=metadata.metadata||{},name=stripFormatting(meta.name);
   const license=meta.license&&typeof meta.license==='object'?meta.license.type:meta.license;
   const animations=metadata.files?.player?.animation||{};
   return {
     name:/^geometry\./i.test(name)?'':name,
     tips:stripFormatting(meta.tips),
-    authors:(Array.isArray(meta.authors)?meta.authors:[]).map(author=>({name:stripFormatting(author?.name),role:stripFormatting(author?.role)})).filter(author=>author.name),
+    authors:(Array.isArray(meta.authors)?meta.authors:[]).map((author,index)=>({index,name:stripFormatting(author?.name),role:stripFormatting(author?.role)})).filter(author=>author.name),
+    i18n:packageTranslations(languages),
     license:stripFormatting(license),
     home:typeof meta.link?.home==='string'?meta.link.home:'',
     mods:Object.keys(MOD_NAMES).filter(key=>animations[key]).map(key=>MOD_NAMES[key]),
@@ -78,7 +98,7 @@ const IDLE_CARD_DURATION=5;
 const MAX_AUTO_DURATION=30;
 const autoCoverTime=length=>length>0&&length<=MAX_AUTO_DURATION?length/2:0;
 const clampTime=(time,duration)=>Math.min(duration,Math.max(0,Number(time)||0));
-const renderFrame=(viewer,time)=>viewer.renderCardImage({width:COVER_WIDTH,height:COVER_HEIGHT,fullCardHeight:COVER_HEIGHT,includeCardChrome:true,title:'',time});
+const renderFrame=(viewer,time)=>viewer.renderCardImage({width:COVER_WIDTH,height:COVER_PREVIEW_HEIGHT,fullCardHeight:COVER_HEIGHT,includeCardChrome:true,title:'',time});
 
 // Loads a pack into the hidden renderer (silent).
 async function loadPack(byPath){
@@ -90,7 +110,7 @@ async function loadPack(byPath){
 function queue(job){const task=chain.then(job);chain=task.catch(()=>{});return task;}
 
 /**
- * Renders the character card of a model pack as a 2:3 cover PNG at `time`
+ * Renders the character card of a model pack as a 52:90 cover PNG at `time`
  * seconds of the preview animation (default: the middle, see autoCoverTime).
  * Resolves to {blob, name, info}: name is the model's display name (plain
  * text, empty when the pack has none), info the details for the list view
@@ -106,6 +126,7 @@ export function renderCover(byPath,time=null){
     // Packs without a real name report the geometry identifier; keep the file name then.
     const info=packageInfo(prepared);
     if(picked)info.coverTime=at;
+    info.coverLayout=COVER_LAYOUT;
     return {blob,name:info.name,info};
   });
 }
@@ -129,7 +150,7 @@ export async function openCoverSession(byPath,canvas,{warmUp=1,onTime=null}={}){
   return {
     duration,
     animated:length>0,
-    info:packageInfo(prepared),
+    info:{...packageInfo(prepared),coverLayout:COVER_LAYOUT},
     background:viewer.cardBackgroundUrl,
     foreground:viewer.cardForegroundUrl,
     get time(){return viewer.card?.state.time??0;},

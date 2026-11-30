@@ -2,11 +2,17 @@
 // channels like YSM's AudioPlayerManager: every controller (and the main slot)
 // owns one, so a state change or a new clip stops only that source's sounds,
 // and a global channel serves ysm.play_sound's "global" flag.
+// The toolbar 静音 button mutes every instance through one master gain: muted
+// sounds still start, loop and end on time (so ids, force and stop behave as
+// unmuted), they are just silent; unmuting makes the ones still running audible.
+const liveAudios=new Set();
 export class YsmAudio {
+  static muted=false;
+  static setMuted(muted){YsmAudio.muted=Boolean(muted);for(const audio of liveAudios)audio.applyMute();}
   constructor(files=new Map()){
     this.files=files instanceof Map?files:new Map();
     this.buffers=new Map();this.channels=new Set();
-    this.context=null;this.muted=false;
+    this.context=null;this.master=null;liveAudios.add(this);
     this.global=this.createChannel();
   }
   get size(){return this.files.size;}
@@ -14,7 +20,7 @@ export class YsmAudio {
   has(name){const key=this.key(name);return Boolean(key)&&(this.files.has(key)||this.files.has(key.toLowerCase()));}
   createChannel(){const channel=new YsmAudioChannel(this);this.channels.add(channel);return channel;}
   ensureContext(){
-    if(!this.context){const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return null;this.context=new AudioContextClass();}
+    if(!this.context){const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return null;this.context=new AudioContextClass();this.master=this.context.createGain();this.master.connect(this.context.destination);this.applyMute();}
     if(this.context.state==='suspended')this.context.resume().catch(()=>{});
     return this.context;
   }
@@ -35,17 +41,18 @@ export class YsmAudio {
       const source=context.createBufferSource(),gain=context.createGain();
       source.buffer=buffer;source.loop=Boolean(loop);source.playbackRate.value=Math.max(0.1,Number(pitch)||1);
       gain.gain.value=Math.max(0,Math.min(4,Number(volume)||0));
-      source.connect(gain).connect(context.destination);
+      source.connect(gain).connect(this.master);
       source.onended=()=>{if(!voice.ended){voice.ended=true;onEnd(voice);}};
       voice.source=source;source.start();
     });
     return voice;
   }
-  /** True while any decoded voice is sounding (for the 模型状态 panel). */
+  get muted(){return YsmAudio.muted;}
+  applyMute(){if(this.master)this.master.gain.value=YsmAudio.muted?0:1;}
+  /** True while any decoded voice is sounding, muted or not (for the 模型状态 panel). */
   get playing(){for(const channel of this.channels)for(const voice of channel.voices)if(voice.source&&!voice.ended)return true;return false;}
   stopAll(){for(const channel of this.channels)channel.stopAll();}
-  setMuted(muted){this.muted=Boolean(muted);if(this.muted)this.stopAll();}
-  dispose(){this.stopAll();this.context?.close().catch(()=>{});this.context=null;this.buffers.clear();this.channels.clear();}
+  dispose(){liveAudios.delete(this);this.stopAll();this.context?.close().catch(()=>{});this.context=null;this.buffers.clear();this.channels.clear();}
 }
 
 class YsmAudioChannel {
@@ -56,7 +63,7 @@ class YsmAudioChannel {
    * otherwise the new sound is skipped while the old one is still playing.
    */
   play(name,{id=0,force=false,loop=false,volume=1,pitch=1}={}){
-    const audio=this.audio;if(audio.muted||!audio.has(name))return false;
+    const audio=this.audio;if(!audio.has(name))return false;
     const tracked=id!==0&&id!==null&&id!==undefined;
     if(tracked){const previous=this.byId.get(id);if(previous&&!previous.ended){if(!force)return false;previous.stop();}}
     const voice=audio.startVoice(name,{loop,volume,pitch},ended=>{this.voices.delete(ended);if(tracked&&this.byId.get(id)===ended)this.byId.delete(id);});

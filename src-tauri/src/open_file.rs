@@ -55,6 +55,8 @@ pub fn manage(app: &tauri::App) {
 /// tauri-plugin-single-instance callback: runs in the first instance when the
 /// app is started again.
 pub fn second_instance(app: &AppHandle, args: Vec<String>, cwd: String) {
+  // 启动窗口 still playing (第 105 节): end it and create the main window now.
+  crate::splash::finish(app);
   if let Some(window) = app.get_webview_window("main") {
     let _ = window.unminimize();
     let _ = window.show();

@@ -11,7 +11,8 @@ import { YsmControllerRuntime, mergeControllerFiles, normalizeControllers } from
 import { bindHandItems, bindItemActionQueries, mainAnimationFor, swingDuration } from './hand-items.js';
 import { DEFAULT_LIGHTING, lightDirection } from './lighting.js';
 import { YsmSkeleton } from './skeleton.js';
-import { createYsmAnimationContext, shareRoamingVariables, advanceYsmPhysics, animationLength, animationLoopMode, evaluateMolang, executeMolangStatement, inspectMolangScopes } from './ysm-animation.js';
+import { createYsmAnimationContext, shareRoamingVariables, advanceYsmPhysics, advanceYsmFrameTime, animationLength, animationLoopMode, evaluateMolang, executeMolangStatement, inspectMolangScopes, hasVectorKeyframes } from './ysm-animation.js';
+import { stripMolangComments } from './molang.js';
 import { YsmAudio } from './audio.js';
 import { PLAY_VIEWS, bindMovementQueries } from './play-control.js';
 import { DEFAULT_STATUS, bindPlayerStatus } from './player-status.js';
@@ -172,7 +173,15 @@ export class ModelViewer {
       source.armModel?(source.rawArmGeometry?source.armModel.arrayBuffer().then(parseRawFaceModel):source.armModel.text().then(parseLenientJson)).finally(parsed).catch(error=>{console.warn('Could not load the arm model:',error);return null;}):null,
       Promise.all((source.armAnimationFiles||[]).map(entry=>loadEntry(entry).catch(error=>{console.warn(`Could not load arm animation file ${entry.path}:`,error);return null;}))),
     ]);
+    // 第 100 节: model Molang functions (fn.<name>), shared by every context of this model.
+    // Function files are parsed as scripts: comments are stripped first (第 101 节).
+    const readFunction=file=>file.text().then(stripMolangComments,()=>'');
+    this.molangFunctions=new Map(await Promise.all([...(source.functionFiles||[])].map(([name,file])=>readFunction(file).then(text=>[name,text]))));
+    // 第 101 节: Molang event hooks (functions/<name>@<event>.molang), event → sources.
+    this.molangEvents=new Map(await Promise.all([...(source.eventFiles||[])].map(([event,files])=>Promise.all(files.map(readFunction)).then(texts=>[event,texts]))));
     const animations={};for(const file of animationFiles)Object.assign(animations,file?.animations||{});
+    // 第 94 节: {"vector": …} keyframes play here but make ModernYSM fail to load the model.
+    this.hasVectorKeyframes=[...animationFiles,...armAnimationFiles].some(file=>hasVectorKeyframes(file?.animations));
     const controllers=mergeControllerFiles(controllerFiles.filter(Boolean));
     const variants=textureSources(source);let texturesDone=0;
     progress?.('textures',0,variants.length);
@@ -228,7 +237,7 @@ export class ModelViewer {
     this.modelScale=new THREE.Vector3(heightScale,widthScale,heightScale);
     this.rootPose=new THREE.Matrix4().makeScale(this.modelScale.x,this.modelScale.y,this.modelScale.z);
     this.controllerDefinitions=normalizeControllers(controllers);
-    this.controllerRuntime=new YsmControllerRuntime(this.controllerDefinitions,this.animations);
+    this.controllerRuntime=new YsmControllerRuntime(this.controllerDefinitions,this.animations,{events:this.molangEvents});
     // The main view's runtime (withCardPose swaps controllerRuntime for a moment); read by the Molang 监视器.
     this.mainControllerRuntime=this.controllerRuntime;
     this.buildArm(armModel,armAnimationFiles,source.rawArmGeometry);
@@ -486,6 +495,13 @@ export class ModelViewer {
     this.animationName=name;this.time=0;this.playing=true;this.playMode='loop';
     this.applyFrame();
   }
+  // 动作锁定 (AnimationLockEvent): a new main state while a wheel action plays only
+  // replaces the main slot under it (main.js, 第 97 节). False when no action plays.
+  setMainUnderAction(name){
+    const base=this.base;if(!base)return false;
+    if(base.name!==name){this.controllerRuntime?.restartMain(name);this.base={name,time:0};}
+    return true;
+  }
   // A finished PLAY_ONCE action hands back to main; its sounds keep playing.
   endAction(){
     const base=this.base;if(!base)return;
@@ -499,7 +515,7 @@ export class ModelViewer {
   // included (the bone holds initial + animation), as -x°, -y°, z°; tail
   // chains like 双马尾粉猫猫's feed it back into the next segment.
   bindAnimationContext(context,skeleton=()=>this.skeleton) {
-    context.previousBoneParams=null;context.pivotAbs=new Map();
+    context.previousBoneParams=null;context.pivotAbs=new Map();context.functions=this.molangFunctions||null;context.events=this.molangEvents||null;
     context.boneRotationResolver=name=>{
       const bones=skeleton(),id=bones?.index.get(name);if(id===undefined)return {x:0,y:0,z:0};
       const p=id*9,params=context.previousBoneParams||bones.params;
@@ -596,7 +612,7 @@ export class ModelViewer {
     bindHandItems(context,this.handItems);bindPlayerStatus(context,this.playerStatus);
     root.matrixAutoUpdate=false;this.armScene.add(root);
     this.arm={root,materials,skeleton,parts,context,visibility:new Uint8Array(skeleton.count),rightHand:skeleton.index.has('RightArm'),
-      runtime:new YsmControllerRuntime(this.controllerDefinitions,animations,{arm:true})};
+      runtime:new YsmControllerRuntime(this.controllerDefinitions,animations,{arm:true,events:this.molangEvents})};
   }
   disposeArm(){
     const arm=this.arm;if(!arm)return;this.arm=null;
@@ -613,7 +629,7 @@ export class ModelViewer {
   updateFirstPersonArm(advance){
     const {skeleton,context,runtime,root,parts,visibility}=this.arm;
     skeleton.reset();
-    context.time=this.elapsedTime;context.lifeTime=this.elapsedTime;context.query.anim_time=this.elapsedTime;context.query.life_time=this.elapsedTime;
+    context.time=this.elapsedTime;context.lifeTime=this.elapsedTime;context.query.anim_time=this.elapsedTime;context.query.life_time=this.elapsedTime;advanceYsmFrameTime(context,this.elapsedTime,advance);
     bindMovementQueries(context,this.play);bindItemActionQueries(context,this.play.actions);context.ysm.person_view=0;context.query.is_first_person=1;
     runtime.apply({skeleton,context,now:this.elapsedTime,main:null,cap:null,advance});
     if(advance)rememberBoneParams(context,skeleton);
@@ -639,7 +655,7 @@ export class ModelViewer {
     // `time`/`elapsed` is the preview clip time shown on the slider; `clock`
     // is the entity's life time and only moves forward.
     const context=createYsmAnimationContext();this.bindAnimationContext(context);context.previewEntity=true;
-    const state={context,runtime:new YsmControllerRuntime(this.controllerDefinitions,this.animations,{preview:true}),time:0,elapsed:0,clock:0};
+    const state={context,runtime:new YsmControllerRuntime(this.controllerDefinitions,this.animations,{preview:true,events:this.molangEvents}),time:0,elapsed:0,clock:0};
     this.warmUpCardState(state,warmUp);
     return state;
   }
@@ -954,7 +970,7 @@ export class ModelViewer {
     // Layers follow the game's controller order (see ysm-controller.js).
     this.skeleton.reset();
     const context=this.animationContext;
-    context.time=this.time;context.lifeTime=this.elapsedTime;context.query.anim_time=this.time;context.query.life_time=this.elapsedTime;
+    context.time=this.time;context.lifeTime=this.elapsedTime;context.query.anim_time=this.time;context.query.life_time=this.elapsedTime;advanceYsmFrameTime(context,this.elapsedTime,advanceTimeline);
     const base=this.base,mainName=base?base.name:this.animationName;
     const gap=context===this.mainAnimationContext&&this.extraAnimationGap;if(gap&&advanceTimeline)this.extraAnimationGap=false;
     context.ctrl.playing_extra_animation=!gap&&(base||this.extraAnimationNames?.has(this.animationName))?1:0;

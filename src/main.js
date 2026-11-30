@@ -5,13 +5,15 @@ import { setupDesktop } from './desktop.js';
 import { fullscreenState, isAnyFullscreen, onFullscreenChange, setAppFullscreen, setViewerFullscreen } from './fullscreen.js';
 import { setupOpenFiles } from './open-file.js';
 import { launchOptions } from './launch-options.js';
+import { previewSplash } from './splash-link.js';
 import { setupScrollbars } from './scrollbars.js';
 import { savePng, saveFile, saveFilesToFolder } from './save-file.js';
 import { modelArchiveKind, readModelArchive, prepareModelPackage } from './model-package.js';
-import { createImportProgress, nextPaint } from './import-progress.js';
+import { createImportProgress, loadingIndicatorHtml, nextPaint } from './import-progress.js';
 import { renderWheelOverview, imagesToPdf, speakerIcon } from './wheel-export.js';
+import { renderConfigImages } from './config-image-export.js';
 import { updateDynamicColor } from './dynamic-color.js';
-import { logoSvg, setupLogoFavicon } from './app-logo.js';
+import { logoBadge, setupLogoFavicon } from './app-logo.js';
 import { setupAboutEasterEgg } from './about-easter-egg.js';
 import gplLogoUrl from '../assets/gplv3-logo.svg?url';
 import { CARD_EXPORT_FORMATS, createCardEncoder, mp4Bitrate } from './card-export.js';
@@ -19,11 +21,15 @@ import { HANDS, collectActionTriggers, collectHoldTriggers, handItemMenu, itemAc
 import { DEFAULT_LIGHTING, LIGHTING_LIMITS, normalizeLighting } from './lighting.js';
 import { PLAY_VIEWS, PlayControl } from './play-control.js';
 import { ARMOR_SLOTS, BIOMES, BIOME_GROUPS, DEFAULT_STATUS, EFFECTS, STATUS_LIMITS, WEATHERS, isDefaultStatus, normalizeStatus, statusUsedBy } from './player-status.js';
-import { tr } from './i18n.js';
+import { tr, currentLanguage } from './i18n.js';
+import { pickModelLanguage } from './model-lang.js';
 import { readConfig, writeConfig } from './app-config.js';
 import { setupLanguageMenu } from './language-menu.js';
 import { createModelStatus, movementIndicator } from './model-status.js';
+import { createPlayKeys } from './play-keys.js';
+import { YsmAudio } from './audio.js';
 import { DEFAULT_MOLANG_INSPECTOR, MAIN_STATE_PRIORITY, createMolangInspectorHost, normalizeMolangInspector } from './molang-inspector.js';
+import { DEFAULT_WHEEL_SEARCH, createWheelSearchHost, normalizeWheelSearch } from './wheel-search.js';
 
 // Material Symbols names for the icons used across the page (Angular Material's icon set).
 const ICON_NAMES={'arrow-up-right':'open_in_new',box:'deployed_code',boxes:'widgets',info:'info',x:'close',scan:'view_in_ar',pause:'pause',play:'play_arrow',footprints:'directions_walk',download:'download',check:'check',archive:'folder_zip',upload:'drive_folder_upload',users:'group',sparkles:'auto_awesome','shield-check':'verified_user','person-standing':'accessibility_new','move-up':'arrow_upward','mouse-pointer-2':'mouse',moon:'dark_mode',sun:'light_mode','message-square':'chat',link:'link','file-box':'extension','chevron-right':'chevron_right','chevron-left':'chevron_left','chevron-down':'arrow_drop_down','book-open':'description','arrow-left':'arrow_back',heart:'favorite'};
@@ -69,11 +75,11 @@ const minecraftTextHtml=value=>minecraftTextRuns(value).map(run=>{const style=mi
 const minecraftTextSvg=value=>minecraftTextRuns(value).map(run=>{const style=minecraftRunStyle(run);return `<tspan${style?` style="${style.replaceAll('color:','fill:')}"`:''}>${escapeText(run.text)}</tspan>`;}).join('');
 
 document.querySelector('#app').innerHTML = `
-  <nav class="nav-rail" aria-label="${tr('功能')}"><button class="nav-rail-item" type="button" data-nav="viewer" aria-current="page"><span class="nav-rail-indicator">${materialIcon('view_in_ar')}</span><span>${tr('查看器')}</span></button><button class="nav-rail-item" type="button" data-nav="library"><span class="nav-rail-indicator">${materialIcon('photo_library')}</span><span>${tr('模型库')}</span></button></nav>
+  <nav class="nav-rail" aria-label="${tr('功能')}"><div class="nav-rail-group is-expanded" id="nav-rail-viewer-group"><button class="nav-rail-item" type="button" data-nav="viewer" aria-current="page" aria-expanded="true" aria-controls="nav-rail-viewer-sub"><span class="nav-rail-indicator">${materialIcon('view_in_ar')}</span><span>${tr('查看器')}</span></button><div class="nav-rail-sub" id="nav-rail-viewer-sub"><div class="nav-rail-sub-inner"><button class="nav-rail-subitem" type="button" data-tab="preview" aria-current="true">${materialIcon('3d_rotation')}<span>${tr('预览')}</span></button><button class="nav-rail-subitem" type="button" data-tab="details" aria-haspopup="dialog">${materialIcon('info')}<span>${tr('详情')}</span></button><button class="nav-rail-subitem" type="button" data-tab="settings" aria-haspopup="dialog">${materialIcon('settings')}<span>${tr('设置')}</span></button></div></div></div><button class="nav-rail-item" type="button" data-nav="library"><span class="nav-rail-indicator">${materialIcon('photo_library')}</span><span>${tr('模型库')}</span></button></nav>
   <header class="site-header"><div class="header-inner">
-    <a class="brand" href="./" aria-label="${tr('YSM模型工具 首页')}"><span class="brand-symbol">${logoSvg()}</span><span>${tr('YSM模型工具')}</span></a>
+    <a class="brand" href="./" aria-label="${tr('YSM工具 首页')}"><span class="brand-symbol">${logoBadge()}</span><span>${tr('YSM工具')}</span></a>
     <nav class="top-nav" aria-label="${tr('主导航')}"><a class="current" href="#details">${icon('boxes')}<span>${tr('模型')}</span></a></nav>
-    <div class="header-actions"><span class="local-badge"><span></span>${tr('本地预览')}</span><button class="icon-button render-mode-button" id="render-mode-button" type="button" aria-pressed="false" aria-label="${tr('切换 YSM 渲染模式')}" title="${tr('当前：工程还原渲染；点击切换为原始面渲染')}">${materialIcon('deployed_code')}</button><button class="icon-button" id="import-button" aria-label="${tr('导入模型文件夹')}" title="${tr('导入模型文件夹')}">${icon('upload')}</button><input id="model-folder" type="file" webkitdirectory directory multiple hidden><button class="icon-button" id="zip-import-button" aria-label="${tr('导入 ZIP 或 YSM 模型')}" title="${tr('导入 ZIP 或 YSM 模型')}">${icon('archive')}</button><input id="model-zip" type="file" accept=".zip,.ysm,application/zip" hidden><button class="icon-button" id="theme-button" aria-label="${tr('切换到深色模式')}" title="${tr('切换主题')}">${icon('moon')}</button><button class="icon-button" id="app-fullscreen-button" aria-label="${tr('全屏')}" title="${tr('全屏（F11）')}">${materialIcon('fullscreen')}</button><a class="original-button" href="${source}" ${external}>${tr('访问原站')} ${icon('arrow-up-right')}</a></div>
+    <div class="header-actions"><span class="local-badge"><span></span>${tr('本地预览')}</span><button class="icon-button" id="import-button" aria-label="${tr('导入模型文件夹')}" title="${tr('导入模型文件夹')}">${icon('upload')}</button><input id="model-folder" type="file" webkitdirectory directory multiple hidden><button class="icon-button" id="zip-import-button" aria-label="${tr('导入 ZIP 或 YSM 模型')}" title="${tr('导入 ZIP 或 YSM 模型')}">${icon('archive')}</button><input id="model-zip" type="file" accept=".zip,.ysm,application/zip" hidden><button class="icon-button" id="theme-button" aria-label="${tr('切换到深色模式')}" title="${tr('切换主题')}">${icon('moon')}</button><button class="icon-button" id="app-fullscreen-button" aria-label="${tr('全屏')}" title="${tr('全屏')}">${materialIcon('fullscreen')}</button><a class="original-button" href="${source}" ${external}>${tr('访问原站')} ${icon('arrow-up-right')}</a></div>
   </div></header>
   <main class="page-shell">
     <div class="breadcrumb"><a href="https://alltheysm.st/models" ${external}>${icon('arrow-left')} ${tr('模型库')}</a><span>/</span><span>${tr('模型详情')}</span><span>/</span><strong id="breadcrumb-model-name"></strong></div>
@@ -86,21 +92,26 @@ document.querySelector('#app').innerHTML = `
       </aside>
       <section class="model-content">
         <div class="title-row"><div><div class="eyebrow">MODEL OVERVIEW <span> / </span> ${tr('模型详情')}</div><h1 id="model-title"><span class="model-name"></span><span class="default-tag" hidden>${tr('默认模型')}</span></h1><p class="subtitle" id="model-tips"></p></div><span class="model-mark">${icon('box')}</span></div>
-        <div class="tabs" role="tablist" aria-label="${tr('模型内容')}"><button role="tab" id="tab-details" aria-controls="details-panel" aria-selected="true" data-tab="details">${icon('info')} ${tr('详情')}</button><button role="tab" id="tab-preview" aria-controls="preview-panel" aria-selected="false" data-tab="preview" tabindex="-1">${icon('scan')} ${tr('预览')} <span class="tab-pill">3D</span></button><button role="tab" id="tab-settings" aria-controls="settings-panel" aria-selected="false" data-tab="settings" tabindex="-1">${materialIcon('settings')} ${tr('设置')}</button><button role="tab" disabled title="${tr('本阶段仅实现详情和预览')}">${icon('message-square')} ${tr('评论')}</button><button role="tab" disabled title="${tr('本阶段仅实现详情和预览')}">${icon('archive')} ${tr('发行版')}</button><span class="tab-indicator" aria-hidden="true"></span></div>
-        <div id="details-panel" class="details-panel" role="tabpanel" aria-labelledby="tab-details">
+        <dialog class="viewer-sheet" id="viewer-sheet" aria-labelledby="viewer-sheet-title"><header class="viewer-sheet-header"><button class="icon-button" id="viewer-sheet-back" type="button" title="${tr('返回')}" aria-label="${tr('返回')}">${materialIcon('arrow_back')}</button><h2 id="viewer-sheet-title"></h2><button class="icon-button" id="viewer-sheet-close" type="button" title="${tr('关闭')}" aria-label="${tr('关闭')}">${materialIcon('close')}</button></header><div class="viewer-sheet-body" id="viewer-sheet-body">
+        <div id="details-panel" class="details-panel sheet-page" hidden>
           <section class="detail-section model-description-section" id="model-description"><div class="section-title"><h2>${icon('book-open')} ${tr('模型说明')}</h2></div><p class="model-description-text" id="model-description-text"></p></section>
           <section class="detail-section"><div class="section-title"><h2>${icon('users')} ${tr('作者')}</h2><span id="author-count">${tr('来自模型包信息')}</span></div><div class="author-grid" id="author-grid"></div></section>
           <section class="detail-section" id="mod-support-section"><div class="section-title"><h2>${icon('boxes')} ${tr('模组动作')}</h2><span id="mod-count">${tr('未提供适配信息')}</span></div><div class="mod-grid" id="mod-grid"></div></section>
           <section class="detail-section" id="model-links-section"><div class="section-title"><h2>${icon('link')} ${tr('相关链接')}</h2></div><div class="link-grid" id="model-links"></div></section>
           <section class="license-card" id="model-license"><div class="license-symbol">${icon('shield-check')}</div><div class="license-body"><div class="license-title"><h2 id="license-name">${tr('许可信息')}</h2><span>${tr('模型授权')}</span></div><p id="license-description"></p></div></section>
         </div>
-        <div id="settings-panel" class="settings-panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <div id="settings-panel" class="settings-panel sheet-page" hidden>
           <section class="detail-section"><div class="section-title"><h2>${materialIcon('palette')} ${tr('外观')}</h2><span>${tr('界面配色与动效')}</span></div>
             <div class="settings-list">
               <label class="settings-item"><span class="settings-item-text"><strong>${tr('自动取色')}</strong><span>${tr('根据所加载模型贴图的颜色动态调整整个界面的配色，增强沉浸感。取色在后台进行，不影响模型加载和浏览。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-dynamic-color" aria-label="${tr('自动取色')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <div class="settings-status" id="dynamic-color-status" role="status">${materialIcon('colorize')}<span class="settings-status-text"></span></div>
               <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘按钮动效')}</strong><span>${tr('点击动作轮盘的扇区时，扇区快速按下并回位。系统开启“减少动画”时不播放。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-bounce" aria-label="${tr('轮盘按钮动效')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘拖动手柄')}</strong><span>${tr('在动作轮盘左上角显示手柄，拖动可移动轮盘在 3D 视图中的位置，双击手柄回到中间。关闭后轮盘回到中间。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-drag" aria-label="${tr('轮盘拖动手柄')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <label class="settings-item"><span class="settings-item-text"><strong>${tr('配置界面动效')}</strong><span>${tr('点击动作轮盘扇区的齿轮时，配置界面从右侧滑入，先快后慢。系统开启“减少动画”时不播放。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-settings-motion" aria-label="${tr('配置界面动效')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('弹出窗口过冲')}</strong><span>${tr('详情、设置面板、轮盘配置界面、工具栏菜单和对话框弹出时略微冲过头再回弹，关闭前先向反方向蓄力。系统开启“减少动画”时不播放。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-panel-overshoot" aria-label="${tr('弹出窗口过冲')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <div class="settings-item settings-range" data-overshoot-option><span class="settings-item-text"><strong id="setting-overshoot-in-label">${tr('滑入过冲量')}</strong><span>${tr('打开时冲过停靠位置的距离（菜单按比例缩放），0 为不过冲。')}</span></span><div><output id="setting-overshoot-in-value" for="setting-overshoot-in">14 px</output><input id="setting-overshoot-in" class="md-range" type="range" min="0" max="48" step="1" value="14" aria-labelledby="setting-overshoot-in-label"></div></div>
+              <div class="settings-item settings-range" data-overshoot-option><span class="settings-item-text"><strong id="setting-overshoot-out-label">${tr('滑出过冲量')}</strong><span>${tr('关闭时先向反方向移动的距离（菜单按比例缩放），0 为不过冲。')}</span></span><div><output id="setting-overshoot-out-value" for="setting-overshoot-out">10 px</output><input id="setting-overshoot-out" class="md-range" type="range" min="0" max="48" step="1" value="10" aria-labelledby="setting-overshoot-out-label"></div></div>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('3D 视图浮层无阴影')}</strong><span>${tr('关闭 3D 视图中状态标签、菜单、面板、轮盘等弹出内容的阴影，改用更深的底色区分前景和背景，看起来更扁平。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-flat-viewer" aria-label="${tr('3D 视图浮层无阴影')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘声音图标')}</strong><span>${tr('在会播放声音的轮盘扇区上显示一个扬声器图标。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-sound-icon" aria-label="${tr('轮盘声音图标')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
             </div>
           </section>
@@ -112,23 +123,28 @@ document.querySelector('#app').innerHTML = `
           </section>
           <section class="detail-section"><div class="section-title"><h2>${materialIcon('build')} ${tr('工具栏')}</h2><span>${tr('选择“预览 3D”工具栏中显示的按钮，关闭不常用的按钮可让界面更简洁')}</span></div>
             <div class="settings-list">
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('自动隐藏工具栏')}</strong><span>${tr('工具栏平时收在 3D 视图右边框外，不再挡住画面；鼠标靠近视图右边缘时从右侧滑出，打开其中的菜单或面板时保持显示。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-auto-hide-toolbar" aria-label="${tr('自动隐藏工具栏')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <label class="settings-item"><span class="settings-item-text"><strong>${tr('导出轮盘图片')}</strong><span>${tr('在工具栏显示“导出轮盘图片”按钮，把模型的动作轮盘和设置面板导出为一张总览图或多页文件（导出格式见下方“轮盘导出”）。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-wheel-export" aria-label="${tr('导出轮盘图片')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('模型配置')}</strong><span>${tr('在工具栏显示“模型配置”按钮：按轮盘路径查看所有设置面板的当前值，保存、导入、导出、重置整个模型的配置，并可把每个设置面板导出为图片。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-model-config" aria-label="${tr('模型配置')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <label class="settings-item"><span class="settings-item-text"><strong>${tr('手持物品')}</strong><span>${tr('在工具栏显示“手持物品”按钮，为主手和副手选择物品，以触发模型的手持动画（剑、盾、弓、TaCZ 枪械等）。关闭后两手恢复为空手。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-hand-items" aria-label="${tr('手持物品')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('截图按钮')}</strong><span>${tr('在 3D 视图右下角显示截图按钮和模型加载状态。关闭后全屏时仍可按 F2 截图。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-screenshot" aria-label="${tr('截图按钮')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('截图按钮')}</strong><span>${tr('在 3D 视图右侧的工具栏显示截图按钮。关闭后全屏时仍可按 F2 截图。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-screenshot" aria-label="${tr('截图按钮')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('静音按钮')}</strong><span>${tr('在工具栏显示静音按钮，点击后模型的声音全部静音（默认不静音）。静音时模型播放声音，模型状态面板显示带 × 的扬声器。关闭按钮会取消静音。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-mute" aria-label="${tr('静音按钮')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <label class="settings-item"><span class="settings-item-text"><strong>${tr('光照调节')}</strong><span>${tr('在工具栏显示“光照调节”按钮，调整主光方向、强度、颜色、环境光、曝光、电影色调与泛光，并可显示光源位置标记。关闭按钮不会重置已调好的光照。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-lighting" aria-label="${tr('光照调节')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <label class="settings-item"><span class="settings-item-text"><strong>${tr('角色状态')}</strong><span>${tr('在工具栏显示“角色状态”按钮，设置生命值、饥饿值、盔甲、药水效果、天气和群系，触发模型脚本中对应的效果（如低血量姿势、雨天雨伞、穿戴盔甲时隐藏衣物）。关闭后恢复为默认状态。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-status" aria-label="${tr('角色状态')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <label class="settings-item"><span class="settings-item-text"><strong>${tr('模型状态面板')}</strong><span>${tr('在 3D 视图顶部显示模型当前的动作；播放声音时显示扬声器，操控模式下另外显示跑、跳、飞行、鞘翅滑翔和游泳的指示器。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-model-status" aria-label="${tr('模型状态面板')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
             </div>
           </section>
-          <section class="detail-section"><div class="section-title"><h2>${materialIcon('select_window')} ${tr('窗口')}</h2><span>${tr('把界面的一部分放到单独的窗口中')}</span></div>
+          <section class="detail-section"><div class="section-title"><h2>${materialIcon('select_window')} ${tr('窗口')}</h2><span>${tr('独立窗口与启动窗口')}</span></div>
             <div class="settings-list">
               <button class="settings-item settings-nav" id="settings-popout-open" type="button" aria-haspopup="true" data-subpage="settings-popout-page"><span class="settings-item-text"><strong>${tr('独立窗口')}</strong><span id="settings-popout-summary"></span></span>${materialIcon('chevron_right')}</button>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('启动窗口')}</strong><span>${tr('启动软件时先播放一个小窗口：Logo 垫在不断变形的 Expressive 形状上，下方显示版本号和进度条。播放时长结束后才启动主窗口，启动窗口随之淡出。关闭后主窗口直接启动。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-splash-window" aria-label="${tr('启动窗口')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <div class="settings-item settings-range" data-splash-option><span class="settings-item-text"><strong id="setting-splash-seconds-label">${tr('播放时长')}</strong><span>${tr('启动窗口播放多久后启动主窗口，最长 20 秒。')}</span></span><div><output id="setting-splash-seconds-value" for="setting-splash-seconds">${tr('{0} 秒', '3')}</output><input id="setting-splash-seconds" class="md-range" type="range" min="1" max="20" step="1" value="3" aria-labelledby="setting-splash-seconds-label"></div></div>
+              <div class="settings-status" id="splash-window-status" role="status">${materialIcon('rocket_launch')}<span class="settings-status-text">${'__TAURI_INTERNALS__' in window?tr('更改在下次启动软件时生效。'):tr('网页版没有启动窗口，可以预览效果。')}</span><button class="md-button text" id="splash-window-preview" type="button">${tr('预览')}</button></div>
             </div>
           </section>
           <section class="detail-section"><div class="section-title"><h2>${materialIcon('arrow_selector_tool')} ${tr('操控')}</h2><span>${tr('操控模式：在“预览 3D”中用鼠标和键盘像游戏里一样控制模型（WASD 移动、空格跳跃、双击 W 疾跑、双击空格飞行、Z 轮盘）')}</span></div>
             <div class="settings-list">
               <label class="settings-item"><span class="settings-item-text"><strong>${tr('操控按钮')}</strong><span>${tr('在工具栏显示“操控模式”按钮。点击后画面捕获鼠标和键盘，按 Esc 释放鼠标，再按一次按钮退出。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-play-control" aria-label="${tr('操控按钮')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('按键显示')}</strong><span>${tr('操控模式下在 3D 视图左边缘中间显示键盘和鼠标，按下的键会点亮，适合录屏演示。按 F1 隐藏界面时仍然显示。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-play-keys" aria-label="${tr('按键显示')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <div class="settings-item settings-range"><span class="settings-item-text"><strong id="setting-mouse-sensitivity-label">${tr('光标灵敏度')}</strong><span>${tr('操控模式下鼠标移动时视角转动的快慢，100% 为默认值。')}</span></span><div><output id="setting-mouse-sensitivity-value" for="setting-mouse-sensitivity">100%</output><input id="setting-mouse-sensitivity" class="md-range" type="range" min="10" max="300" step="10" value="100" aria-labelledby="setting-mouse-sensitivity-label"></div></div>
             </div>
           </section>
@@ -137,6 +153,11 @@ document.querySelector('#app').innerHTML = `
               <label class="settings-item"><span class="settings-item-text"><strong>Benchmark</strong><span>${tr('在“预览 3D”视图左上角叠加实时帧率与帧率波动折线图（虚线为 60 / 30 FPS），并显示平均、1% 低帧、最低 / 最高帧率、CPU 帧耗时、绘制调用次数、三角面数、内存、渲染分辨率与显卡。只显示在画面上，不会出现在截图中。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-benchmark" aria-label="Benchmark"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <label class="settings-item"><span class="settings-item-text"><strong>${tr('解除帧率上限')}</strong><span>${tr('默认情况下 3D 视图的帧率不超过显示器刷新率（垂直同步）。开启后立即改为尽可能快地连续渲染，可配合 Benchmark 测出真实渲染能力（屏幕上能看到的帧数仍受刷新率限制）；显卡和处理器会满负荷运行，耗电与风扇噪音明显增加。桌面版重启后还会关闭垂直同步以进一步提高帧率，此时画面可能出现撕裂。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-uncapped-fps" aria-label="${tr('解除帧率上限')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <div class="settings-status" id="uncapped-fps-status" role="status" hidden>${materialIcon('restart_alt')}<span class="settings-status-text"></span><button class="md-button text" id="uncapped-fps-restart" type="button">${tr('立即重启')}</button></div>
+            </div>
+          </section>
+          <section class="detail-section"><div class="section-title"><h2>${materialIcon('search')} ${tr('搜索')}</h2><span>${tr('在独立窗口中查找模型内容')}</span></div>
+            <div class="settings-list">
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘搜索')}</strong><span>${tr('打开一个独立的系统窗口（可拖出主窗口、调整大小），按名称搜索动作轮盘中的动作、子分类和设置面板，并显示它所在的轮盘路径和页码。点击搜索结果会自动打开轮盘、翻到对应页面并闪烁该分区。窗口底部的滑条可调节整个窗口的透明度。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-search" aria-label="${tr('轮盘搜索')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
             </div>
           </section>
           <section class="detail-section"><div class="section-title"><h2>${materialIcon('function')} ${tr('模型调试')}</h2><span>${tr('不进游戏也能检查模型的 Molang 逻辑')}</span></div>
@@ -167,16 +188,16 @@ document.querySelector('#app').innerHTML = `
           </section>
           <section class="detail-section"><div class="section-title"><h2>${materialIcon('info')} ${tr('关于')}</h2><span>${tr('版本、开源地址与许可证')}</span></div>
             <div class="settings-list">
-              <button class="settings-item settings-nav" id="settings-about-open" type="button" aria-haspopup="true" data-subpage="settings-about-page"><span class="settings-item-text"><strong>${tr('关于 YSM模型工具')}</strong><span>${tr('版本 {0}', APP_VERSION)}</span></span>${materialIcon('chevron_right')}</button>
+              <button class="settings-item settings-nav" id="settings-about-open" type="button" aria-haspopup="true" data-subpage="settings-about-page"><span class="settings-item-text"><strong>${tr('关于 YSM工具')}</strong><span>${tr('版本 {0}', APP_VERSION)}</span></span>${materialIcon('chevron_right')}</button>
             </div>
           </section>
           <section class="settings-subpage" id="settings-about-page" aria-labelledby="settings-about-title" hidden>
             <header class="settings-subpage-header"><button class="icon-button" id="settings-about-back" type="button" title="${tr('返回')}" aria-label="${tr('返回')}">${materialIcon('arrow_back')}</button><h2 id="settings-about-title">${tr('关于')}</h2></header>
             <div class="about-card">
-              <button class="about-logo" id="about-logo" type="button" aria-label="${tr('YSM模型工具')}">${logoSvg()}</button>
-              <h3 class="about-name">${tr('YSM模型工具')}</h3>
+              <button class="about-logo" id="about-logo" type="button" aria-label="${tr('YSM工具')}">${logoBadge({slot:1})}</button>
+              <h3 class="about-name">${tr('YSM工具')}</h3>
               <p class="about-version">${tr('版本 {0}', APP_VERSION)}</p>
-              <p class="about-description">${tr('YSM模型工具，一个让你更好查看和调试模型的助手')}</p>
+              <p class="about-description">${tr('YSM工具，一个让你更好查看和调试模型的助手')}</p>
             </div>
             <div class="settings-list about-links">
               ${SOURCE_REPOS.map(([name,url])=>`<a class="settings-item settings-nav" href="${url}" ${external}><span class="settings-item-text"><strong>${tr('开源地址 · {0}', name)}</strong><span>${url.replace('https://','')}</span></span>${materialIcon('open_in_new')}</a>`).join('')}
@@ -195,14 +216,15 @@ document.querySelector('#app').innerHTML = `
             </div>
           </section>
         </div>
-        <div id="preview-panel" role="tabpanel" aria-labelledby="tab-preview" hidden>
-          <div class="viewer-shell" id="viewer-shell"><div id="viewport"><canvas id="scene" aria-label="${tr('三维模型预览，拖动旋转，滚轮缩放')}"></canvas><div class="loading-state" id="loading-state"><span class="spinner"></span><strong>${tr('正在准备模型')}</strong><span>${tr('加载几何、贴图与动画…')}</span></div><div class="viewer-tools"><button class="icon-button" id="pose-walk" title="${tr('走')}" aria-label="${tr('走')}">${materialIcon('directions_walk')}</button><button class="icon-button" id="pose-run" title="${tr('跑')}" aria-label="${tr('跑')}">${materialIcon('directions_run')}</button><button class="icon-button" id="pose-jump" title="${tr('跳')}" aria-label="${tr('跳')}">${materialIcon('arrow_upward')}</button><button class="icon-button" id="play-control-button" title="${tr('操控模式')}" aria-label="${tr('操控模式')}" aria-pressed="false">${materialIcon('arrow_selector_tool')}</button><div class="hand-item-picker" id="hand-item-picker"><button class="icon-button" id="hand-item-button" title="${tr('手持物品')}" aria-label="${tr('手持物品')}" aria-haspopup="menu" aria-expanded="false">${materialIcon('back_hand')}</button><div class="hand-item-menu" id="hand-item-menu" role="menu" aria-label="${tr('手持物品')}" hidden><div class="md-segmented hand-item-hands" role="radiogroup" aria-label="${tr('选择手')}"><label><input type="radio" name="hand-item-hand" value="mainhand" checked>${materialIcon('check')}<span>${tr('主手')}</span></label><label><input type="radio" name="hand-item-hand" value="offhand">${materialIcon('check')}<span>${tr('副手')}</span></label></div><div class="hand-item-options" id="hand-item-options"></div></div></div><div class="light-picker" id="status-picker"><button class="icon-button" id="status-button" title="${tr('角色状态')}" aria-label="${tr('角色状态')}" aria-haspopup="dialog" aria-expanded="false">${materialIcon('monitor_heart')}</button></div><button class="icon-button" id="action-wheel-button" title="${tr('动作轮盘')}" aria-label="${tr('动作轮盘')}" aria-haspopup="menu" aria-expanded="false">${materialIcon('donut_large')}</button><button class="wheel-close-button" id="action-wheel-close" type="button" aria-label="${tr('关闭动作轮盘')}" title="${tr('关闭轮盘')}" hidden>${materialIcon('close')}</button><button class="icon-button" id="wheel-export-button" title="${tr('导出轮盘图片')}" aria-label="${tr('导出轮盘图片')}">${materialIcon('account_tree')}</button><div class="light-picker" id="light-picker"><button class="icon-button" id="light-button" title="${tr('光照调节')}" aria-label="${tr('光照调节')}" aria-haspopup="dialog" aria-expanded="false">${materialIcon('wb_sunny')}</button></div><button class="icon-button" id="center-view-button" title="${tr('居中视角')}" aria-label="${tr('居中视角')}">${materialIcon('filter_center_focus')}</button><button class="icon-button" id="reset-pose-button" title="${tr('重置姿势')}" aria-label="${tr('重置姿势')}">${materialIcon('restart_alt')}</button><button class="icon-button" id="fullscreen-button" title="${tr('全屏')}" aria-label="${tr('全屏')}">${materialIcon('fullscreen')}</button><button class="icon-button" id="unload-model" type="button" title="${tr('卸载模型')}" aria-label="${tr('卸载模型')}" disabled>${materialIcon('eject')}</button><div class="texture-picker" id="texture-picker" hidden><button class="texture-picker-trigger" id="texture-picker-trigger" type="button" aria-label="${tr('选择材质')}" title="${tr('选择材质')}" aria-haspopup="listbox" aria-expanded="false">${materialIcon('texture')}<span id="texture-current">texture</span>${icon('chevron-down')}</button><div class="texture-picker-options" id="texture-picker-options" role="listbox" aria-label="${tr('模型材质')}" hidden></div></div></div><div class="viewer-tools-edge" aria-hidden="true"></div><div class="capture-panel" id="capture-panel" role="group" aria-label="${tr('截图')}"><div class="capture-fields"><span class="capture-status" id="render-status" role="status">${tr('准备加载')}</span></div><button class="md-fab" id="take-screenshot-button" type="button" title="${tr('截图（全屏时可按 F2）')}" aria-label="${tr('截图')}">${materialIcon('photo_camera')}</button></div><div class="light-panel" id="light-panel" role="dialog" aria-label="${tr('光照调节')}" hidden><header><strong>${tr('光照调节')}</strong><button class="icon-button light-marker-toggle" id="light-marker" type="button" aria-pressed="false" title="${tr('显示光源标记')}" aria-label="${tr('显示光源标记')}">${materialIcon('lightbulb')}</button><button class="md-button text" id="light-reset" type="button">${tr('恢复默认')}</button></header><div class="light-subheader">${tr('主光')}</div><label class="light-row" for="light-azimuth"><span>${tr('水平方向')}</span><output id="light-azimuth-value" for="light-azimuth"></output><input id="light-azimuth" class="md-range" type="range" data-light="azimuth"></label><label class="light-row" for="light-elevation"><span>${tr('高度角')}</span><output id="light-elevation-value" for="light-elevation"></output><input id="light-elevation" class="md-range" type="range" data-light="elevation"></label><label class="light-row" for="light-intensity"><span>${tr('强度')}</span><output id="light-intensity-value" for="light-intensity"></output><input id="light-intensity" class="md-range" type="range" data-light="intensity"></label><label class="light-row light-color-row"><span>${tr('颜色')}</span><span class="md-color"><input id="light-color" type="color" aria-label="${tr('主光颜色')}"></span></label><div class="light-subheader">${tr('环境光')}</div><label class="light-row" for="light-ambient"><span>${tr('强度')}</span><output id="light-ambient-value" for="light-ambient"></output><input id="light-ambient" class="md-range" type="range" data-light="ambient"></label><div class="light-subheader">${tr('画面')}</div><label class="light-row light-switch-row"><span>${tr('电影色调')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-filmic" aria-label="${tr('电影色调')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" for="light-exposure"><span>${tr('曝光')}</span><output id="light-exposure-value" for="light-exposure"></output><input id="light-exposure" class="md-range" type="range" data-light="exposure"></label><div class="light-subheader">${tr('泛光')}</div><label class="light-row light-switch-row"><span>${tr('开启泛光')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-bloom" aria-label="${tr('开启泛光')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" data-bloom-option for="light-bloomStrength"><span>${tr('强度')}</span><output id="light-bloomStrength-value" for="light-bloomStrength"></output><input id="light-bloomStrength" class="md-range" type="range" data-light="bloomStrength"></label><label class="light-row" data-bloom-option for="light-bloomRadius"><span>${tr('范围')}</span><output id="light-bloomRadius-value" for="light-bloomRadius"></output><input id="light-bloomRadius" class="md-range" type="range" data-light="bloomRadius"></label><label class="light-row light-switch-row" data-bloom-option><span>${tr('仅发光部件')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-bloom-glow" aria-label="${tr('仅发光部件')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" data-bloom-option data-bloom-highlight for="light-bloomThreshold" title="${tr('数值越大，越亮的地方才会发光')}"><span>${tr('阈值')}</span><output id="light-bloomThreshold-value" for="light-bloomThreshold"></output><input id="light-bloomThreshold" class="md-range" type="range" data-light="bloomThreshold"></label><p class="light-note">${tr('只影响“预览 3D”视图（截图含色调、曝光与泛光，不含标记），封面保持游戏光照。光照等级与发光图层见 设置 → 预览光照。')}</p></div><div class="light-panel status-panel" id="status-panel" role="dialog" aria-label="${tr('角色状态')}" hidden></div><div class="action-wheel" id="action-wheel" role="menu" aria-label="${tr('选择模型动作')}" hidden></div><div class="play-item-panel" id="play-item-panel" role="dialog" aria-label="${tr('选择物品')}" hidden></div><div class="play-hint" id="play-hint" role="status" hidden></div><div class="play-view" id="play-view" role="status" aria-live="polite" hidden></div><div class="viewer-notice" id="viewer-notice" role="status" aria-live="assertive" hidden></div><div class="view-presets"><button class="selected" data-view="front">${tr('正面')}</button><button data-view="side">${tr('侧面')}</button><button data-view="back">${tr('背面')}</button></div><div class="axis-widget" aria-hidden="true"><span>Y</span><span>Z</span><span>X</span></div><div class="viewport-hint">${icon('mouse-pointer-2')} ${tr('拖动旋转')} <span>·</span> ${tr('滚轮缩放')} <span>·</span> ${tr('右键平移')}</div></div>
+        </div></dialog>
+        <div id="preview-panel">
+          <div class="viewer-shell" id="viewer-shell"><div id="viewport"><canvas id="scene" aria-label="${tr('三维模型预览，拖动旋转，滚轮缩放')}"></canvas><div class="loading-state" id="loading-state">${loadingIndicatorHtml()}<strong>${tr('正在准备模型')}</strong><span>${tr('加载几何、贴图与动画…')}</span></div><div class="light-panel" id="light-panel" role="dialog" aria-label="${tr('光照调节')}" hidden><header><strong>${tr('光照调节')}</strong><button class="icon-button light-marker-toggle" id="light-marker" type="button" aria-pressed="false" title="${tr('显示光源标记')}" aria-label="${tr('显示光源标记')}">${materialIcon('lightbulb')}</button><button class="md-button text" id="light-reset" type="button">${tr('恢复默认')}</button></header><div class="light-subheader">${tr('主光')}</div><label class="light-row" for="light-azimuth"><span>${tr('水平方向')}</span><output id="light-azimuth-value" for="light-azimuth"></output><input id="light-azimuth" class="md-range" type="range" data-light="azimuth"></label><label class="light-row" for="light-elevation"><span>${tr('高度角')}</span><output id="light-elevation-value" for="light-elevation"></output><input id="light-elevation" class="md-range" type="range" data-light="elevation"></label><label class="light-row" for="light-intensity"><span>${tr('强度')}</span><output id="light-intensity-value" for="light-intensity"></output><input id="light-intensity" class="md-range" type="range" data-light="intensity"></label><label class="light-row light-color-row"><span>${tr('颜色')}</span><span class="md-color"><input id="light-color" type="color" aria-label="${tr('主光颜色')}"></span></label><div class="light-subheader">${tr('环境光')}</div><label class="light-row" for="light-ambient"><span>${tr('强度')}</span><output id="light-ambient-value" for="light-ambient"></output><input id="light-ambient" class="md-range" type="range" data-light="ambient"></label><div class="light-subheader">${tr('画面')}</div><label class="light-row light-switch-row"><span>${tr('电影色调')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-filmic" aria-label="${tr('电影色调')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" for="light-exposure"><span>${tr('曝光')}</span><output id="light-exposure-value" for="light-exposure"></output><input id="light-exposure" class="md-range" type="range" data-light="exposure"></label><div class="light-subheader">${tr('泛光')}</div><label class="light-row light-switch-row"><span>${tr('开启泛光')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-bloom" aria-label="${tr('开启泛光')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" data-bloom-option for="light-bloomStrength"><span>${tr('强度')}</span><output id="light-bloomStrength-value" for="light-bloomStrength"></output><input id="light-bloomStrength" class="md-range" type="range" data-light="bloomStrength"></label><label class="light-row" data-bloom-option for="light-bloomRadius"><span>${tr('范围')}</span><output id="light-bloomRadius-value" for="light-bloomRadius"></output><input id="light-bloomRadius" class="md-range" type="range" data-light="bloomRadius"></label><label class="light-row light-switch-row" data-bloom-option><span>${tr('仅发光部件')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-bloom-glow" aria-label="${tr('仅发光部件')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" data-bloom-option data-bloom-highlight for="light-bloomThreshold" title="${tr('数值越大，越亮的地方才会发光')}"><span>${tr('阈值')}</span><output id="light-bloomThreshold-value" for="light-bloomThreshold"></output><input id="light-bloomThreshold" class="md-range" type="range" data-light="bloomThreshold"></label><p class="light-note">${tr('只影响“预览 3D”视图（截图含色调、曝光与泛光，不含标记），封面保持游戏光照。光照等级与发光图层见 设置 → 预览光照。')}</p></div><div class="light-panel status-panel" id="status-panel" role="dialog" aria-label="${tr('角色状态')}" hidden></div><div class="action-wheel" id="action-wheel" role="menu" aria-label="${tr('选择模型动作')}" hidden></div><div class="model-config-host" id="model-config-host" hidden></div><div class="play-item-panel" id="play-item-panel" role="dialog" aria-label="${tr('选择物品')}" hidden></div><div class="play-hint" id="play-hint" role="status" hidden></div><div class="play-view" id="play-view" role="status" aria-live="polite" hidden></div><div class="viewer-notice" id="viewer-notice" role="status" aria-live="assertive" hidden></div><div class="view-presets"><button class="selected" data-view="front">${tr('正面')}</button><button data-view="side">${tr('侧面')}</button><button data-view="back">${tr('背面')}</button></div><div class="axis-widget" aria-hidden="true"><span>Y</span><span>Z</span><span>X</span></div><div class="viewport-hint">${icon('mouse-pointer-2')} ${tr('拖动旋转')} <span>·</span> ${tr('滚轮缩放')} <span>·</span> ${tr('右键平移')}</div></div><div class="viewer-tools"><button class="icon-button" id="pose-walk" title="${tr('走')}" aria-label="${tr('走')}">${materialIcon('directions_walk')}</button><button class="icon-button" id="pose-run" title="${tr('跑')}" aria-label="${tr('跑')}">${materialIcon('directions_run')}</button><button class="icon-button" id="pose-jump" title="${tr('跳')}" aria-label="${tr('跳')}">${materialIcon('arrow_upward')}</button><button class="icon-button" id="play-control-button" title="${tr('操控模式')}" aria-label="${tr('操控模式')}" aria-pressed="false">${materialIcon('arrow_selector_tool')}</button><div class="hand-item-picker" id="hand-item-picker"><button class="icon-button" id="hand-item-button" title="${tr('手持物品')}" aria-label="${tr('手持物品')}" aria-haspopup="menu" aria-expanded="false">${materialIcon('back_hand')}</button><div class="hand-item-menu" id="hand-item-menu" role="menu" aria-label="${tr('手持物品')}" hidden><div class="md-segmented hand-item-hands" role="radiogroup" aria-label="${tr('选择手')}"><label><input type="radio" name="hand-item-hand" value="mainhand" checked>${materialIcon('check')}<span>${tr('主手')}</span></label><label><input type="radio" name="hand-item-hand" value="offhand">${materialIcon('check')}<span>${tr('副手')}</span></label></div><div class="hand-item-options" id="hand-item-options"></div></div></div><div class="light-picker" id="status-picker"><button class="icon-button" id="status-button" title="${tr('角色状态')}" aria-label="${tr('角色状态')}" aria-haspopup="dialog" aria-expanded="false">${materialIcon('monitor_heart')}</button></div><button class="icon-button" id="action-wheel-button" title="${tr('动作轮盘')}" aria-label="${tr('动作轮盘')}" aria-haspopup="menu" aria-expanded="false">${materialIcon('donut_large')}</button><button class="wheel-close-button" id="action-wheel-close" type="button" aria-label="${tr('关闭动作轮盘')}" title="${tr('关闭轮盘')}" hidden>${materialIcon('close')}</button><button class="icon-button" id="wheel-export-button" title="${tr('导出轮盘图片')}" aria-label="${tr('导出轮盘图片')}">${materialIcon('account_tree')}</button><button class="icon-button" id="model-config-button" title="${tr('模型配置')}" aria-label="${tr('模型配置')}" aria-haspopup="dialog" aria-expanded="false">${materialIcon('tune')}</button><div class="light-picker" id="light-picker"><button class="icon-button" id="light-button" title="${tr('光照调节')}" aria-label="${tr('光照调节')}" aria-haspopup="dialog" aria-expanded="false">${materialIcon('wb_sunny')}</button></div><button class="icon-button" id="center-view-button" title="${tr('居中视角')}" aria-label="${tr('居中视角')}">${materialIcon('filter_center_focus')}</button><button class="icon-button" id="reset-pose-button" title="${tr('重置姿势')}" aria-label="${tr('重置姿势')}">${materialIcon('restart_alt')}</button><button class="icon-button" id="mute-button" type="button" title="${tr('静音')}" aria-label="${tr('静音')}" aria-pressed="false">${materialIcon('volume_up')}</button><button class="icon-button" id="fullscreen-button" title="${tr('全屏（F11）')}" aria-label="${tr('全屏')}">${materialIcon('fullscreen')}</button><button class="icon-button" id="take-screenshot-button" type="button" title="${tr('截图（全屏时可按 F2）')}" aria-label="${tr('截图')}" hidden>${materialIcon('photo_camera')}</button><button class="icon-button" id="unload-model" type="button" title="${tr('卸载模型')}" aria-label="${tr('卸载模型')}" disabled>${materialIcon('eject')}</button><div class="texture-picker" id="texture-picker" hidden><button class="texture-picker-trigger" id="texture-picker-trigger" type="button" aria-label="${tr('选择材质')}" title="${tr('选择材质')}" aria-haspopup="listbox" aria-expanded="false">${materialIcon('texture')}<span id="texture-current">texture</span>${icon('chevron-down')}</button><div class="texture-picker-options" id="texture-picker-options" role="listbox" aria-label="${tr('模型材质')}" hidden></div></div></div>
           <div class="animation-panel"><div class="animation-top"><div class="animation-title">${icon('sparkles')} ${tr('动画')} <span id="animation-name">${tr('待机')}</span></div><div class="animation-choices"><button data-animation="idle" class="selected">${icon('person-standing')} ${tr('待机')}</button><button data-animation="walk">${icon('footprints')} ${tr('行走')}</button><button data-animation="run">${icon('footprints')} ${tr('奔跑')}</button><button data-animation="jump">${icon('move-up')} ${tr('跳跃')}</button></div></div><div class="timeline-row"><button id="play-button" class="play-button" aria-label="${tr('暂停动画')}">${icon('pause')}</button><span id="time-current">0.00</span><input id="timeline" type="range" min="0" max="3" step="0.001" value="0" aria-label="${tr('动画播放进度')}"><span id="time-duration">3.00 s</span><select id="speed" aria-label="${tr('动画播放速度')}"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div></div></div>
           <div class="preview-note">${icon('info')} ${tr('动画为基础关键帧预览，游戏内的交互效果以实际表现为准。')}</div>
         </div>
       </section>
     </div>
-    <footer><span class="footer-brand">${tr('YSM模型工具')}</span><span>${tr('让每一个模型，都有自己的舞台。')}</span><a href="${source}" ${external}>${tr('参考 All the YSM')} ${icon('arrow-up-right')}</a></footer>
+    <footer><span class="footer-brand">${tr('YSM工具')}</span><span>${tr('让每一个模型，都有自己的舞台。')}</span><a href="${source}" ${external}>${tr('参考 All the YSM')} ${icon('arrow-up-right')}</a></footer>
   </main>
   <div class="library-view" id="library-view" hidden></div>
   <div class="drop-overlay" id="drop-overlay" aria-hidden="true" hidden><div>${tr('松开以加载模型 ZIP、YSM 或文件夹')}</div></div>
@@ -215,7 +237,9 @@ document.querySelector('#app').innerHTML = `
   </form></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>`;
 
-let viewer, viewerPromise, toastTimer, toastExitTimer, dragDepth=0, activeModelName='';
+// activeModelName: the shown (localized, 第 95 节) name; activeModelKey: ysm.json's own name, the saved-config key (第 68 节).
+let viewer, viewerPromise, toastTimer, toastExitTimer, dragDepth=0, activeModelName='', activeModelKey='';
+let modelLang=null; // 第 95 节: the model's lang/<locale>.json strings for the interface language
 const MAX_CARD_DURATION=30;
 const DEFAULT_CARD_DURATION=5;
 let cardDurationValue=DEFAULT_CARD_DURATION,cardPlaybackPaused=false,cardFrameTime=0,cardFrameTimer;
@@ -239,14 +263,18 @@ function renderMinecraftText(target,value){
 // A blank metadata.name shows the pack's file name without its archive
 // extension, like ModelButton.
 function renderModelMetadata(ysmJson,avatarFiles,isImported=false,packName=''){
-  const metadata=ysmJson?.metadata||{},authors=Array.isArray(metadata.authors)?metadata.authors:[],files=avatarFiles instanceof Map?avatarFiles:new Map();
+  // 第 95 节: name, tips and authors from the model language file (ModelInfoScreen / AuthorButton keys).
+  const raw=ysmJson?.metadata||{},rawAuthors=Array.isArray(raw.authors)?raw.authors:[],files=avatarFiles instanceof Map?avatarFiles:new Map();
+  const metadata={...raw,name:modelText('metadata.name',raw.name),tips:modelText('metadata.tips',raw.tips)};
+  const authors=rawAuthors.map((author,index)=>author&&typeof author==='object'?{...author,name:modelText(`metadata.authors.${index}.name`,author.name),role:modelText(`metadata.authors.${index}.role`,author.role),comment:modelText(`metadata.authors.${index}.comment`,author.comment)}:author);
+  activeModelKey=(String(raw.name||'').trim()?raw.name:'')||packName||tr('未命名模型');
   for(const url of avatarObjectUrls)URL.revokeObjectURL(url);avatarObjectUrls=[];
   const title=document.querySelector('#model-title'),tag=title.querySelector('.default-tag'),name=(String(metadata.name||'').trim()?metadata.name:'')||packName||tr('未命名模型'),nameText=document.createElement('span');activeModelName=name;nameText.className='model-name';
   renderMinecraftText(nameText,name);title.replaceChildren(nameText,tag);
   const cardTitle=document.querySelector('#cover-title');cardTitle.replaceChildren();renderMinecraftText(cardTitle,name);
   const plainName=String(name).replace(/§x(?:§[0-9a-f]){6}/gi,'').replace(/§[0-9a-fk-or]/gi,'').trim();tag.hidden=plainName.toLowerCase()!=='default';
   const breadcrumbName=document.querySelector('#breadcrumb-model-name');breadcrumbName.replaceChildren();renderMinecraftText(breadcrumbName,name);
-  document.title=tr('{0} · YSM模型工具', plainName||tr('YSM 模型'));
+  document.title=tr('{0} · YSM工具', plainName||tr('YSM 模型'));
   const tips=document.querySelector('#model-tips'),description=document.querySelector('#model-description-text'),descriptionSection=document.querySelector('#model-description');
   const info=metadata.extra_info??ysmJson?.extra_info??metadata.tips;
   const descriptionText=typeof info==='string'?info:Array.isArray(info)?info.map(item=>typeof item==='string'?item:item?.text||item?.description||'').filter(Boolean).join('\n'):info&&typeof info==='object'?String(info.text||info.description||info.content||''):'';
@@ -311,30 +339,33 @@ function renderModelMetadata(ysmJson,avatarFiles,isImported=false,packName=''){
   document.querySelector('#model-license').hidden=!licenseType;
   
 }
-let modelBusy=false,currentYsmArchive=null,currentLibraryModel=null;
+let modelBusy=false,currentLibraryModel=null;
+// Library models remember their id so the quick switcher can mark the current one.
+let libraryModelId=null;
 function setModelBusy(busy){
   modelBusy=busy;
-  for(const id of ['render-mode-button','import-button','zip-import-button'])document.getElementById(id).disabled=busy;
+  for(const id of ['import-button','zip-import-button'])document.getElementById(id).disabled=busy;
   document.querySelector('#unload-model').disabled=busy||!viewer?.root;
+  document.querySelector('#take-screenshot-button').disabled=busy||!viewer?.root;
 }
 function showEmptyModel(){
   document.querySelector('.cover-card').classList.add('is-empty');
   renderModelMetadata({metadata:{name:tr('未加载模型'),tips:tr('请导入模型文件夹、ZIP 压缩包或 YSM 模型')}},new Map(),true);
-  document.title=tr('YSM模型工具');
+  document.title=tr('YSM工具');
   document.querySelector('#author-count').textContent=tr('等待导入模型');
   document.querySelector('#save-card-button').disabled=true;document.querySelector('#export-card-button').disabled=true;
   document.querySelector('#card-playback-toggle').disabled=true;cardPlaybackPaused=false;cardFrameTime=0;clearTimeout(cardFrameTimer);resetCardDuration();syncCardPlaybackUi();
   document.querySelector('#author-grid').innerHTML=`<p class="author-empty">${tr('请通过右上角按钮导入模型文件夹、ZIP 压缩包或 YSM 模型。')}</p>`;
   document.querySelector('.cover').hidden=true;
   for(const layer of document.querySelectorAll('.cover-layer')){layer.hidden=true;layer.removeAttribute('src');}
-  closeActionWheel();document.querySelector('#action-wheel').replaceChildren();
+  closeActionWheel();document.querySelector('#action-wheel').replaceChildren();closeModelConfigPanel(false);modelDefaultConfig=null;
   closeTexturePicker();refreshTexturePicker(null);
   textureCurrent.textContent='texture';textureTrigger.title=tr('选择材质');textureTrigger.removeAttribute('aria-activedescendant');
   document.querySelector('#scene').hidden=true;
   document.querySelector('#scene').setAttribute('aria-label',tr('三维模型预览'));
   const loading=document.querySelector('#loading-state');loading.hidden=false;
-  loading.innerHTML=`<strong>${tr('未加载模型')}</strong><span>${tr('请导入模型文件夹、ZIP 压缩包或 YSM 模型')}</span>`;
-  document.querySelector('#render-status').textContent=tr('未加载模型');
+  // 第 110 节: during an import the overlay keeps the running progress (rebuilding it restarts every animation).
+  if(!importProgress.active)loading.innerHTML=`<strong>${tr('未加载模型')}</strong><span>${tr('请导入模型文件夹、ZIP 压缩包或 YSM 模型')}</span>`;
   document.querySelector('#animation-name').textContent=tr('未加载');updateTime(0,0);
   document.querySelector('#speed').value='1';
   document.querySelectorAll('[data-animation],#pose-walk,#pose-run,#pose-jump').forEach(button=>button.classList.remove('selected','active'));syncMainStateButtons();
@@ -344,7 +375,11 @@ function showEmptyModel(){
 }
 async function releaseViewer({keepColors=false}={}){
   exitPlayControl();
-  const previous=viewer;viewer=null;viewerPromise=null;updateModelStatus();
+  const previous=viewer;viewer=null;viewerPromise=null;modelLang=null;
+  // No library model is shown any more: the quick switcher must not treat the
+  // unloaded one as current (it would skip opening it, 第 34 节).
+  libraryModelId=null;currentLibraryModel=null;
+  updateModelStatus();
   showEmptyModel();
   previous?.dispose();
   // Switching models keeps the old palette until the new texture is sampled.
@@ -372,8 +407,9 @@ document.querySelector('#save-card-button').onclick=async event=>{
 };
 // ---- Animated card export (viewer only; library covers stay static PNG) ----
 // Records the card from 0 s for one clip loop (MP4 can repeat it) at a
-// multiple of the sidebar card's 300 px width, 7:12 like the in-game card.
-const CARD_EXPORT_BASE_WIDTH=300,CARD_EXPORT_SCALES=[1,2,3,4],CARD_EXPORT_MAX_LOOPS=100;
+// multiple of 312 px: the in-game card (ModelButton, 52×90) at 6×, so every
+// scale is a whole-pixel multiple (第 112 节).
+const CARD_EXPORT_BASE_WIDTH=312,CARD_EXPORT_SCALES=[1,2,3,4],CARD_EXPORT_MAX_LOOPS=100;
 const cardExportLoops=value=>Math.min(CARD_EXPORT_MAX_LOOPS,Math.max(1,Math.round(Number(value))||1));
 const CARD_EXPORT_HINTS={gif:tr('兼容性最好，可直接发到聊天软件；最多 256 色，透明背景的半透明边缘会变成硬边。'),apng:tr('无损画质并保留透明背景；文件较大，部分软件只显示第一帧。'),mp4:tr('文件最小，适合上传视频平台；不支持透明，透明部分用封面底色填充。')};
 const cardExportDialog=document.querySelector('#card-export-dialog');let cardExportAbort=null;
@@ -382,10 +418,10 @@ function cardExportOptions(){
   const fps=rates.includes(saved.fps?.[format])?saved.fps[format]:rates[0];
   return {format,scale:CARD_EXPORT_SCALES.includes(saved.scale)?saved.scale:2,fps,loops:format==='mp4'?cardExportLoops(saved.loops):1};
 }
-// Even sizes keep H.264 happy; the preview area is the top 7/9 (4:3 of width).
+// 52:90 card, preview the top 70 rows (52:70); 312×s gives even sizes for H.264.
 function cardExportSize(scale){
-  const width=CARD_EXPORT_BASE_WIDTH*scale,cardHeight=Math.round(width*12/7/2)*2;
-  return {width,height:Math.round(width*4/3),cardHeight};
+  const width=CARD_EXPORT_BASE_WIDTH*scale,cardHeight=width*90/52;
+  return {width,height:width*70/52,cardHeight};
 }
 function renderSegmented(container,name,options,value){
   container.replaceChildren(...options.map(option=>{
@@ -499,7 +535,7 @@ function refreshTexturePicker(instance){
   const selected=entries.find(entry=>entry.id===instance?.currentTextureId)||entries[0];if(selected){textureCurrent.textContent=selected.label;textureTrigger.title=tr('材质：{0}', selected.label);textureTrigger.setAttribute('aria-activedescendant',`texture-option-${entries.indexOf(selected)}`);}
 }
 let textureCloseTimer;
-function closeTexturePicker(){textureTrigger.setAttribute('aria-expanded','false');if(textureOptions.hidden)return;textureOptions.classList.add('is-closing');clearTimeout(textureCloseTimer);textureCloseTimer=setTimeout(()=>{textureOptions.hidden=true;textureOptions.classList.remove('is-closing');},150);}
+function closeTexturePicker(){textureTrigger.setAttribute('aria-expanded','false');if(textureOptions.hidden)return;textureOptions.classList.add('is-closing');clearTimeout(textureCloseTimer);textureCloseTimer=setTimeout(()=>{textureOptions.hidden=true;textureOptions.classList.remove('is-closing');},menuCloseMs());}
 textureTrigger.onclick=()=>{const open=textureOptions.hidden;clearTimeout(textureCloseTimer);textureOptions.classList.remove('is-closing');textureOptions.hidden=!open;textureTrigger.setAttribute('aria-expanded',String(open));if(open)textureOptions.querySelector('[aria-selected="true"]')?.focus();};
 document.addEventListener('pointerdown',event=>{if(!texturePicker.contains(event.target))closeTexturePicker();});
 texturePicker.addEventListener('keydown',event=>{if(event.key==='Escape'){closeTexturePicker();textureTrigger.focus();return;}if(event.key==='ArrowDown'&&textureOptions.hidden){event.preventDefault();textureTrigger.click();}});
@@ -533,7 +569,7 @@ function setHeldItem(hand,item){
   if(!handItemMenuElement.hidden)renderHandItemMenu();
   if(playItemPanelOpen)renderPlayItemPanel();
 }
-function closeHandItemMenu(){handItemButton.setAttribute('aria-expanded','false');if(handItemMenuElement.hidden)return;handItemMenuElement.classList.add('is-closing');clearTimeout(handItemCloseTimer);handItemCloseTimer=setTimeout(()=>{handItemMenuElement.hidden=true;handItemMenuElement.classList.remove('is-closing');},150);}
+function closeHandItemMenu(){handItemButton.setAttribute('aria-expanded','false');if(handItemMenuElement.hidden)return;handItemMenuElement.classList.add('is-closing');clearTimeout(handItemCloseTimer);handItemCloseTimer=setTimeout(()=>{handItemMenuElement.hidden=true;handItemMenuElement.classList.remove('is-closing');},menuCloseMs());}
 handItemButton.onclick=()=>{
   const open=handItemMenuElement.hidden;clearTimeout(handItemCloseTimer);handItemMenuElement.classList.remove('is-closing');
   if(open)renderHandItemMenu();
@@ -562,7 +598,7 @@ function syncLightPanel(){
   lightPanel.querySelectorAll('[data-bloom-option]').forEach(row=>row.hidden=!current.bloom||(row.hasAttribute('data-bloom-highlight')&&current.bloomGlowOnly));
 }
 function updateLighting(changes,save=true){appSettings.lighting={...lighting(),...changes};if(save)saveAppSettings();viewer?.setLighting(lighting());syncLightPanel();}
-function closeLightPanel(){lightButton.setAttribute('aria-expanded','false');if(lightPanel.hidden)return;lightPanel.classList.add('is-closing');clearTimeout(lightCloseTimer);lightCloseTimer=setTimeout(()=>{lightPanel.hidden=true;lightPanel.classList.remove('is-closing');},150);}
+function closeLightPanel(){lightButton.setAttribute('aria-expanded','false');if(lightPanel.hidden)return;lightPanel.classList.add('is-closing');clearTimeout(lightCloseTimer);lightCloseTimer=setTimeout(()=>{lightPanel.hidden=true;lightPanel.classList.remove('is-closing');},menuCloseMs());}
 lightButton.onclick=()=>{
   const open=lightPanel.hidden;clearTimeout(lightCloseTimer);lightPanel.classList.remove('is-closing');
   if(open)closeStatusPanel();
@@ -627,7 +663,7 @@ function renderStatusPanel(){
   statusPanel.querySelectorAll('.md-range').forEach(syncRangeFill);
   statusPanel.querySelector('.status-more').addEventListener('toggle',event=>{statusShowAllEffects=event.target.open;});
 }
-function closeStatusPanel(){statusButton.setAttribute('aria-expanded','false');if(statusPanel.hidden)return;statusPanel.classList.add('is-closing');clearTimeout(statusCloseTimer);statusCloseTimer=setTimeout(()=>{statusPanel.hidden=true;statusPanel.classList.remove('is-closing');},150);}
+function closeStatusPanel(){statusButton.setAttribute('aria-expanded','false');if(statusPanel.hidden)return;statusPanel.classList.add('is-closing');clearTimeout(statusCloseTimer);statusCloseTimer=setTimeout(()=>{statusPanel.hidden=true;statusPanel.classList.remove('is-closing');},menuCloseMs());}
 statusButton.onclick=()=>{
   const open=statusPanel.hidden;clearTimeout(statusCloseTimer);statusPanel.classList.remove('is-closing');
   if(open){closeLightPanel();renderStatusPanel();}
@@ -665,23 +701,25 @@ function ensureViewer() {
   if(!viewerPromise) viewerPromise=import('./viewer.js').then(({ ModelViewer })=>new ModelViewer(document.querySelector('#scene'),document.querySelector('#viewport'),updateTimeLive));
   return viewerPromise;
 }
-function toast(message) {
+function toast(message,{duration=3200}={}) {
   const el=document.querySelector('#toast');clearTimeout(toastTimer);clearTimeout(toastExitTimer);
+  // A modal sheet sits in the top layer: show the snackbar inside it so it is not under the backdrop.
+  const host=document.querySelector('dialog[open]:modal')||document.body;if(el.parentElement!==host)host.append(el);
   el.textContent=message;el.hidden=false;el.classList.remove('is-visible');
   requestAnimationFrame(()=>el.classList.add('is-visible'));
-  toastTimer=setTimeout(()=>{el.classList.remove('is-visible');toastExitTimer=setTimeout(()=>{el.hidden=true;},260);},3200);
+  toastTimer=setTimeout(()=>{el.classList.remove('is-visible');toastExitTimer=setTimeout(()=>{el.hidden=true;},260);},duration);
 }
 function setTheme(dark) { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; const b=document.querySelector('#theme-button'); b.innerHTML=icon(dark?'sun':'moon'); b.setAttribute('aria-label',dark?tr('切换到浅色模式'):tr('切换到深色模式')); writeConfig('theme',dark?'dark':'light'); viewer?.setTheme(dark);  }
 setTheme(readConfig('theme') === 'dark');
 document.querySelector('#theme-button').onclick=()=>setTheme(document.documentElement.dataset.theme!=='dark');
-document.querySelector('meta[name=description]')?.setAttribute('content',tr('YSM模型工具：模型预览、模型库与游戏挂载'));
+document.querySelector('meta[name=description]')?.setAttribute('content',tr('YSM工具：模型预览、模型库与游戏挂载'));
 setupAboutEasterEgg(document.querySelector('#about-logo'),{toast,tr});
 setupLanguageMenu({before:document.querySelector('#theme-button'),iconHtml:materialIcon('translate'),hasModel:()=>Boolean(viewer?.root),toast});
-// Whole-app fullscreen (header button / F11, fullscreen.js): on the desktop the
-// window is fixed while it lasts; only this button (or F11) leaves it, not Esc.
+// Whole-app fullscreen (header button only, fullscreen.js): on the desktop the
+// window is fixed while it lasts; only this button leaves it, not Esc. F11 is
+// the 3D view's fullscreen (第 86 节).
 async function toggleAppFullscreen(){try{await setAppFullscreen();}catch{toast(tr('当前环境不支持全屏'));}}
 document.querySelector('#app-fullscreen-button').onclick=toggleAppFullscreen;
-if('__TAURI_INTERNALS__' in window)document.addEventListener('keydown',event=>{if(event.key==='F11'&&!event.repeat){event.preventDefault();toggleAppFullscreen();}});
 document.querySelector('#card-playback-toggle').addEventListener('click',()=>{
   if(!viewer?.root)return;
   cardPlaybackPaused=!cardPlaybackPaused;syncCardPlaybackUi();viewer.setCardPlaying(!cardPlaybackPaused);
@@ -702,7 +740,7 @@ function endImportProgress(){
   if(viewer?.root)loading.hidden=true;
   else{loading.hidden=false;loading.innerHTML=`<strong>${tr('未加载模型')}</strong><span>${tr('请导入模型文件夹、ZIP 压缩包或 YSM 模型')}</span>`;}
 }
-async function loadImportedModel(byPath,sourceName,packName='',sourceArchive=null){
+async function loadImportedModel(byPath,sourceName,packName=''){
   if(modelBusy)return;
   currentLibraryModel=null;
   libraryModelId=null;
@@ -713,13 +751,18 @@ async function loadImportedModel(byPath,sourceName,packName='',sourceArchive=nul
   let prepared;
   try{prepared=await prepareModelPackage(byPath);}catch(error){endImportProgress();throw error;}
   const {metadata,avatarFiles,textureEntries,files}=prepared;
+  // 第 95 节: the model's lang/<locale>.json for the interface language (none → the model's own text).
+  const nextModelLang=pickModelLanguage(prepared.languages,currentLanguage().code);
   setModelBusy(true);
   try{
     await releaseViewer({keepColors:true});await selectTab('preview');
-    const loading=document.querySelector('#loading-state');importProgress.refresh();
+    const loading=document.querySelector('#loading-state');
     viewer=await ensureViewer();viewer.handItems={...handItems};viewer.playerStatus=playerStatus;viewer.setLighting(lighting());viewer.setTheme(document.documentElement.dataset.theme==='dark');viewer.showGrid=appSettings.showGrid!==false;applyEnvironmentLight();applyBenchmark();viewer.setUncapped(appSettings.uncappedFrameRate===true);viewer.onMainFrame=()=>molangInspector?.sampleFrame();
     viewer.onAnimationEnd=()=>{const current=viewer.animationName,label=[['idle',tr('待机')],['walk',tr('走')],['run',tr('跑')],['jump',tr('跳')]].find(([key])=>findAnimation(key)===current)?.[1];if(label)showAnimation(current,label);else{const idle=findAnimation('idle');if(idle)activateAnimation(idle,tr('待机'));}syncActionWheelPlaying();};
+    modelLang=nextModelLang;
     await viewer.loadFiles(files,{onProgress:(step,done,total)=>importProgress.step(step,done,total)});
+    // 第 106 节: the build tail (~0.3 s) is split so the progress can paint between chunks.
+    await nextPaint();
     for(const [selector,url] of [['.cover-background',viewer.cardBackgroundUrl],['.cover-foreground',viewer.cardForegroundUrl]]){const layer=document.querySelector(selector);if(url){layer.src=url;layer.hidden=false;}else{layer.hidden=true;layer.removeAttribute('src');}}
     document.querySelector('.cover-card').classList.remove('is-empty');
     document.querySelector('#save-card-button').disabled=!viewer.root;document.querySelector('#export-card-button').disabled=!viewer.root;
@@ -728,13 +771,15 @@ async function loadImportedModel(byPath,sourceName,packName='',sourceArchive=nul
     document.querySelector('#card-playback-toggle').disabled=!viewer.root;syncCardPlaybackUi();
     refreshTexturePicker(viewer);renderHandItemMenu();syncMainStateButtons();if(!statusPanel.hidden)renderStatusPanel();renderModelMetadata(metadata,avatarFiles,true,packName);
     document.querySelector('#scene').hidden=false;
-    viewer.setActive(!document.querySelector('#preview-panel').hidden);
-    document.querySelector('#render-status').textContent=tr('已加载 · {0} 骨骼', viewer.skeleton?.index?.size||0);
+    viewer.setActive(!document.querySelector('.page-shell').hidden);
+    await nextPaint();
     syncPlay();startCardPreview(viewer);syncDynamicColor();
     importProgress.step('build',1,1);importProgress.finish();loading.hidden=true;
-    currentYsmArchive=sourceArchive;
+    modelDefaultConfig=collectModelConfig();modelConfigView={path:[],form:null};
     const restored=restoreModelConfig();
-    if(restored)toast(tr('{0}导入成功 · 已恢复保存的配置（{1} 项）', sourceName, restored));
+    // 第 94 节: the game (ModernYSM) cannot load {"vector": …} keyframes.
+    if(viewer.hasVectorKeyframes)toast(tr('{0}导入成功，但它的关键帧使用了 "vector" 写法：ModernYSM 会加载失败，游戏中无法使用此模型', sourceName),{duration:9000});
+    else if(restored)toast(tr('{0}导入成功 · 已恢复保存的配置（{1} 项）', sourceName, restored));
     else toast(previewDuration>MAX_CARD_DURATION?tr('{0}导入成功 · 封面动画时长异常，预览默认限制为 {1} 秒', sourceName, MAX_CARD_DURATION):tr('{0}导入成功', sourceName));
   }catch(error){await releaseViewer();throw error;}
   finally{endImportProgress();setModelBusy(false);}
@@ -768,11 +813,11 @@ async function importModelArchive(archive){
     // The extension guessed the plan; the header decides.
     if(kind&&kind!==(/\.ysm$/i.test(archive.name)?'ysm':'zip')){importProgress.start(kind,name);importProgress.step('read',1,1);}
     importProgress.creep('unpack',Math.max(500,archive.size/(1<<20)*(UNPACK_MS_PER_MB[kind]||100)));
-    byPath=await readModelArchive(bytes,{rawGeometry:kind==='ysm'&&appSettings.renderMode==='raw'});
+    byPath=await readModelArchive(bytes);
     importProgress.step('unpack',1,1);await nextPaint();
   }catch(error){endImportProgress();throw error;}
   finally{setModelBusy(false);}
-  await loadImportedModel(byPath,kind==='zip'?tr('模型压缩包'):tr('加密 YSM 模型'),name,kind==='ysm'?archive:null);
+  await loadImportedModel(byPath,kind==='zip'?tr('模型压缩包'):tr('加密 YSM 模型'),name);
 }
 document.querySelector('#model-zip').onchange=async event=>{
   const archive=event.target.files?.[0];if(!archive)return;
@@ -806,28 +851,49 @@ window.addEventListener('drop',async event=>{
   }catch(error){console.error(error);toast(tr('加载出错：{0}', error.message||tr('模型文件或文件夹无效')));}
 });
 
-const TAB_NAMES=['details','preview','settings'];
-async function selectTab(name,focus=false) {
-  for(const button of document.querySelectorAll('[data-tab]')) { const selected=button.dataset.tab===name; button.setAttribute('aria-selected',selected); button.tabIndex=selected?0:-1; if(selected&&focus)button.focus(); }
-  syncTabIndicator();
-  const activePanel=document.querySelector(`#${name}-panel`);
-  for(const tab of TAB_NAMES)document.querySelector(`#${tab}-panel`).hidden=tab!==name;
-  activePanel.classList.remove('tab-panel-enter');void activePanel.offsetWidth;activePanel.classList.add('tab-panel-enter');
-  history.replaceState(null,'',`#${name}`);
-  if(name!=='preview')exitPlayControl();
-  if(viewer?.root&&!modelBusy)viewer.setActive(name==='preview');
+// 查看器 always shows the 3D preview; 详情 and 设置 open over it as a centred
+// sheet (back at the top left, close at the top right). The 3D view stays
+// active underneath, so animation and sound keep playing (第 80 节).
+const SHEET_PAGES={details:()=>tr('详情'),settings:()=>tr('设置')};
+const viewerSheet=document.querySelector('#viewer-sheet');
+let sheetPage=null;
+function syncNavSubitems(){for(const item of document.querySelectorAll('.nav-rail-subitem[data-tab]')){if(item.dataset.tab===(sheetPage||'preview'))item.setAttribute('aria-current','true');else item.removeAttribute('aria-current');}}
+function syncSheetTitle(){
+  const subpage=sheetPage==='settings'&&settingsPanel.querySelector(':scope>.settings-subpage:not([hidden])');
+  document.querySelector('#viewer-sheet-title').textContent=subpage?subpage.querySelector('.settings-subpage-header h2').textContent:SHEET_PAGES[sheetPage]?.()??'';
 }
-function syncTabIndicator(){const selected=document.querySelector('.tabs [data-tab][aria-selected="true"]'),indicator=document.querySelector('.tab-indicator');if(!selected||!indicator)return;const inset=16;indicator.style.width=`${Math.max(24,selected.offsetWidth-inset*2)}px`;indicator.style.transform=`translateX(${selected.offsetLeft+inset}px)`;}
-document.querySelectorAll('[data-tab]').forEach(button=>{
-  button.onclick=event=>{
-    const rect=button.getBoundingClientRect(),diameter=Math.max(rect.width,rect.height)*1.5,ripple=document.createElement('span');
-    const x=event.detail===0?rect.width/2:event.clientX-rect.left,y=event.detail===0?rect.height/2:event.clientY-rect.top;
-    ripple.className='tab-ripple';ripple.style.width=ripple.style.height=`${diameter}px`;ripple.style.left=`${x-diameter/2}px`;ripple.style.top=`${y-diameter/2}px`;
-    button.append(ripple);ripple.addEventListener('animationend',()=>ripple.remove(),{once:true});selectTab(button.dataset.tab);
-  };
-  button.onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const index=TAB_NAMES.indexOf(button.dataset.tab),next=e.key==='Home'?0:e.key==='End'?TAB_NAMES.length-1:(index+(e.key==='ArrowRight'?1:-1)+TAB_NAMES.length)%TAB_NAMES.length;selectTab(TAB_NAMES[next],true);}};
-});
-window.addEventListener('resize',syncTabIndicator);requestAnimationFrame(syncTabIndicator);
+async function selectTab(name) {
+  if(document.querySelector('.page-shell').hidden)await showView('viewer');
+  if(!SHEET_PAGES[name]){closeSheet();return;}
+  cancelSheetClose();
+  if(sheetPage==='settings'&&name!=='settings')showSettingsSubpage(null,false);
+  sheetPage=name;
+  for(const page of Object.keys(SHEET_PAGES))document.querySelector(`#${page}-panel`).hidden=page!==name;
+  syncSheetTitle();syncNavSubitems();
+  playControl?.unlock();
+  if(!viewerSheet.open)viewerSheet.showModal();
+  document.querySelector('#viewer-sheet-body').scrollTop=0;
+}
+// Opening slides in from the right, fast then slow; closing slides back out to
+// the right, slow then fast, and the dialog closes when that animation ends.
+let sheetCloseTimer=0;
+function cancelSheetClose(){clearTimeout(sheetCloseTimer);viewerSheet.classList.remove('is-closing');}
+function closeSheet(animate=true){
+  if(!viewerSheet.open)return;
+  if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){cancelSheetClose();viewerSheet.close();return;}
+  if(viewerSheet.classList.contains('is-closing'))return;
+  viewerSheet.classList.add('is-closing');
+  sheetCloseTimer=setTimeout(()=>{viewerSheet.classList.remove('is-closing');viewerSheet.close();},document.documentElement.classList.contains('motion-overshoot')?300:200);
+}
+viewerSheet.addEventListener('close',()=>{if(sheetPage==='settings')showSettingsSubpage(null,false);sheetPage=null;syncNavSubitems();});
+// Back leaves a settings sub-page first; at the top level it closes the sheet, like Esc.
+function sheetBack(){if(sheetPage==='settings'&&settingsPanel.querySelector(':scope>.settings-subpage:not([hidden])'))showSettingsSubpage(null);else closeSheet();}
+viewerSheet.addEventListener('cancel',event=>{event.preventDefault();sheetBack();});
+document.querySelector('#viewer-sheet-back').onclick=sheetBack;
+document.querySelector('#viewer-sheet-close').onclick=()=>closeSheet();
+// A click on the backdrop (outside the sheet's box) closes it.
+viewerSheet.addEventListener('mousedown',event=>{if(event.target!==viewerSheet)return;const r=viewerSheet.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeSheet();});
+document.querySelectorAll('.nav-rail-subitem[data-tab]').forEach(button=>{button.onclick=()=>selectTab(button.dataset.tab);});
 document.querySelector('.top-nav .current').onclick=e=>{e.preventDefault();selectTab('details');};
 document.querySelector('#cover-preview').onclick=()=>selectTab('preview');
 
@@ -848,8 +914,8 @@ let modelStatus=null,modelStatusLabels=null;
 function wheelActionLabel(name){
   if(modelStatusLabels?.animations!==viewer.animations){
     const labels=new Map(),add=(id,label)=>{if(viewer.animations?.[id]&&!labels.has(id))labels.set(id,wheelText(label)?String(label):id);};
-    for(const [id,label] of Object.entries(viewer.customAnimationSlots||{}))add(id,label);
-    for(const group of viewer.customAnimationGroups||[])for(const [id,label] of Object.entries(group?.extra_animation||{}))add(id,label);
+    for(const [id,label] of Object.entries(viewer.customAnimationSlots||{}))add(id,wheelText(label)?wheelKeyText(id,label):label);
+    for(const group of viewer.customAnimationGroups||[])for(const [id,label] of Object.entries(group?.extra_animation||{}))add(id,wheelText(label)?wheelKeyText(id,label):label);
     modelStatusLabels={animations:viewer.animations,labels};
   }
   if(name===viewer.previewAnimationName&&!modelStatusLabels.labels.has(name))return tr('封面动画');
@@ -860,7 +926,7 @@ function updateModelStatus(){
   if(appSettings.showModelStatus===false||!viewer?.root){modelStatus.update({visible:false});return;}
   const action=!!viewer.base,mainState=action?viewer.base.name:viewer.animationName;
   const label=action?wheelActionLabel(viewer.animationName):Object.hasOwn(MAIN_STATE_LABELS,mainState)?MAIN_STATE_LABELS[mainState]:String(mainState||tr('无动作'));
-  modelStatus.update({visible:true,action,labelHtml:minecraftTextHtml(label),labelText:wheelText(label),sound:!!viewer.audio?.playing,play:!!viewer.play,movement:viewer.play?movementIndicator(mainState):null});
+  modelStatus.update({visible:true,action,labelHtml:minecraftTextHtml(label),labelText:wheelText(label),sound:!!viewer.audio?.playing,muted:YsmAudio.muted,play:!!viewer.play,movement:viewer.play?movementIndicator(mainState):null});
 }
 function needViewer() { if(modelBusy||!viewer?.root){toast(modelBusy?tr('模型正在处理，请稍候'):tr('请先导入模型'));return false;}return true; }
 // AnimationRegister: the main slot plays each state's clip by its fixed name
@@ -887,8 +953,21 @@ function activateAnimation(name,label,{once=false}={}){if(!name){toast(tr('当�
 // Updates the toolbar for the clip now on the timeline.
 function showAnimation(name,label){document.querySelector('#animation-name').textContent=label;document.querySelectorAll('[data-animation]').forEach(button=>button.classList.toggle('selected',button.dataset.animation===name));document.querySelectorAll('#pose-walk,#pose-run,#pose-jump').forEach(button=>button.classList.toggle('active',button.id===`pose-${label===tr('走')?'walk':label===tr('跑')?'run':label===tr('跳')?'jump':''}`));syncPlay();}
 let actionWheelPage=0,actionWheelPath=[],actionWheelSettings=null;
+// 模型配置 panel (第 92 节): the values when the model loaded (for 重置) and where the panel is browsing.
+let modelDefaultConfig=null,modelConfigView={path:[],form:null},modelConfigRefreshTimer=0,modelConfigResetArmed=0;
 const WHEEL_PREVIEW_ANIMATION='__ysm_preview_card_animation__',WHEEL_RETURN='#return';
 const wheelText=value=>minecraftTextRuns(value).map(run=>run.text).join('').trim();
+// 第 95 节: model language file lookup (ModelMetadataPresenter.getLocalizedModelString).
+function modelText(key,fallback){return modelLang?.get(key)??fallback;}
+const wheelKeyText=(id,fallback)=>modelText(`properties.extra_animation.${id}`,fallback);
+// A sub-wheel's name: the text of the "#<id>" sector that opens it.
+const wheelGroupName=id=>{const group=getWheelGroup(id);return wheelKeyText(`#${String(id).replace(/^#/,'')}`,group?.name||id);};
+const wheelFormName=form=>form?modelText(`properties.extra_animation_buttons.${form.id}.name`,form.name??form.id):'';
+// A settings form's fields with title / description / option labels from the model language file.
+const localizedFormFields=form=>(Array.isArray(form?.config_forms)?form.config_forms:[]).map((field,index)=>{
+  const prefix=`properties.extra_animation_buttons.${form.id}.config_forms.${index}`;
+  return {...field,title:modelText(`${prefix}.title`,field.title),description:modelText(`${prefix}.description`,field.description),displayLabels:Object.keys(field.labels||{}).map((label,i)=>modelText(`${prefix}.labels.${i}`,label))};
+});
 const wheelEscape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function getWheelEntries(path=actionWheelPath){
   if(path.length){const group=viewer.customAnimationGroups.find(item=>String(item.id)===path.at(-1));return Object.entries(group?.extra_animation||{}).map(([id,label])=>({id,label:wheelText(label)?String(label):id}));}
@@ -908,7 +987,8 @@ function wheelEntryForm(entry){const label=String(entry.label??'');return label.
 // blank value shows the key (getWheelEntries fills that in).
 function wheelEntryStyledLabel(entry){
   const form=wheelEntryForm(entry);
-  return form&&form.name!=null?String(form.name):String(entry.label??'');
+  const raw=form&&form.name!=null?String(form.name):String(entry.label??'');
+  return entry.id===WHEEL_PREVIEW_ANIMATION||!wheelText(raw)?raw:String(wheelKeyText(entry.id,raw));
 }
 // The clip a wheel entry plays, if any (mirrors the activate handler in renderActionWheel).
 function wheelEntryAnimation(entry){
@@ -950,7 +1030,7 @@ function wheelAnimationHasSound(animation){
 }
 const formFieldDetail=field=>{
   if(field.type==='range')return `${field.min??0} ~ ${field.max??1}${field.step!=null?tr('（步长 {0}）', field.step):''}`;
-  if(field.type==='radio')return Object.keys(field.labels||{}).join(' / ');
+  if(field.type==='radio')return (field.displayLabels||Object.keys(field.labels||{})).join(' / ');
   return wheelText(field.description)?String(field.description):'';
 };
 // The whole wheel as a tree for the overview image: each category's pages
@@ -959,10 +1039,10 @@ function collectWheelTree(){
   const wheels=new Map(),forms=new Map(),queue=[[]];
   while(queue.length){
     const path=queue.shift(),key=path.at(-1)??'',entries=getWheelEntries(path),pageCount=Math.max(1,Math.ceil(entries.length/8));
-    const labels=[tr('根目录'),...path.map(id=>{const group=getWheelGroup(id);return group?.name||id;})];
+    const labels=[tr('根目录'),...path.map(id=>wheelGroupName(id))];
     const pages=Array.from({length:pageCount},(_,page)=>({page:page+1,pageCount,entries:entries.slice(page*8,page*8+8).map(entry=>{
       const styled=wheelEntryStyledLabel(entry),group=wheelEntryGroup(entry),form=wheelEntryForm(entry),kind=classifyWheelEntry(entry);
-      if(form&&!forms.has(String(form.id)))forms.set(String(form.id),{id:String(form.id),name:form.name||form.id,fields:(Array.isArray(form.config_forms)?form.config_forms:[]).map((field,index)=>({type:field.type,title:wheelText(field.title)?String(field.title):tr('设置 {0}', index+1),detail:formFieldDetail(field)}))});
+      if(form&&!forms.has(String(form.id)))forms.set(String(form.id),{id:String(form.id),name:wheelFormName(form)||form.id,fields:localizedFormFields(form).map((field,index)=>({type:field.type,title:wheelText(field.title)?String(field.title):tr('设置 {0}', index+1),detail:formFieldDetail(field)}))});
       if(group&&!wheels.has(String(group.id))&&!queue.some(item=>item.at(-1)===String(group.id))&&String(group.id)!==key)queue.push([...path,String(group.id)]);
       return {label:wheelText(styled)?styled:entry.id,kind,sound:wheelAnimationHasSound(viewer.animations?.[wheelEntryAnimation(entry)]),settings:form?String(form.id):null,target:group?String(group.id):null};
     })}));
@@ -973,41 +1053,23 @@ function collectWheelTree(){
 // App settings (Settings tab), kept per browser profile.
 let playControl=null;
 modelStatus=createModelStatus(document.querySelector('#viewport'));
-const appSettings={wheelPaged:false,wheelBounce:false,wheelSettingsMotion:true,wheelSoundIcon:false,wheelPageFormat:'pdf',dynamicColor:true,showWheelExport:false,showHandItems:false,showScreenshot:false,showLighting:false,showStatus:false,showModelStatus:true,showPlayControl:false,autoHideToolbar:false,mouseSensitivity:100,lighting:{...DEFAULT_LIGHTING},watermark:{enabled:false,text:'',color:'#ffffff',opacity:20},cardWarmUp:1,showCover:false,coverOutline:true,glowLayer:true,lightLevel:15,backgroundDim:0,showGrid:true,benchmark:false,uncappedFrameRate:false,molangInspector:{...DEFAULT_MOLANG_INSPECTOR},modelConfigs:{},popout:{toolbar:{enabled:false},cover:{enabled:false}},renderMode:'legacy',cardExport:{format:'gif',scale:2,fps:{},loops:1}};
+const playKeys=createPlayKeys(document.querySelector('#viewport'));
+const appSettings={wheelPaged:false,wheelBounce:false,wheelDragHandle:true,wheelOffset:{x:0,y:0},wheelSettingsMotion:true,panelOvershoot:true,flatViewer:true,panelOvershootIn:14,panelOvershootOut:10,wheelSoundIcon:false,wheelPageFormat:'pdf',dynamicColor:true,showWheelExport:false,showModelConfig:true,showHandItems:false,showScreenshot:false,showMute:true,showLighting:false,showStatus:false,showModelStatus:true,showPlayControl:false,showPlayKeys:false,mouseSensitivity:100,lighting:{...DEFAULT_LIGHTING},watermark:{enabled:false,text:'',color:'#ffffff',opacity:20},cardWarmUp:1,showCover:false,coverOutline:true,glowLayer:true,lightLevel:15,backgroundDim:0,showGrid:true,benchmark:false,uncappedFrameRate:false,splashWindow:true,splashSeconds:3,molangInspector:{...DEFAULT_MOLANG_INSPECTOR},wheelSearch:{...DEFAULT_WHEEL_SEARCH},modelConfigs:{},popout:{toolbar:{enabled:false},cover:{enabled:false}},cardExport:{format:'gif',scale:2,fps:{},loops:1}};
 // Remembered in Config/settings.json (app-config.js, 第 51 节).
 {const saved=readConfig('settings');if(saved&&typeof saved==='object')Object.assign(appSettings,saved);}
 if(!appSettings.modelConfigs||typeof appSettings.modelConfigs!=='object'||Array.isArray(appSettings.modelConfigs))appSettings.modelConfigs={};
 appSettings.molangInspector=normalizeMolangInspector(appSettings.molangInspector);
+appSettings.wheelSearch=normalizeWheelSearch(appSettings.wheelSearch);
 appSettings.popout=normalizePopoutSettings(appSettings.popout);
+delete appSettings.renderMode;// 渲染模式切换已删除 (第 88 节): .ysm is always raw faces.
 function saveAppSettings(){writeConfig('settings',appSettings);}
-function syncRenderModeButton(){
-  const button=document.querySelector('#render-mode-button'),raw=appSettings.renderMode==='raw';
-  button.setAttribute('aria-pressed',String(raw));
-  button.title=raw?tr('当前：原始面渲染；点击切换为工程还原渲染'):tr('当前：工程还原渲染；点击切换为原始面渲染');
-  button.setAttribute('aria-label',button.title);
-}
-syncRenderModeButton();
-document.querySelector('#render-mode-button').onclick=async()=>{
-  if(modelBusy)return;
-  const previous=appSettings.renderMode==='raw'?'raw':'legacy',archive=currentYsmArchive,libraryModel=currentLibraryModel;
-  appSettings.renderMode=previous==='raw'?'legacy':'raw';saveAppSettings();syncRenderModeButton();
-  if(!archive&&!libraryModel){toast(appSettings.renderMode==='raw'?tr('已切换为原始面渲染；导入 YSM 模型后生效'):tr('已切换为工程还原渲染；导入 YSM 模型后生效'));return;}
-  try{
-    if(archive)await importModelArchive(archive);
-    else if(/\.ysm$/i.test(libraryModel.fileName)){
-      const [{getLibraryBackend},{readLibraryModel}]=await Promise.all([import('./library/backend.js'),import('./library/thumbnail.js')]);
-      const backend=await getLibraryBackend();
-      await openLibraryModel(await readLibraryModel(backend,libraryModel),libraryModel.fileName.replace(/\.ysm$/i,''),libraryModel);
-    }
-  }catch(error){
-    appSettings.renderMode=previous;saveAppSettings();syncRenderModeButton();
-    console.error(error);toast(tr('切换渲染模式失败：{0}',error.message||tr('模型加载失败')));
-  }
-};
 function syncSettingsUi(){
   document.querySelector('#setting-dynamic-color').checked=appSettings.dynamicColor;
   document.querySelector('#setting-wheel-bounce').checked=appSettings.wheelBounce===true;
+  document.querySelector('#setting-wheel-drag').checked=appSettings.wheelDragHandle!==false;
   document.querySelector('#setting-wheel-settings-motion').checked=appSettings.wheelSettingsMotion!==false;
+  document.querySelector('#setting-panel-overshoot').checked=appSettings.panelOvershoot!==false;syncPanelOvershoot();
+  document.querySelector('#setting-flat-viewer').checked=appSettings.flatViewer!==false;syncFlatViewer();
   document.querySelector('#setting-wheel-sound-icon').checked=appSettings.wheelSoundIcon===true;
   document.querySelector('#setting-wheel-paged').checked=appSettings.wheelPaged;
   const format=document.querySelector('#setting-wheel-format');format.setAttribute('aria-disabled',String(!appSettings.wheelPaged));
@@ -1017,19 +1079,24 @@ function syncSettingsUi(){
   applyBackgroundDim();
   document.querySelector('#setting-show-grid').checked=appSettings.showGrid!==false;
   document.querySelector('#setting-show-cover').checked=appSettings.showCover===true;applyShowCover();
+  document.querySelector('#setting-splash-window').checked=appSettings.splashWindow!==false;
+  document.querySelector('#setting-splash-seconds').value=String(splashSeconds());syncSplashSecondsLabel();
   document.querySelector('#setting-cover-outline').checked=appSettings.coverOutline!==false;applyCoverOutline();
   document.querySelector('#setting-light-level').value=String(lightLevel());syncLightLevelLabel();
   document.querySelector('#setting-show-wheel-export').checked=appSettings.showWheelExport;
+  document.querySelector('#setting-show-model-config').checked=appSettings.showModelConfig!==false;
   document.querySelector('#setting-show-hand-items').checked=appSettings.showHandItems;
   document.querySelector('#setting-show-screenshot').checked=appSettings.showScreenshot;
-  document.querySelector('#setting-auto-hide-toolbar').checked=appSettings.autoHideToolbar===true;
+  document.querySelector('#setting-show-mute').checked=appSettings.showMute!==false;
   document.querySelector('#setting-show-lighting').checked=appSettings.showLighting;
   document.querySelector('#setting-show-status').checked=appSettings.showStatus;
   document.querySelector('#setting-show-model-status').checked=appSettings.showModelStatus!==false;
   document.querySelector('#setting-show-play-control').checked=appSettings.showPlayControl;
+  document.querySelector('#setting-show-play-keys').checked=appSettings.showPlayKeys===true;
   document.querySelector('#setting-benchmark').checked=appSettings.benchmark===true;applyBenchmark();
   document.querySelector('#setting-uncapped-fps').checked=appSettings.uncappedFrameRate===true;
   document.querySelector('#setting-molang-inspector').checked=appSettings.molangInspector.enabled;applyMolangInspector();
+  document.querySelector('#setting-wheel-search').checked=appSettings.wheelSearch.enabled;applyWheelSearch();
   syncPopoutSettingsUi();
   document.querySelector('#setting-mouse-sensitivity').value=String(mouseSensitivity());syncMouseSensitivityLabel();
   applyToolbarSettings();
@@ -1047,9 +1114,12 @@ function updateWatermark(changes,save=true){appSettings.watermark={...watermarkS
 // Optional toolbar buttons. Hiding the held-item button also empties both hands,
 // so the 3D view never keeps a pose the toolbar no longer shows.
 function applyToolbarSettings(){
-  document.querySelector('#viewport').classList.toggle('toolbar-auto-hide',appSettings.autoHideToolbar===true);
   document.querySelector('#wheel-export-button').hidden=!appSettings.showWheelExport;
-  document.querySelector('#capture-panel').hidden=!appSettings.showScreenshot;
+  document.querySelector('#model-config-button').hidden=appSettings.showModelConfig===false;
+  if(appSettings.showModelConfig===false)closeModelConfigPanel(false);
+  document.querySelector('#take-screenshot-button').hidden=!appSettings.showScreenshot;
+  document.querySelector('#mute-button').hidden=appSettings.showMute===false;
+  if(appSettings.showMute===false)setMuted(false);
   lightPicker.hidden=!appSettings.showLighting;
   document.querySelector('#play-control-button').hidden=!appSettings.showPlayControl;
   if(!appSettings.showPlayControl)exitPlayControl();
@@ -1088,14 +1158,26 @@ async function syncDynamicColor(){
 document.querySelector('#setting-dynamic-color').addEventListener('change',event=>{appSettings.dynamicColor=event.target.checked;saveAppSettings();syncDynamicColor();});
 document.querySelector('#setting-wheel-paged').addEventListener('change',event=>{appSettings.wheelPaged=event.target.checked;saveAppSettings();syncSettingsUi();});
 document.querySelector('#setting-show-wheel-export').addEventListener('change',event=>{appSettings.showWheelExport=event.target.checked;saveAppSettings();applyToolbarSettings();});
+document.querySelector('#setting-show-model-config').addEventListener('change',event=>{appSettings.showModelConfig=event.target.checked;saveAppSettings();applyToolbarSettings();});
 document.querySelector('#setting-show-lighting').addEventListener('change',event=>{appSettings.showLighting=event.target.checked;saveAppSettings();applyToolbarSettings();});
 document.querySelector('#setting-show-status').addEventListener('change',event=>{appSettings.showStatus=event.target.checked;saveAppSettings();applyToolbarSettings();});
+document.querySelector('#setting-show-play-keys').addEventListener('change',event=>{appSettings.showPlayKeys=event.target.checked;saveAppSettings();playKeys.setActive(!!playControl&&appSettings.showPlayKeys);});
 document.querySelector('#setting-show-model-status').addEventListener('change',event=>{appSettings.showModelStatus=event.target.checked;saveAppSettings();updateModelStatus();});
 document.querySelector('#setting-show-play-control').addEventListener('change',event=>{appSettings.showPlayControl=event.target.checked;saveAppSettings();applyToolbarSettings();});
 document.querySelector('#setting-mouse-sensitivity').addEventListener('input',event=>{appSettings.mouseSensitivity=Number(event.target.value);syncMouseSensitivityLabel();if(playControl)playControl.sensitivity=mouseSensitivity()/100;});
 document.querySelector('#setting-mouse-sensitivity').addEventListener('change',saveAppSettings);
-document.querySelector('#setting-auto-hide-toolbar').addEventListener('change',event=>{appSettings.autoHideToolbar=event.target.checked;saveAppSettings();applyToolbarSettings();});
 document.querySelector('#setting-show-screenshot').addEventListener('change',event=>{appSettings.showScreenshot=event.target.checked;saveAppSettings();applyToolbarSettings();});
+document.querySelector('#setting-show-mute').addEventListener('change',event=>{appSettings.showMute=event.target.checked;saveAppSettings();applyToolbarSettings();});
+// 静音 (toolbar): session-only, every launch starts unmuted. Muted sounds keep
+// playing silently so the 模型状态 panel can show the crossed-out speaker.
+function setMuted(muted){
+  muted=Boolean(muted);YsmAudio.setMuted(muted);
+  const button=document.querySelector('#mute-button'),label=muted?tr('取消静音'):tr('静音');
+  button.setAttribute('aria-pressed',String(muted));button.title=label;button.setAttribute('aria-label',label);
+  button.querySelector('.material-symbol-icon').textContent=muted?'volume_off':'volume_up';
+  updateModelStatus();
+}
+document.querySelector('#mute-button').addEventListener('click',()=>{viewer?.audio?.ensureContext();setMuted(!YsmAudio.muted);});
 document.querySelector('#setting-watermark').addEventListener('change',event=>updateWatermark({enabled:event.target.checked}));
 document.querySelector('#watermark-text').addEventListener('change',event=>updateWatermark({text:event.target.value}));
 document.querySelector('#watermark-color').addEventListener('input',event=>updateWatermark({color:event.target.value},false));
@@ -1168,6 +1250,106 @@ function applyMolangInspector(){
   molangInspector?.setOpen(settings.enabled);
 }
 document.querySelector('#setting-molang-inspector').addEventListener('change',event=>{appSettings.molangInspector.enabled=event.target.checked;saveAppSettings();applyMolangInspector();});
+// 设置 → 搜索 → 轮盘搜索 (第 81 节, default off): a window like the Molang 监视器
+// that searches the wheel entries and opens the wheel at a clicked result.
+let wheelSearch=null,wheelSearchIndex=null;
+// Every entry of every wheel page (the return key excluded), with its path and
+// page; rebuilt only when the model's wheel data changes.
+function buildWheelSearchIndex(){
+  if(!viewer?.root)return wheelSearchIndex?.loaded===false?wheelSearchIndex:(wheelSearchIndex={loaded:false,entries:[]});
+  const sources=[viewer.customAnimationSlots,viewer.customAnimationGroups,viewer.customAnimationButtons,viewer.animations,viewer.previewAnimationName];
+  if(wheelSearchIndex?.sources&&sources.every((value,i)=>value===wheelSearchIndex.sources[i]))return wheelSearchIndex;
+  const entries=[],seen=new Set(),queue=[[]];
+  const crumb=(id,label)=>({id,text:wheelText(label)||String(id||tr('根目录')),html:minecraftTextHtml(label||id)});
+  while(queue.length){
+    const path=queue.shift(),list=getWheelEntries(path),pageCount=Math.max(1,Math.ceil(list.length/8));
+    const crumbs=[crumb('',tr('根目录')),...path.map(id=>crumb(id,wheelGroupName(id)))],pathText=crumbs.map(item=>item.text).join(' / ');
+    list.forEach((entry,i)=>{
+      if(entry.id===WHEEL_RETURN)return;
+      const styled=wheelEntryStyledLabel(entry),label=wheelText(styled)||entry.id,group=wheelEntryGroup(entry);
+      entries.push({id:entry.id,label,html:minecraftTextHtml(wheelText(styled)?styled:entry.id),kind:classifyWheelEntry(entry),path:crumbs,pathText,page:Math.floor(i/8),pageCount,slot:i%8});
+      const groupId=group&&String(group.id);
+      if(groupId&&!seen.has(groupId)&&!path.includes(groupId)){seen.add(groupId);queue.push([...path,groupId]);}
+    });
+  }
+  return wheelSearchIndex={loaded:true,entries,sources};
+}
+// Opens the wheel at a search result and flashes its sector; returns an error text or ''.
+function revealWheelEntry({path,page,slot,id}){
+  if(modelBusy||!viewer?.root)return modelBusy?tr('模型正在处理，请稍候'):tr('请先导入模型');
+  path=Array.isArray(path)?path.map(String):[];page=Number(page)||0;slot=Number(slot)||0;
+  const entry=getWheelEntries(path)[page*8+slot];
+  if(!entry||entry.id!==id)return tr('轮盘已变化，请重新搜索');
+  if(!document.querySelector('#library-view').hidden)showView('viewer');
+  if(sheetPage)closeSheet();
+  playControl?.unlock();
+  const wheel=document.querySelector('#action-wheel');
+  actionWheelSettings=null;actionWheelPath=path;actionWheelPage=page;
+  if(wheel.hidden)openActionWheel();else renderActionWheel();
+  flashWheelSector(wheel.querySelectorAll('.action-wheel-svg>g')[slot]);
+  return '';
+}
+// Flash colour (第 81 节): the dynamic primary with its lightness pushed away
+// from the sector background until the contrast ratio is at least 4.5, and a
+// black or white label colour that reads on it.
+let colorProbe=null;
+function cssRgb(value){
+  colorProbe??=document.createElement('canvas').getContext('2d');
+  colorProbe.fillStyle='#000';colorProbe.fillStyle=String(value||'').trim()||'#000';
+  const v=colorProbe.fillStyle;
+  return v.startsWith('#')?[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)):v.match(/[\d.]+/g).slice(0,3).map(Number);
+}
+const relativeLuminance=rgb=>{const [r,g,b]=rgb.map(c=>{c/=255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4;});return .2126*r+.7152*g+.0722*b;};
+const contrastRatio=(a,b)=>{const x=relativeLuminance(a),y=relativeLuminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+function rgbToHsl([r,g,b]){
+  r/=255;g/=255;b/=255;const max=Math.max(r,g,b),min=Math.min(r,g,b),l=(max+min)/2,d=max-min;
+  if(!d)return [0,0,l];
+  const s=d/(1-Math.abs(2*l-1)),h=max===r?((g-b)/d)%6:max===g?(b-r)/d+2:(r-g)/d+4;
+  return [(h*60+360)%360,s,l];
+}
+function hslToRgb([h,s,l]){
+  const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
+  const [r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+  return [r,g,b].map(v=>Math.round((v+m)*255));
+}
+function wheelFlashColors(){
+  const css=getComputedStyle(document.documentElement);
+  const background=cssRgb(css.getPropertyValue('--md-sys-color-surface-container-high'));
+  let color=cssRgb(css.getPropertyValue('--md-sys-color-primary'));
+  const [h,s]=rgbToHsl(color);let l=rgbToHsl(color)[2];
+  // Darker on a light background, lighter on a dark one.
+  const step=relativeLuminance(background)>.18?-.03:.03;
+  for(let i=0;i<40&&contrastRatio(color,background)<4.5;i++){l=Math.min(1,Math.max(0,l+step));color=hslToRgb([h,Math.max(s,.45),l]);}
+  const text=contrastRatio([0,0,0],color)>=contrastRatio([255,255,255],color)?'#000':'#fff';
+  return {color:`rgb(${color.join(' ')})`,text};
+}
+// A copy of the sector's shape on top of its fill blinks twice, fast (held
+// still with reduced motion); the label switches to a colour that reads on it.
+function flashWheelSector(sector){
+  const shape=sector?.querySelector(':scope>path');if(!shape)return;
+  sector.parentElement.querySelectorAll('.wheel-sector-flash').forEach(element=>element.remove());
+  sector.parentElement.querySelectorAll('.is-search-flashing').forEach(element=>element.classList.remove('is-search-flashing'));
+  const {color,text}=wheelFlashColors();
+  sector.style.setProperty('--wheel-flash',color);sector.style.setProperty('--wheel-flash-text',text);
+  const flash=shape.cloneNode();flash.setAttribute('class','wheel-sector-flash');flash.setAttribute('aria-hidden','true');
+  shape.after(flash);
+  sector.classList.remove('is-search-flashing');sector.getBoundingClientRect();sector.classList.add('is-search-flashing');
+  const remove=()=>{flash.remove();sector.classList.remove('is-search-flashing');};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(remove,1200);else flash.addEventListener('animationend',remove);
+}
+function applyWheelSearch(){
+  const settings=appSettings.wheelSearch;
+  const switchOff=()=>{document.querySelector('#setting-wheel-search').checked=false;};
+  if(settings.enabled&&!wheelSearch)wheelSearch=createWheelSearchHost({
+    settings,save:saveAppSettings,
+    getIndex:buildWheelSearchIndex,
+    reveal:revealWheelEntry,
+    onClosed:switchOff,
+    onBlocked:()=>{switchOff();toast(tr('浏览器阻止了弹出窗口，请再次打开开关'));},
+  });
+  wheelSearch?.setOpen(settings.enabled);
+}
+document.querySelector('#setting-wheel-search').addEventListener('change',event=>{appSettings.wheelSearch.enabled=event.target.checked;saveAppSettings();applyWheelSearch();});
 // 设置 → 窗口 → 独立窗口 (第 62 节): the toolbar and the cover sidebar can each
 // live in their own OS window (popout.js moves the live elements there).
 function normalizePopoutSettings(value){
@@ -1273,20 +1455,21 @@ for(const name of Object.keys(POPOUTS))document.querySelector(`#setting-popout-$
   setPopout(name,event.target.checked&&POPOUTS[name].available());
 });
 // Settings sub-pages (二级菜单): the main list is hidden while one is shown.
-// Each opener row names its page in data-subpage; the page's back button is its header's first button.
+// Each opener row names its page in data-subpage. In the 详情/设置 sheet the page's own header is
+// hidden: the sheet header shows its title and the sheet's back button returns here (syncSheetTitle).
 const settingsPanel=document.querySelector('#settings-panel');
 let openSubpageRow=null;
-function showSettingsSubpage(row){
+function showSettingsSubpage(row,focus=true){
   const page=row&&document.getElementById(row.dataset.subpage);
   for(const section of settingsPanel.querySelectorAll(':scope>.detail-section'))section.hidden=Boolean(page);
   for(const subpage of settingsPanel.querySelectorAll(':scope>.settings-subpage'))subpage.hidden=subpage!==page;
-  if(page){openSubpageRow=row;settingsPanel.scrollIntoView({block:'start'});page.querySelector('.settings-subpage-header button').focus();}
-  else if(openSubpageRow){openSubpageRow.scrollIntoView({block:'center'});openSubpageRow.focus();openSubpageRow=null;}
+  syncSheetTitle();
+  if(page){openSubpageRow=row;document.querySelector('#viewer-sheet-body').scrollTop=0;if(focus)document.querySelector('#viewer-sheet-back').focus();}
+  else if(openSubpageRow){if(focus){openSubpageRow.scrollIntoView({block:'center'});openSubpageRow.focus();}openSubpageRow=null;}
 }
 for(const row of settingsPanel.querySelectorAll('[data-subpage]'))row.addEventListener('click',()=>showSettingsSubpage(row));
 for(const page of settingsPanel.querySelectorAll(':scope>.settings-subpage')){
   page.querySelector('.settings-subpage-header button').addEventListener('click',()=>showSettingsSubpage(null));
-  page.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();showSettingsSubpage(null);}});
 }
 let benchmarkHud=null;
 // 设置 → 性能 → Benchmark (default off). The overlay module loads only when it is first turned on.
@@ -1305,7 +1488,28 @@ document.querySelector('#setting-light-level').addEventListener('change',saveApp
 document.querySelector('#setting-background-dim').addEventListener('input',event=>{appSettings.backgroundDim=Number(event.target.value);applyBackgroundDim();});
 document.querySelector('#setting-background-dim').addEventListener('change',saveAppSettings);
 document.querySelector('#setting-wheel-bounce').addEventListener('change',event=>{appSettings.wheelBounce=event.target.checked;saveAppSettings();});
+// 第 97 节: turning the handle off also moves the wheel back to the middle.
+document.querySelector('#setting-wheel-drag').addEventListener('change',event=>{appSettings.wheelDragHandle=event.target.checked;if(!event.target.checked)appSettings.wheelOffset={x:0,y:0};saveAppSettings();if(!document.querySelector('#action-wheel').hidden&&!actionWheelSettings)renderActionWheel({keepFrame:true});applyWheelOffset();});
 document.querySelector('#setting-wheel-settings-motion').addEventListener('change',event=>{appSettings.wheelSettingsMotion=event.target.checked;saveAppSettings();});
+// 第 85 节: overshoot on the 详情/设置 sheet and wheel settings panel slide-in (root class read by style.css).
+// 第 85 节: menus play a longer close animation when overshoot is on.
+function menuCloseMs(){return document.documentElement.classList.contains('motion-overshoot')?200:150;}
+function overshootAmount(key,fallback){const value=Math.round(Number(appSettings[key]));return Number.isFinite(value)?Math.min(48,Math.max(0,value)):fallback;}
+function syncPanelOvershoot(){
+  const on=appSettings.panelOvershoot!==false,root=document.documentElement,amountIn=overshootAmount('panelOvershootIn',14),amountOut=overshootAmount('panelOvershootOut',10);
+  root.classList.toggle('motion-overshoot',on);
+  root.style.setProperty('--panel-overshoot-in',`${amountIn}px`);root.style.setProperty('--panel-overshoot-out',`${amountOut}px`);
+  // Menus/dialogs scale instead of slide: 14px ≈ 5% (px / 280).
+  root.style.setProperty('--overshoot-in-k',String(amountIn/280));root.style.setProperty('--overshoot-out-k',String(amountOut/280));
+  [['in',amountIn],['out',amountOut]].forEach(([id,value])=>{const input=document.querySelector(`#setting-overshoot-${id}`);input.value=String(value);input.disabled=!on;syncRangeFill(input);document.querySelector(`#setting-overshoot-${id}-value`).value=`${value} px`;});
+  document.querySelectorAll('[data-overshoot-option]').forEach(row=>row.setAttribute('aria-disabled',String(!on)));
+}
+[['in','panelOvershootIn'],['out','panelOvershootOut']].forEach(([id,key])=>{const input=document.querySelector(`#setting-overshoot-${id}`);input.addEventListener('input',()=>{appSettings[key]=Number(input.value);syncPanelOvershoot();});input.addEventListener('change',saveAppSettings);});
+// Setting "3D 视图浮层无阴影" (第 87 节): `html.flat-viewer` (on by default) drops every shadow inside the 3D view
+// and gives the panels a deeper fill instead (no outline).
+function syncFlatViewer(){document.documentElement.classList.toggle('flat-viewer',appSettings.flatViewer!==false);}
+document.querySelector('#setting-flat-viewer').addEventListener('change',event=>{appSettings.flatViewer=event.target.checked;syncFlatViewer();saveAppSettings();});
+document.querySelector('#setting-panel-overshoot').addEventListener('change',event=>{appSettings.panelOvershoot=event.target.checked;syncPanelOvershoot();saveAppSettings();});
 document.querySelector('#setting-wheel-sound-icon').addEventListener('change',event=>{appSettings.wheelSoundIcon=event.target.checked;saveAppSettings();if(!document.querySelector('#action-wheel')?.hidden)renderActionWheel({keepFrame:true});});
 function applyShowCover(){
   const show=appSettings.showCover===true;
@@ -1316,6 +1520,14 @@ function applyShowCover(){
   if(show){if(!viewer.card)startCardPreview(viewer);}
   else startCardPreview(viewer);
 }
+// 启动窗口 (第 105 节): read by Rust from Config/settings.json at the next start.
+// Play time 1–20 s (splash.rs clamps it the same way); the main window starts after it.
+function splashSeconds(){const value=Number(appSettings.splashSeconds);return Number.isFinite(value)?Math.min(20,Math.max(1,Math.round(value))):3;}
+function syncSplashSecondsLabel(){const input=document.querySelector('#setting-splash-seconds');syncRangeFill(input);document.querySelector('#setting-splash-seconds-value').value=tr('{0} 秒', input.value);const off=appSettings.splashWindow===false;for(const row of document.querySelectorAll('[data-splash-option]')){row.setAttribute('aria-disabled',String(off));row.querySelectorAll('input').forEach(item=>item.disabled=off);}}
+document.querySelector('#setting-splash-window').addEventListener('change',event=>{appSettings.splashWindow=event.target.checked;saveAppSettings();syncSplashSecondsLabel();});
+document.querySelector('#setting-splash-seconds').addEventListener('input',syncSplashSecondsLabel);
+document.querySelector('#setting-splash-seconds').addEventListener('change',event=>{appSettings.splashSeconds=Number(event.target.value);saveAppSettings();});
+document.querySelector('#splash-window-preview').addEventListener('click',()=>previewSplash(document.documentElement.dataset.theme==='dark'?'dark':'light',splashSeconds()).catch(error=>toast(tr('无法打开启动窗口：{0}', String(error?.message||error)))));
 document.querySelector('#setting-show-cover').addEventListener('change',event=>{appSettings.showCover=event.target.checked;saveAppSettings();applyShowCover();});
 function applyCoverOutline(){coverCard.classList.toggle('has-state-outline',appSettings.coverOutline!==false);}
 document.querySelector('#setting-cover-outline').addEventListener('change',event=>{appSettings.coverOutline=event.target.checked;saveAppSettings();applyCoverOutline();});
@@ -1351,7 +1563,7 @@ async function exportActionWheel(){
 // restored after the model loads: v.roaming first, then radio scripts (they may
 // set several variables), then checkboxes and sliders.
 const MAX_MODEL_CONFIGS=200;
-const modelConfigKey=()=>String(activeModelName||'').trim();
+const modelConfigKey=()=>String(activeModelKey||'').trim();
 function savedModelConfig(){const key=modelConfigKey();return key&&appSettings.modelConfigs?.[key]||null;}
 function collectModelConfig(){
   const fields=[];
@@ -1407,7 +1619,7 @@ async function exportModelConfig(){
   catch(error){console.error(error);toast(tr('导出失败：{0}',error.message));}
 }
 /** Reads a config file, applies the values that fit the loaded model and saves the result as its configuration. */
-async function importModelConfig(file,wheel){
+async function importModelConfig(file){
   let data;
   try{data=JSON.parse(await file.text());}catch{toast(tr('无法读取配置文件：不是有效的 JSON'));return;}
   if(data?.format!==MODEL_CONFIG_FORMAT||!Array.isArray(data.fields)){toast(tr('这不是 YSM 模型工具导出的配置文件'));return;}
@@ -1415,25 +1627,19 @@ async function importModelConfig(file,wheel){
   const config={roaming:data.roaming&&typeof data.roaming==='object'&&!Array.isArray(data.roaming)?data.roaming:{},fields:data.fields.filter(field=>field&&typeof field==='object'&&typeof field.path==='string')};
   const applied=applyModelConfig(config);
   if(!applied){toast(tr('配置文件里没有适用于当前模型的设置'));return;}
-  saveModelConfig();syncWheelSettings(wheel);syncWheelConfigStatus(wheel);
+  saveModelConfig();syncAllConfigViews();
   const from=typeof data.model==='string'?data.model:'',current=wheelText(modelConfigKey());
   toast(from&&from!==current?tr('已导入来自“{0}”的配置，应用了 {1} 项，并已保存',from,applied):tr('已导入配置，应用了 {0} 项，并已保存',applied));
 }
-function pickModelConfigFile(wheel){
+function pickModelConfigFile(){
   const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
-  input.onchange=()=>{const file=input.files?.[0];if(file)importModelConfig(file,wheel);};
+  input.onchange=()=>{const file=input.files?.[0];if(file)importModelConfig(file);};
   input.click();
 }
-function syncWheelConfigStatus(wheel){
-  const status=wheel.querySelector('.wheel-config-status'),clear=wheel.querySelector('[data-wheel-config-clear]');if(!status)return;
-  const config=savedModelConfig(),time=config&&new Date(config.savedAt);
-  status.textContent=config?tr('已保存配置（{0}），重新加载这个模型时自动恢复',time&&!Number.isNaN(time.getTime())?time.toLocaleString():'—'):'';
-  status.hidden=!config;if(clear)clear.hidden=!config;
-}
-// animate: opened from a gear (第 65 节); re-renders while open must not replay the slide-in.
-function renderWheelSettings(form,animate=false){
-  const wheel=document.querySelector('#action-wheel'),forms=Array.isArray(form?.config_forms)?form.config_forms:[];
-  actionWheelSettings=form;const fields=forms.map((field,index)=>{
+// The fields of one settings form; the 模型配置 panel (第 92 节) shows the same markup read-only.
+function wheelFieldsHtml(form,prefix='wheel'){
+  const forms=localizedFormFields(form);
+  return forms.map((field,index)=>{
     const plainTitle=wheelEscape(wheelText(field.title)||tr('设置 {0}', index+1)),title=minecraftTextHtml(wheelText(field.title)?field.title:tr('设置 {0}', index+1)),description=minecraftTextHtml(field.description||''),path=wheelEscape(field.value||'');
     if(field.type==='range'){
       const min=Number(field.min??0),max=Number(field.max??1),step=Number(field.step??0.01),current=Number(viewer.getMolangValue(path));
@@ -1446,25 +1652,29 @@ function renderWheelSettings(form,animate=false){
       // MolangOption.ofIndex: the selected option is round(value) clamped to
       // the option list; picking one runs that option's whole script.
       const options=Object.entries(field.labels||{}),selected=radioSettingIndex(path,options.length);
-      return `<fieldset class="wheel-setting radio-setting" data-wheel-radio="${path}"><legend>${title}</legend><div>${options.map(([label,expr],i)=>`<label><input type="radio" name="wheel-radio-${index}" data-wheel-expression="${wheelEscape(expr)}" ${i===selected?'checked':''}><span>${minecraftTextHtml(label)}</span></label>`).join('')}</div>${description?`<small>${description}</small>`:''}</fieldset>`;
+      return `<fieldset class="wheel-setting radio-setting" data-wheel-radio="${path}"><legend>${title}</legend><div>${options.map(([label,expr],i)=>`<label><input type="radio" name="${prefix}-radio-${index}" data-wheel-expression="${wheelEscape(expr)}" ${i===selected?'checked':''}><span>${minecraftTextHtml(field.displayLabels[i]??label)}</span></label>`).join('')}</div>${description?`<small>${description}</small>`:''}</fieldset>`;
     }
     return '';
   }).join('');
-  wheel.innerHTML=`<section class="wheel-settings${animate&&appSettings.wheelSettingsMotion!==false?' is-entering':''}" aria-label="${wheelEscape(wheelText(form?.name||form?.id))}"><header><strong>${minecraftTextHtml(form?.name||form?.id)}</strong><button type="button" data-wheel-settings-close aria-label="${tr('关闭设置')}">${icon('x')}</button></header><div class="wheel-config-bar" role="group" aria-label="${tr('模型配置')}"><button type="button" class="md-button text" data-wheel-config-save title="${tr('保存整个模型的当前配置（重新加载模型时自动恢复）')}">${materialIcon('save')}<span>${tr('保存')}</span></button><button type="button" class="md-button text" data-wheel-config-import title="${tr('从配置文件导入')}">${materialIcon('file_open')}<span>${tr('导入')}</span></button><button type="button" class="md-button text" data-wheel-config-export title="${tr('把整个模型的当前配置导出为文件，方便分享')}">${materialIcon('ios_share')}<span>${tr('导出')}</span></button><button type="button" class="md-button text" data-wheel-config-clear title="${tr('删除已保存的配置')}"${savedModelConfig()?'':' hidden'}>${materialIcon('delete')}<span>${tr('删除')}</span></button></div><p class="wheel-config-hint">${materialIcon('info')}<span>${tr('保存、导入、导出的都是整个模型所有设置面板的配置，不只是当前面板。')}</span></p><p class="wheel-config-status" role="status"></p><div class="wheel-settings-fields">${fields||`<p>${tr('此选项没有可调节的设置')}</p>`}</div></section>`;
-  syncWheelConfigStatus(wheel);
-  wheel.querySelector('[data-wheel-config-save]').onclick=()=>{const count=saveModelConfig();syncWheelConfigStatus(wheel);toast(count?tr('已保存当前配置（{0} 项），重新加载这个模型时会自动恢复',count):tr('这个模型没有可保存的配置'));};
-  wheel.querySelector('[data-wheel-config-clear]').onclick=()=>{clearModelConfig();syncWheelConfigStatus(wheel);toast(tr('已删除保存的配置，下次加载使用模型默认值'));};
-  wheel.querySelector('[data-wheel-config-export]').onclick=()=>exportModelConfig();
-  wheel.querySelector('[data-wheel-config-import]').onclick=()=>pickModelConfigFile(wheel);
+}
+// animate: opened from a gear (第 65 节); re-renders while open must not replay the slide-in.
+function renderWheelSettings(form,animate=false){
+  const wheel=document.querySelector('#action-wheel');
+  actionWheelSettings=form;const fields=wheelFieldsHtml(form);
+  wheel.innerHTML=`<section class="wheel-settings${animate&&appSettings.wheelSettingsMotion!==false?' is-entering':''}" aria-label="${wheelEscape(wheelText(wheelFormName(form)))}"><header><strong>${minecraftTextHtml(wheelFormName(form))}</strong><button type="button" data-wheel-settings-close aria-label="${tr('关闭设置')}">${icon('x')}</button></header><div class="wheel-settings-fields">${fields||`<p>${tr('此选项没有可调节的设置')}</p>`}</div></section>`;
   wheel.querySelector('[data-wheel-settings-close]').onclick=()=>{
     // 第 65 节: slide out to the right before returning to the wheel (same setting as the slide-in).
     const panel=wheel.querySelector('.wheel-settings'),done=()=>{if(panel.isConnected&&actionWheelSettings===form){actionWheelSettings=null;renderActionWheel();}};
     if(panel.classList.contains('is-leaving'))return;
     if(appSettings.wheelSettingsMotion===false||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return;}
     panel.classList.remove('is-entering');panel.classList.add('is-leaving');
-    panel.addEventListener('animationend',done,{once:true});setTimeout(done,400);
+    panel.addEventListener('animationend',done,{once:true});setTimeout(done,500);
   };
-  wheel.querySelectorAll('[data-wheel-value]').forEach(input=>{
+  bindWheelFields(wheel);
+}
+// readonly: the 模型配置 panel only shows the values (sliders still need their fill and thumb position).
+function bindWheelFields(container,{readonly=false}={}){
+  container.querySelectorAll('[data-wheel-value]').forEach(input=>{
     if(input.type==='range'){
       const slider=input.closest('.material-slider');
       input.addEventListener('pointerdown',()=>slider.classList.add('is-adjusting'));
@@ -1473,12 +1683,17 @@ function renderWheelSettings(form,animate=false){
       input.addEventListener('pointerup',()=>setTimeout(()=>slider.classList.remove('is-adjusting'),450));
       const syncSlider=()=>{const ratio=(Number(input.value)-Number(input.min))/(Number(input.max)-Number(input.min)||1);slider.style.setProperty('--range-fill',`${ratio*100}%`);slider.style.setProperty('--thumb-position',`${4+ratio*Math.max(0,slider.clientWidth-8)}px`);slider.querySelector('.range-value-bubble-text').textContent=input.value;};
       syncSlider();input.addEventListener('input',syncSlider);
+      if(readonly)input.addEventListener('input',()=>{const current=input.closest('.range-setting')?.querySelector('.range-value-current');if(current)current.textContent=input.value;});
     }
-    input.addEventListener('input',()=>{const value=input.type==='checkbox'?(input.checked?1:0):Number(input.value);if(viewer.setMolangVariable(input.dataset.wheelValue,value)){const current=input.closest('.range-setting')?.querySelector('.range-value-current');if(current)current.textContent=String(value);}});
+    if(readonly)return;
+    input.addEventListener('input',()=>{const value=input.type==='checkbox'?(input.checked?1:0):Number(input.value);if(viewer.setMolangVariable(input.dataset.wheelValue,value)){const current=input.closest('.range-setting')?.querySelector('.range-value-current');if(current)current.textContent=String(value);refreshModelConfigPanel();}});
   });
+  if(readonly)return;
   // Option scripts usually set other variables too (一键换装 sets every
   // clothing toggle), so refresh the rest of the form afterwards.
-  wheel.querySelectorAll('[data-wheel-expression]').forEach(input=>input.addEventListener('change',()=>{if(input.checked&&viewer.executeMolang(input.dataset.wheelExpression))syncWheelSettings(wheel);}));
+  // RadioOptionRow.setPending runs the picked option's script even when it is
+  // already selected (a one-option 一键重置 button), so listen to click, not change.
+  container.querySelectorAll('[data-wheel-expression]').forEach(input=>input.addEventListener('click',()=>{if(viewer.executeMolang(input.dataset.wheelExpression)){syncWheelSettings(container);refreshModelConfigPanel();}}));
 }
 function radioSettingIndex(path,count){return Math.max(0,Math.min(count-1,Math.round(viewer.getMolangValue(path))));}
 function syncWheelSettings(wheel){
@@ -1489,6 +1704,155 @@ function syncWheelSettings(wheel){
   });
   wheel.querySelectorAll('[data-wheel-radio]').forEach(fieldset=>{const inputs=fieldset.querySelectorAll('input[type="radio"]'),selected=inputs[radioSettingIndex(fieldset.dataset.wheelRadio,inputs.length)];if(selected)selected.checked=true;});
 }
+// ---------- 模型配置 panel (第 92 节) ----------
+// A toolbar side sheet shaped like the wheel settings sheet: browse the wheel
+// from the root down to every settings panel and see its current values
+// (read-only — they are changed in the wheel's own settings), plus 保存 /
+// 导入 / 导出 / 重置 for the whole model and 导出配置图 (one PNG per panel).
+const CONFIG_OTHER='\u0000other';
+function modelConfigHost(){return document.querySelector('#model-config-host');}
+const wheelFormFields=form=>Array.isArray(form?.config_forms)?form.config_forms:[];
+const fileSafeName=value=>String(value??'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim().slice(0,60);
+// Whether a wheel level (or any sub-wheel under it) has a settings gear; cycles are skipped.
+function wheelLevelHasForms(path,seen){
+  for(const entry of getWheelEntries(path)){
+    if(entry.id===WHEEL_RETURN)continue;
+    if(wheelEntryForm(entry))return true;
+    const group=wheelEntryGroup(entry),id=group&&String(group.id);
+    if(id&&!seen.has(id)){seen.add(id);if(wheelLevelHasForms([...path,id],seen))return true;}
+  }
+  return false;
+}
+// Settings forms no wheel sector opens (they are still saved and restored, 第 68 节).
+function unreachedWheelForms(){const {forms}=collectWheelTree();return (viewer?.customAnimationButtons||[]).filter(form=>wheelFormFields(form).length&&!forms.has(String(form.id)));}
+function configPathLabels(path){return [tr('根目录'),...path.map(id=>id===CONFIG_OTHER?tr('轮盘上没有入口的设置'):wheelGroupName(id))];}
+// One level of the panel: sub-wheels that lead to settings, and the settings gears on this level.
+function configLevelItems(path){
+  if(path.at(-1)===CONFIG_OTHER)return unreachedWheelForms().map(form=>({kind:'form',id:String(form.id),label:wheelFormName(form),count:wheelFormFields(form).length}));
+  const items=[];
+  for(const entry of getWheelEntries(path)){
+    if(entry.id===WHEEL_RETURN)continue;
+    const group=wheelEntryGroup(entry),form=wheelEntryForm(entry),label=wheelEntryStyledLabel(entry),id=group&&String(group.id);
+    if(id&&!path.includes(id)&&wheelLevelHasForms([...path,id],new Set([...path,id])))items.push({kind:'group',id,label:wheelText(label)&&!form?label:wheelGroupName(id)});
+    if(form)items.push({kind:'form',id:String(form.id),label:wheelText(label)?label:wheelFormName(form),count:wheelFormFields(form).length});
+  }
+  if(!path.length&&unreachedWheelForms().length)items.push({kind:'group',id:CONFIG_OTHER,label:tr('轮盘上没有入口的设置')});
+  return items;
+}
+function renderModelConfigPanel(animate=false){
+  const host=modelConfigHost();if(!host||!viewer?.root)return;
+  const view=modelConfigView,form=view.form!=null?getWheelForm(view.form):null;if(view.form!=null&&!form)view.form=null;
+  const labels=configPathLabels(view.path),depth=view.path.length;
+  const crumbs=labels.map((label,index)=>{
+    const current=!form&&index===depth,text=wheelText(label)||String(label),content=minecraftTextHtml(label);
+    return `${index?'<span class="wheel-crumb-separator" aria-hidden="true">/</span>':''}${current?`<span class="model-config-crumb is-current" aria-current="location">${content}</span>`:`<button type="button" class="model-config-crumb" data-config-depth="${index-1}" title="${tr('返回{0}', wheelEscape(text))}">${content}</button>`}`;
+  }).join('')+(form?`<span class="wheel-crumb-separator" aria-hidden="true">/</span><span class="model-config-crumb is-current" aria-current="location">${minecraftTextHtml(wheelFormName(form))}</span>`:'');
+  let body;
+  if(form){
+    const fields=wheelFieldsHtml(form,'config');
+    body=`<p class="model-config-readonly">${materialIcon('visibility')}<span>${tr('只能查看，请在动作轮盘的设置里调节')}</span></p><div class="model-config-fields" inert>${fields||`<p>${tr('此选项没有可调节的设置')}</p>`}</div>`;
+  }else{
+    const items=configLevelItems(view.path);
+    body=items.length?`<div class="model-config-list">${items.map(item=>`<button type="button" class="model-config-item" data-config-${item.kind}="${wheelEscape(item.id)}">${materialIcon(item.kind==='group'?'folder':'tune')}<span class="model-config-item-text"><span>${minecraftTextHtml(item.label)}</span><small>${item.kind==='group'?tr('子分类'):tr('{0} 项设置', item.count)}</small></span>${materialIcon('chevron_right')}</button>`).join('')}</div>`:`<p>${depth?tr('这一级没有设置面板'):tr('这个模型没有设置面板')}</p>`;
+  }
+  const motion=animate&&appSettings.wheelSettingsMotion!==false;
+  host.innerHTML=`<section class="wheel-settings model-config-sheet${motion?' is-entering':''}" role="dialog" aria-label="${tr('模型配置')}"><header><strong>${tr('模型配置')}</strong><button type="button" data-config-close aria-label="${tr('关闭')}" title="${tr('关闭')}">${icon('x')}</button></header><div class="wheel-config-bar" role="group" aria-label="${tr('模型配置')}"><button type="button" class="md-button text" data-config-save title="${tr('保存整个模型的当前配置（重新加载模型时自动恢复）')}">${materialIcon('save')}<span>${tr('保存')}</span></button><button type="button" class="md-button text" data-config-import title="${tr('从配置文件导入')}">${materialIcon('file_open')}<span>${tr('导入')}</span></button><button type="button" class="md-button text" data-config-export title="${tr('把整个模型的当前配置导出为文件，方便分享')}">${materialIcon('ios_share')}<span>${tr('导出')}</span></button><button type="button" class="md-button text" data-config-reset title="${tr('恢复模型的默认配置，并删除已保存的配置')}">${materialIcon('restart_alt')}<span>${tr('重置')}</span></button><button type="button" class="md-button text" data-config-image title="${tr('把每个设置面板的当前值导出为图片（每个面板一张），方便给别人查看')}">${materialIcon('image')}<span>${tr('导出配置图')}</span></button></div><p class="wheel-config-hint">${materialIcon('info')}<span>${tr('保存、导入、导出和重置的都是整个模型所有设置面板的配置。')}</span></p><p class="wheel-config-status" role="status"></p><nav class="model-config-nav" aria-label="${tr('配置路径')}">${depth||form?`<button type="button" class="model-config-back" data-config-back aria-label="${tr('返回上一级')}" title="${tr('返回上一级')}">${materialIcon('arrow_back')}</button>`:''}<div class="model-config-crumbs">${crumbs}</div></nav><div class="wheel-settings-fields">${body}</div></section>`;
+  const crumbBar=host.querySelector('.model-config-crumbs');crumbBar.scrollLeft=crumbBar.scrollWidth;
+  syncModelConfigStatus();
+  bindWheelFields(host,{readonly:true});
+  host.querySelector('[data-config-close]').onclick=()=>closeModelConfigPanel();
+  host.querySelector('[data-config-back]')?.addEventListener('click',()=>{if(view.form!=null)view.form=null;else view.path.pop();renderModelConfigPanel();});
+  host.querySelectorAll('[data-config-depth]').forEach(button=>button.addEventListener('click',()=>{view.path=view.path.slice(0,Number(button.dataset.configDepth)+1);view.form=null;renderModelConfigPanel();}));
+  host.querySelectorAll('[data-config-group]').forEach(button=>button.addEventListener('click',()=>{view.path.push(button.dataset.configGroup);view.form=null;renderModelConfigPanel();}));
+  host.querySelectorAll('[data-config-form]').forEach(button=>button.addEventListener('click',()=>{view.form=button.dataset.configForm;renderModelConfigPanel();}));
+  host.querySelector('[data-config-save]').onclick=()=>{const count=saveModelConfig();syncModelConfigStatus();toast(count?tr('已保存当前配置（{0} 项），重新加载这个模型时会自动恢复',count):tr('这个模型没有可保存的配置'));};
+  host.querySelector('[data-config-import]').onclick=()=>pickModelConfigFile();
+  host.querySelector('[data-config-export]').onclick=()=>exportModelConfig();
+  // 重置 also deletes the saved configuration, so it asks for a second click.
+  const reset=host.querySelector('[data-config-reset]');
+  reset.onclick=()=>{
+    if(performance.now()-modelConfigResetArmed>3000){modelConfigResetArmed=performance.now();reset.querySelector('span:not(.material-symbol-icon)').textContent=tr('再点一次确认');reset.classList.add('is-armed');setTimeout(()=>{if(reset.isConnected&&performance.now()-modelConfigResetArmed>=2900){reset.querySelector('span:not(.material-symbol-icon)').textContent=tr('重置');reset.classList.remove('is-armed');}},3000);return;}
+    modelConfigResetArmed=0;reset.querySelector('span:not(.material-symbol-icon)').textContent=tr('重置');reset.classList.remove('is-armed');
+    resetModelConfig();toast(tr('已恢复模型默认配置，并删除了保存的配置'));
+  };
+  host.querySelector('[data-config-image]').onclick=event=>exportModelConfigImages(event.currentTarget);
+}
+function syncModelConfigStatus(){
+  const status=modelConfigHost()?.querySelector('.wheel-config-status');if(!status)return;
+  const config=savedModelConfig(),time=config&&new Date(config.savedAt);
+  status.textContent=config?tr('已保存配置（{0}），重新加载这个模型时自动恢复',time&&!Number.isNaN(time.getTime())?time.toLocaleString():'—'):'';
+  status.hidden=!config;
+}
+// Values change on the wheel, by imports and by the model's own scripts; keep the shown panel current.
+function refreshModelConfigPanel(){const host=modelConfigHost();if(host&&!host.hidden&&viewer?.root&&host.querySelector('.model-config-fields'))syncWheelSettings(host);}
+function syncAllConfigViews(){if(actionWheelSettings)syncWheelSettings(document.querySelector('#action-wheel'));refreshModelConfigPanel();syncModelConfigStatus();}
+function openModelConfigPanel(){
+  if(!needViewer())return;
+  const host=modelConfigHost();closeLightPanel();closeStatusPanel();
+  // Both sheets sit on the right edge; the wheel goes back to its sectors.
+  if(actionWheelSettings){actionWheelSettings=null;renderActionWheel();}
+  host.hidden=false;renderModelConfigPanel(true);
+  document.querySelector('#model-config-button').setAttribute('aria-expanded','true');
+  clearInterval(modelConfigRefreshTimer);modelConfigRefreshTimer=setInterval(()=>{if(host.hidden)clearInterval(modelConfigRefreshTimer);else refreshModelConfigPanel();},500);
+}
+function closeModelConfigPanel(animate=true){
+  const host=modelConfigHost();if(!host)return;
+  document.querySelector('#model-config-button')?.setAttribute('aria-expanded','false');
+  const panel=host.querySelector('.model-config-sheet'),done=()=>{if(!panel||panel.isConnected){host.hidden=true;host.replaceChildren();clearInterval(modelConfigRefreshTimer);}};
+  if(host.hidden||!panel||!animate||appSettings.wheelSettingsMotion===false||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return;}
+  if(panel.classList.contains('is-leaving'))return;
+  panel.classList.remove('is-entering');panel.classList.add('is-leaving');
+  panel.addEventListener('animationend',done,{once:true});setTimeout(done,500);
+}
+/** Back to the values the model had when it loaded (form values and v.roaming), and forget the saved configuration. */
+function resetModelConfig(){
+  if(!viewer?.root||!modelDefaultConfig)return 0;
+  const roaming={...modelDefaultConfig.roaming};for(const path of Object.keys(viewer.roamingValues()))if(!(path in roaming))roaming[path]=0;
+  const applied=applyModelConfig({...modelDefaultConfig,roaming});clearModelConfig();syncAllConfigViews();return applied;
+}
+// 导出配置图: every settings panel in wheel order (depth first from the root), then the ones no sector opens.
+function configImageSection(form,path){
+  const fields=localizedFormFields(form).map((field,index)=>{
+    const value=String(field.value||'').trim(),title=wheelText(field.title)?String(field.title):tr('设置 {0}', index+1),description=wheelText(field.description)?String(field.description):'';
+    if(field.type==='checkbox')return {type:'checkbox',title,description,checked:viewer.getMolangValue(value)>0};
+    if(field.type==='range'){const min=Number(field.min??0),max=Number(field.max??1),current=Number(viewer.getMolangValue(value));return {type:'range',title,description,min,max,value:Number.isFinite(current)&&current>=min&&current<=max?current:min};}
+    if(field.type==='radio'){const options=field.displayLabels;return options.length?{type:'radio',title,description,options,selected:radioSettingIndex(value,options.length)}:null;}
+    return null;
+  }).filter(Boolean);
+  return {path,name:wheelFormName(form),fields};
+}
+function configImageSections(){
+  const sections=[],forms=new Set(),visited=new Set();
+  const walk=path=>{
+    for(const entry of getWheelEntries(path)){
+      if(entry.id===WHEEL_RETURN)continue;
+      const form=wheelEntryForm(entry),group=wheelEntryGroup(entry);
+      if(form&&!forms.has(String(form.id))){forms.add(String(form.id));sections.push(configImageSection(form,configPathLabels(path)));}
+      if(group&&!visited.has(String(group.id))){visited.add(String(group.id));walk([...path,String(group.id)]);}
+    }
+  };
+  walk([]);
+  for(const form of unreachedWheelForms())if(!forms.has(String(form.id)))sections.push(configImageSection(form,configPathLabels([CONFIG_OTHER])));
+  return sections;
+}
+async function exportModelConfigImages(button){
+  if(!needViewer())return;
+  const sections=configImageSections();if(!sections.length){toast(tr('这个模型没有设置面板'));return;}
+  button.disabled=true;
+  try{
+    toast(tr('正在生成配置图…'));
+    const css=getComputedStyle(document.documentElement),token=name=>css.getPropertyValue(`--md-sys-color-${name}`).trim();
+    const theme={background:token('surface'),card:token('surface-container'),primary:token('primary'),onPrimary:token('on-primary'),primaryContainer:token('primary-container'),onPrimaryContainer:token('on-primary-container'),onSurface:token('on-surface'),muted:token('on-surface-variant'),track:token('secondary-container'),outline:token('outline-variant')};
+    const model=wheelText(activeModelName)||activeModelName||tr('模型配置');
+    const images=await renderConfigImages({title:activeModelName||tr('模型配置'),sections,theme,family:css.getPropertyValue('--md-ref-typeface').trim()||'sans-serif',textRuns:minecraftTextRuns});
+    const base=tr('{0}_配置',fileSafeName(model)||'ysm');
+    const files=images.map((image,index)=>({blob:image.blob,filename:`${base}_${String(index+1).padStart(2,'0')}_${fileSafeName(wheelText(image.name))||'panel'}.png`}));
+    if(files.length===1){if(await savePng(files[0].blob,files[0].filename))toast(tr('配置图已保存'));}
+    else if(await saveFilesToFolder(files,tr('选择保存配置图的文件夹')))toast(tr('已保存 {0} 张配置图', files.length));
+  }catch(error){console.error(error);toast(tr('导出失败：{0}', error.message));}
+  finally{if(button.isConnected)button.disabled=false;}
+}
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!modelConfigHost()?.hidden)closeModelConfigPanel();});
 function fitActionWheelControls(){
   const controls=document.querySelector('#action-wheel .action-wheel-controls'),breadcrumbs=controls?.querySelector('.wheel-breadcrumbs');if(!controls||!breadcrumbs||controls.closest('[hidden]'))return;
   const style=getComputedStyle(controls),children=[...controls.children],gaps=(Number.parseFloat(style.gap)||0)*Math.max(0,children.length-1),fixed=children.filter(child=>child!==breadcrumbs).reduce((width,child)=>width+child.getBoundingClientRect().width,0)+gaps+(Number.parseFloat(style.paddingLeft)||0)+(Number.parseFloat(style.paddingRight)||0)+2;
@@ -1517,10 +1881,11 @@ function renderActionWheel({keepFrame=false}={}){
     const [gx,gy]=polar(48,mid-spread),[sx,sy]=polar(50,mid+spread);
     const sound=hasSound?`<g class="wheel-sector-sound" transform="translate(${sx} ${sy}) scale(1.25)" aria-hidden="true">${speakerIcon(0,0,'currentColor')}</g>`:'';
     if(form)gearButtons.push(`<button type="button" class="wheel-sector-gear-button" data-wheel-settings="${wheelEscape(form.id)}" style="left:${gx/240*100}%;top:${gy/240*100}%" aria-label="${tr('{0} 设置', label)}" title="${tr('{0} 设置', label)}">${materialIcon('settings')}</button>`);
-    const isPlaying=animation&&viewer.animationName===animation;
-    return `<g class="wheel-sector${isFolder||isReturn?' wheel-sector-folder':''}${isPreviewAnimation?' wheel-sector-preview':''}${isPlaying?' is-playing':''}${isMissing?' is-missing':''}" role="menuitem" tabindex="0" data-wheel-entry="${wheelEscape(entry.id)}" data-wheel-animation="${wheelEscape(animation||'')}" aria-label="${label}，${wheelEscape(hint)}"${isMissing?' aria-disabled="true"':''}${isPlaying?' aria-current="true"':''}><title>${label} · ${wheelEscape(hint)}</title><path d="${d}"/><text x="${tx}" y="${ty+3}" text-anchor="middle">${minecraftTextSvg(styledLabel)}</text>${sound}</g>`;
+    const isPlaying=animation&&viewer.animationName===animation,desc=wheelText(modelText(`properties.extra_animation.${entry.id}.desc`,''));
+    return `<g class="wheel-sector${isFolder||isReturn?' wheel-sector-folder':''}${isPreviewAnimation?' wheel-sector-preview':''}${isPlaying?' is-playing':''}${isMissing?' is-missing':''}" role="menuitem" tabindex="0" data-wheel-entry="${wheelEscape(entry.id)}" data-wheel-animation="${wheelEscape(animation||'')}" aria-label="${label}，${wheelEscape(hint)}"${isMissing?' aria-disabled="true"':''}${isPlaying?' aria-current="true"':''}><title>${label} · ${wheelEscape(hint)}${desc?`
+${wheelEscape(desc)}`:''}</title><path d="${d}"/><text x="${tx}" y="${ty+3}" text-anchor="middle">${minecraftTextSvg(styledLabel)}</text>${sound}</g>`;
   }).join('');
-  const breadcrumbs=[{id:'',label:tr('根目录')},...actionWheelPath.map(id=>{const group=viewer.customAnimationGroups.find(item=>String(item.id)===String(id));return{id:String(id),label:group?.name||id};})];
+  const breadcrumbs=[{id:'',label:tr('根目录')},...actionWheelPath.map(id=>({id:String(id),label:wheelGroupName(id)}))];
   const breadcrumbMarkup=breadcrumbs.map((crumb,index)=>{
     const label=wheelText(crumb.label)||String(crumb.id||tr('根目录')),isCurrent=index===breadcrumbs.length-1;
     const content=minecraftTextHtml(crumb.label||label),aria=wheelEscape(label);
@@ -1528,22 +1893,27 @@ function renderActionWheel({keepFrame=false}={}){
   }).join('');
   const controls=pageCount>1||actionWheelPath.length?`<div class="action-wheel-controls"><nav class="wheel-breadcrumbs" aria-label="${tr('动作轮盘路径')}">${breadcrumbMarkup}</nav><button type="button" id="wheel-prev" aria-label="${tr('上一页')}" ${actionWheelPage===0?'disabled':''}>${icon('chevron-left')}</button><span class="wheel-page-indicator" title="${tr('滚动鼠标滚轮翻页')}">${actionWheelPage+1} / ${pageCount}</span><button type="button" id="wheel-next" aria-label="${tr('下一页')}" ${actionWheelPage>=pageCount-1?'disabled':''}>${icon('chevron-right')}</button></div>`:'';
   const empty=entries.length?'':`<div class="action-wheel-empty">${tr('没有可用的额外动作')}</div>`;
+  // ModernAnimationRouletteScreen.renderCenter: the hub of a player's wheel is the
+  // 动作锁定 toggle (AnimationLockEvent); 第 97 节 adds the drag handle at the top left.
+  const hub=`${wheelLockButtonHtml()}${appSettings.wheelDragHandle!==false?`<button type="button" class="wheel-drag-handle" aria-label="${tr('移动轮盘')}" title="${tr('拖动移动轮盘 · 双击回到中间')}">${materialIcon('drag_pan')}</button>`:''}`;
   const svg=keepFrame&&wheel.querySelector(':scope>.action-wheel-svg');
   if(svg){
     const focused=document.activeElement?.id;
     svg.innerHTML=sectors;
-    wheel.querySelectorAll(':scope>.action-wheel-controls,:scope>.wheel-sector-gear-button,:scope>.action-wheel-empty').forEach(element=>element.remove());
-    svg.insertAdjacentHTML('beforebegin',controls);svg.insertAdjacentHTML('afterend',`${gearButtons.join('')}${empty}`);
+    wheel.querySelectorAll(':scope>.action-wheel-controls,:scope>.wheel-sector-gear-button,:scope>.action-wheel-empty,:scope>.wheel-lock-button,:scope>.wheel-drag-handle').forEach(element=>element.remove());
+    svg.insertAdjacentHTML('beforebegin',controls);svg.insertAdjacentHTML('afterend',`${gearButtons.join('')}${hub}${empty}`);
     // The arrow that was pressed stays focused for keyboard paging.
     if(focused==='wheel-prev'||focused==='wheel-next')(wheel.querySelector(`#${focused}:not(:disabled)`)||wheel.querySelector('#wheel-prev:not(:disabled),#wheel-next:not(:disabled)'))?.focus();
-  }else wheel.innerHTML=`${controls}<svg class="action-wheel-svg" viewBox="0 0 240 240" role="menu" aria-label="${tr('额外动作')}">${sectors}</svg>${gearButtons.join('')}${empty}`;
+  }else wheel.innerHTML=`${controls}<svg class="action-wheel-svg" viewBox="0 0 240 240" role="menu" aria-label="${tr('额外动作')}">${sectors}</svg>${gearButtons.join('')}${hub}${empty}`;
   fitActionWheelControls();
+  wheel.querySelector(':scope>.wheel-lock-button').onclick=toggleWheelActionLock;
+  bindWheelDragHandle(wheel.querySelector(':scope>.wheel-drag-handle'));
   
   wheel.querySelectorAll('[data-wheel-entry]').forEach(item=>{
     const activate=()=>{const id=item.dataset.wheelEntry,entry=entries.find(value=>value.id===id);pressWheelSector(item);if(id===WHEEL_RETURN){if(actionWheelPath.length){actionWheelPath.pop();actionWheelPage=0;renderActionWheel();}else{activateAnimation(findAnimation('idle'),tr('待机'));syncActionWheelPlaying();}return;}if(id.startsWith('#')){const group=wheelEntryGroup(entry);if(group){actionWheelPath.push(String(group.id));actionWheelPage=0;renderActionWheel();}else toast(tr('模型没有 {0} 子分类', id));return;}const entryLabel=wheelText(wheelEntryStyledLabel(entry)),animation=wheelEntryAnimation(entry);if(animation){activateAnimation(animation,entryLabel||animation,{once:true});syncActionWheelPlaying();return;}toast(tr('模型没有 {0} 动画', id));};
     item.onclick=()=>activate();item.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activate();}};
   });
-  wheel.querySelectorAll('[data-wheel-settings]').forEach(item=>{const open=event=>{event.stopPropagation();const form=getWheelForm(item.dataset.wheelSettings);if(form)renderWheelSettings(form,true);};item.onclick=open;item.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open(event);}};});
+  wheel.querySelectorAll('[data-wheel-settings]').forEach(item=>{const open=event=>{event.stopPropagation();const form=getWheelForm(item.dataset.wheelSettings);if(form){closeModelConfigPanel();renderWheelSettings(form,true);}};item.onclick=open;item.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open(event);}};});
   wheel.querySelectorAll('[data-wheel-depth]').forEach(item=>item.addEventListener('click',()=>{const depth=Number(item.dataset.wheelDepth);actionWheelPath=depth<0?[]:actionWheelPath.slice(0,depth+1);actionWheelPage=0;renderActionWheel();}));
   wheel.querySelector('#wheel-prev')?.addEventListener('click',()=>{actionWheelPage--;renderActionWheel({keepFrame:true});});
   wheel.querySelector('#wheel-next')?.addEventListener('click',()=>{actionWheelPage++;renderActionWheel({keepFrame:true});});
@@ -1564,13 +1934,68 @@ function pressWheelSector(item){
   item.classList.remove('is-pressing');item.getBoundingClientRect();item.classList.add('is-pressing');
   item.onanimationend=event=>{if(event.animationName==='wheel-sector-press')item.classList.remove('is-pressing');};
 }
+// 动作锁定 (AnimationLockEvent.animationLocked): while locked, moving, jumping or
+// sneaking in 操控模式 no longer stops the wheel action; the main state changes
+// underneath it. One switch for the session like the game's static flag; Alt+L
+// (KEY_LOCK, Forge KeyModifier.ALT + L) toggles it too.
+let wheelActionLocked=false;
+function wheelLockButtonHtml(){
+  const label=wheelActionLocked?tr('动作已锁定：移动和跳跃不会打断轮盘动作（Alt+L）'):tr('锁定动作：锁定后移动和跳跃不会打断轮盘动作（Alt+L）');
+  return `<button type="button" class="wheel-lock-button${wheelActionLocked?' is-locked':''}" aria-pressed="${wheelActionLocked}" aria-label="${label}" title="${label}">${materialIcon(wheelActionLocked?'lock':'lock_open_right')}</button>`;
+}
+function toggleWheelActionLock(){
+  wheelActionLocked=!wheelActionLocked;
+  const button=document.querySelector('#action-wheel>.wheel-lock-button');
+  if(button){const focused=document.activeElement===button;button.outerHTML=wheelLockButtonHtml();const next=document.querySelector('#action-wheel>.wheel-lock-button');next.onclick=toggleWheelActionLock;if(focused)next.focus();}
+  toast(wheelActionLocked?tr('动作已锁定'):tr('动作已解锁'));
+}
+// 第 97 节 轮盘拖动手柄: the offset is kept as a fraction of the 3D view so it
+// survives resizing and fullscreen, and is clamped so the wheel (and the path
+// bar under it) stays inside the view.
+function applyWheelOffset(){
+  const wheel=document.querySelector('#action-wheel');if(!wheel)return;
+  const offset=appSettings.wheelDragHandle!==false&&appSettings.wheelOffset||{x:0,y:0},view=wheel.parentElement;
+  const [dx,dy]=clampWheelOffset((offset.x||0)*view.clientWidth,(offset.y||0)*view.clientHeight);
+  wheel.style.setProperty('--wheel-dx',`${dx}px`);wheel.style.setProperty('--wheel-dy',`${dy}px`);
+}
+function clampWheelOffset(dx,dy){
+  const wheel=document.querySelector('#action-wheel'),view=wheel.parentElement,size=wheel.offsetWidth||320,controls=wheel.querySelector(':scope>.action-wheel-controls');
+  const below=controls?controls.offsetHeight+12:0,maxX=Math.max(0,(view.clientWidth-Math.max(size,controls?.offsetWidth||0))/2),maxUp=Math.max(0,(view.clientHeight-size)/2),maxDown=Math.max(0,(view.clientHeight-size)/2-below);
+  return [Math.max(-maxX,Math.min(maxX,dx)),Math.max(-maxUp,Math.min(maxDown,dy))];
+}
+function setWheelOffset(dx,dy,save=true){
+  const view=document.querySelector('#viewport');[dx,dy]=clampWheelOffset(dx,dy);
+  appSettings.wheelOffset={x:view.clientWidth?dx/view.clientWidth:0,y:view.clientHeight?dy/view.clientHeight:0};applyWheelOffset();if(save)saveAppSettings();
+}
+function bindWheelDragHandle(handle){
+  if(!handle)return;
+  const current=()=>{const style=document.querySelector('#action-wheel').style;return [parseFloat(style.getPropertyValue('--wheel-dx'))||0,parseFloat(style.getPropertyValue('--wheel-dy'))||0];};
+  handle.onpointerdown=event=>{
+    if(event.button!==0)return;event.preventDefault();
+    const [x0,y0]=current(),sx=event.clientX,sy=event.clientY;handle.setPointerCapture(event.pointerId);handle.classList.add('is-dragging');
+    handle.onpointermove=move=>setWheelOffset(x0+move.clientX-sx,y0+move.clientY-sy,false);
+    handle.onpointerup=handle.onpointercancel=()=>{handle.onpointermove=handle.onpointerup=handle.onpointercancel=null;handle.classList.remove('is-dragging');saveAppSettings();};
+  };
+  handle.ondblclick=()=>setWheelOffset(0,0);
+  // Arrow keys move the wheel 16 px (Shift: 64 px), Home centres it.
+  handle.onkeydown=event=>{
+    if(event.key==='Home'){event.preventDefault();setWheelOffset(0,0);return;}
+    const step=event.shiftKey?64:16,delta={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[event.key];
+    if(!delta)return;event.preventDefault();const [x,y]=current();setWheelOffset(x+delta[0],y+delta[1]);
+  };
+}
+window.addEventListener('resize',()=>{if(!document.querySelector('#action-wheel')?.hidden)applyWheelOffset();});
+document.addEventListener('keydown',event=>{
+  if(!playControl||event.code!=='KeyL'||!event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.repeat||event.target.closest?.('input,textarea,select,[contenteditable]'))return;
+  event.preventDefault();toggleWheelActionLock();
+});
 function closeActionWheel(){document.querySelector('#action-wheel').hidden=true;document.querySelector('#action-wheel-button').setAttribute('aria-expanded','false');document.querySelector('#action-wheel-close').hidden=true;actionWheelPath=[];actionWheelPage=0;actionWheelSettings=null;}
 // The close badge sits on the wheel button's top-right corner, wherever the toolbar lays it out.
 function positionWheelClose(){const toolbar=document.querySelector('.viewer-tools').getBoundingClientRect(),button=document.querySelector('#action-wheel-button').getBoundingClientRect(),close=document.querySelector('#action-wheel-close');close.style.right=`${Math.max(0,toolbar.right-button.right-6)}px`;close.style.top=`${button.top-toolbar.top-6}px`;}
 document.querySelector('#pose-walk').onclick=()=>needViewer()&&!mainStateForced()&&activateAnimation(findAnimation('walk'),tr('走'));
 document.querySelector('#pose-run').onclick=()=>needViewer()&&!mainStateForced()&&activateAnimation(findAnimation('run'),tr('跑'));
 document.querySelector('#pose-jump').onclick=()=>needViewer()&&!mainStateForced()&&activateAnimation(findAnimation('jump'),tr('跳'));
-function openActionWheel(){renderActionWheel();document.querySelector('#action-wheel').hidden=false;fitActionWheelControls();document.querySelector('#action-wheel-button').setAttribute('aria-expanded','true');positionWheelClose();document.querySelector('#action-wheel-close').hidden=false;}
+function openActionWheel(){renderActionWheel();document.querySelector('#action-wheel').hidden=false;applyWheelOffset();fitActionWheelControls();document.querySelector('#action-wheel-button').setAttribute('aria-expanded','true');positionWheelClose();document.querySelector('#action-wheel-close').hidden=false;}
 document.querySelector('#action-wheel-button').onclick=()=>{if(!needViewer())return;if(!document.querySelector('#action-wheel').hidden){closeActionWheel();return;}playControl?.unlock();openActionWheel();};
 // 操控模式 (play-control.js): the canvas captures mouse and keyboard and the
 // movement picks the main state; Esc releases the pointer (click the view to
@@ -1626,7 +2051,7 @@ function syncPlayControlUi(){
   const button=document.querySelector('#play-control-button'),hint=document.querySelector('#play-hint'),on=!!playControl,label=on?tr('退出操控模式'):tr('操控模式');
   button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on));button.title=label;button.setAttribute('aria-label',label);
   document.querySelector('#viewport').classList.toggle('is-playing',on);if(!on)document.querySelector('#viewport').classList.remove('play-in-water');
-  hint.hidden=!on;syncPlayView();
+  hint.hidden=!on;syncPlayView();playKeys.setActive(on&&appSettings.showPlayKeys===true);
   if(!on){clearTimeout(playHintTimer);playHintKey=false;playHintShown=false;document.querySelector('#viewport').classList.remove('play-hud-hidden');return;}
   if(!playControl.locked){clearTimeout(playHintTimer);hint.className='play-hint';hint.textContent=tr('点击画面继续操控 · F5 切换人称 · Z 轮盘 · 再按工具栏操控按钮退出');return;}
   // The first capture after entering shows the whole keymap for a moment, then it folds into a chip.
@@ -1634,19 +2059,22 @@ function syncPlayControlUi(){
 }
 // The 操控模式 keymap: shown in full for PLAY_HINT_TIME after the mouse is
 // first captured and while H is held, otherwise folded into a small "H 键位" chip.
+// Columns of groups; a row is [keys, action]. In keys a string is one key cap,
+// {m:'…'} is muted text around the caps ("按住", "×2"), '+' joins a chord.
+const keyNote=text=>({m:text});
 const PLAY_KEYMAP=[
-  [tr('移动'),[['WASD',tr('移动')],[tr('空格'),tr('跳跃')],['Shift',tr('潜行')],[tr('双击 W'),tr('疾跑')],[tr('双击空格'),tr('飞行')],[tr('空中按空格'),tr('鞘翅滑翔（角色状态里穿上鞘翅）')]]],
-  [tr('水中'),[['X',tr('进入/离开水中')],[tr('空格'),tr('上浮')],['Shift',tr('下沉')],[tr('双击 W'),tr('游泳')]]],
-  [tr('动作'),[[tr('Alt+左键'),tr('攻击')],[tr('Alt+右键'),tr('使用物品')],[tr('按住 K'),tr('选择物品')],['Z',tr('动作轮盘')]]],
-  [tr('视角'),[['F5',tr('切换人称')],[tr('滚轮'),tr('缩放')],[tr('中键'),tr('恢复缩放')],[tr('右键拖动'),tr('移动视点')],[tr('双击右键'),tr('恢复视点')]]],
-  [tr('其他'),[[tr('按住 H'),tr('查看键位')],['F1',tr('隐藏界面')],['Esc',tr('释放鼠标')]]],
+  [[tr('移动'),[[['W','A','S','D'],tr('移动')],[[tr('空格')],tr('跳跃')],[['Shift'],tr('潜行')],[['W',keyNote('×2')],tr('疾跑')],[[tr('空格'),keyNote('×2')],tr('飞行')],[[keyNote(tr('空中')),tr('空格')],tr('鞘翅滑翔')]]]],
+  [[tr('水中'),[[['X'],tr('进入/离开')],[[tr('空格')],tr('上浮')],[['Shift'],tr('下沉')],[['W',keyNote('×2')],tr('游泳')]]]],
+  [[tr('动作'),[[['Alt','+',tr('左键')],tr('攻击')],[['Alt','+',tr('右键')],tr('使用物品')],[[keyNote(tr('按住')),'K'],tr('选择物品')],[['Z'],tr('动作轮盘')],[['Alt','+','L'],tr('锁定动作')]]]],
+  [[tr('视角'),[[['F5'],tr('切换人称')],[[tr('滚轮')],tr('缩放')],[[tr('中键')],tr('恢复缩放')],[[keyNote(tr('拖动')),tr('右键')],tr('移动视点')],[[tr('右键'),keyNote('×2')],tr('恢复视点')]]],[tr('界面'),[[['F1'],tr('隐藏界面')],[['Esc'],tr('释放鼠标')]]]],
 ];
+const playKeyCaps=keys=>`<span class="play-keymap-keys">${keys.map(part=>part==='+'?'<i>+</i>':typeof part==='string'?`<kbd>${part}</kbd>`:`<i>${part.m}</i>`).join('')}</span>`;
 const PLAY_HINT_TIME=4000;
 let playHintTimer=0,playHintKey=false,playHintShown=false;
 function showPlayKeymap(duration=0){
   const hint=document.querySelector('#play-hint');clearTimeout(playHintTimer);
   hint.className='play-hint play-keymap';
-  hint.innerHTML=PLAY_KEYMAP.map(([title,keys])=>`<section><strong>${title}</strong>${keys.map(([key,action])=>`<span><kbd>${key}</kbd>${action}</span>`).join('')}</section>`).join('');
+  hint.innerHTML=PLAY_KEYMAP.map(column=>`<div>${column.map(([title,rows])=>`<section><strong>${title}</strong>${rows.map(([keys,action])=>`<p>${playKeyCaps(keys)}<span>${action}</span></p>`).join('')}</section>`).join('')}</div>`).join('');
   if(duration)playHintTimer=setTimeout(foldPlayKeymap,duration);
 }
 function foldPlayKeymap(){
@@ -1677,9 +2105,10 @@ function enterPlayControl(){
   if(!needViewer()||playControl)return;
   closeActionWheel();
   playControl=new PlayControl(document.querySelector('#scene'),{
-    onState:name=>{if(!mainStateOverride)setMainState(name);},
-    // AnimationLockEvent: movement, jump or sneak input stops a wheel action.
-    onMoveInput:()=>{if(viewer.base)setMainState(playControl.state);},
+    // 动作锁定: the new main state plays under the wheel action instead of stopping it.
+    onState:name=>{if(mainStateOverride)return;if(wheelActionLocked&&viewer.setMainUnderAction(name))return;setMainState(name);},
+    // AnimationLockEvent: movement, jump or sneak input stops a wheel action unless locked.
+    onMoveInput:()=>{if(viewer.base&&!wheelActionLocked)setMainState(playControl.state);},
     onLockChange:(locked,byCode)=>{
       // 3D view fullscreen: Esc (the browser releasing the mouse) leaves 操控模式, not the fullscreen.
       if(!locked&&!byCode&&fullscreenState().viewer){exitPlayControlByEscape();return;}
@@ -1763,6 +2192,7 @@ document.querySelector('#viewport').addEventListener('wheel',event=>{
 },{capture:true,passive:false});
 window.addEventListener('resize',fitActionWheelControls);
 document.querySelector('#wheel-export-button').onclick=exportActionWheel;
+document.querySelector('#model-config-button').onclick=()=>{if(modelConfigHost().hidden||modelConfigHost().querySelector('.is-leaving'))openModelConfigPanel();else closeModelConfigPanel();};
 document.querySelector('#center-view-button').onclick=()=>{if(!needViewer())return;if(playControl){viewer.resetPlayZoom();viewer.resetPlayPan();return;}viewer.reset();document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('selected',button.dataset.view==='front'));};
 async function takeScreenshot(){if(!needViewer())return;try{const name=wheelText(activeModelName).replace(/[\\/:*?"<>|]/g,'_').trim()||'ysm-preview',{enabled,text,color,opacity}=watermarkSettings(),watermark={enabled,text,color,opacity:opacity/100};if(await savePng(await viewer.screenshot(watermark),`${name.slice(0,100)}.png`))toast(tr('截图已保存'));}catch(error){console.error(error);toast(tr('截图失败：{0}', error.message));}}
 document.querySelector('#take-screenshot-button').onclick=takeScreenshot;
@@ -1775,16 +2205,20 @@ function syncPlay(){const b=document.querySelector('#play-button');b.innerHTML=i
 document.querySelector('#play-button').onclick=()=>{if(needViewer()){viewer.playing=!viewer.playing;syncPlay();}};
 document.querySelector('#timeline').oninput=e=>{if(needViewer()){viewer.seek(Number(e.target.value));syncPlay();}};
 document.querySelector('#speed').onchange=e=>{if(needViewer())viewer.speed=Number(e.target.value);};
-document.querySelector('#fullscreen-button').onclick=async()=>{try{await setViewerFullscreen();}catch{toast(tr('当前浏览器不支持全屏预览'));}};
+async function toggleViewerFullscreen(){try{await setViewerFullscreen();}catch{toast(tr('当前浏览器不支持全屏预览'));}}
+document.querySelector('#fullscreen-button').onclick=toggleViewerFullscreen;
+// F11 enters / leaves the 3D view's fullscreen only, never the whole window (第 86 节).
+// Only while the 3D view is on screen (not from the library or other pages).
+document.addEventListener('keydown',event=>{if(event.key!=='F11')return;event.preventDefault();if(event.repeat)return;if(!fullscreenState().viewer&&!document.querySelector('#viewer-shell')?.getClientRects().length)return;toggleViewerFullscreen();},true);
 onFullscreenChange(({app,viewer:viewerFull})=>{
   if(!viewerFull)hideViewerNotice();
-  const b=document.querySelector('#fullscreen-button');const label=viewerFull?tr('退出全屏'):tr('全屏');b.innerHTML=materialIcon(viewerFull?'fullscreen_exit':'fullscreen');b.setAttribute('aria-label',label);b.title=label;
+  const b=document.querySelector('#fullscreen-button');const label=viewerFull?tr('退出全屏'):tr('全屏');b.innerHTML=materialIcon(viewerFull?'fullscreen_exit':'fullscreen');b.setAttribute('aria-label',label);b.title=`${label}（F11）`;
   const appFull=app&&!viewerFull;
-  const a=document.querySelector('#app-fullscreen-button');const appLabel=appFull?tr('退出全屏'):tr('全屏');a.innerHTML=materialIcon(appFull?'fullscreen_exit':'fullscreen');a.setAttribute('aria-label',appLabel);a.title=`${appLabel}（F11）`;
+  const a=document.querySelector('#app-fullscreen-button');const appLabel=appFull?tr('退出全屏'):tr('全屏');a.innerHTML=materialIcon(appFull?'fullscreen_exit':'fullscreen');a.setAttribute('aria-label',appLabel);a.title=appLabel;
 });
 window.addEventListener('resize',()=>{if(!document.querySelector('#action-wheel').hidden)positionWheelClose();});
 showEmptyModel();
-if(location.hash==='#preview'||location.hash==='#settings')selectTab(location.hash.slice(1));
+if(location.hash==='#details'||location.hash==='#settings')history.replaceState(null,'',location.pathname+location.search);
 document.querySelectorAll('.md-range').forEach(syncRangeFill);
 // Left navigation rail: the viewer page and the model library (src/library/,
 // loaded on first use and connected only through mountLibrary's options).
@@ -1792,12 +2226,15 @@ let libraryModule=null,viewerScroll=0;
 async function showView(name){
   for(const item of document.querySelectorAll('.nav-rail-item')){if(item.dataset.nav===name)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');}
   const library=name==='library',shell=document.querySelector('.page-shell');
+  // The viewer's sub-items (预览/详情/设置) fold away while the library is shown.
+  const group=document.querySelector('#nav-rail-viewer-group');group.classList.toggle('is-expanded',!library);group.querySelector('[data-nav]').setAttribute('aria-expanded',String(!library));
+  if(library)closeSheet(false);
   // Both views scroll the window: keep the viewer's position while away
   // (the library restores its own).
   if(library&&!shell.hidden)viewerScroll=scrollY;
   const wasHidden=shell.hidden;
   shell.hidden=library;document.querySelector('#library-view').hidden=!library;
-  viewer?.setActive(!library&&!document.querySelector('#preview-panel').hidden);
+  viewer?.setActive(!library);
   if(!library){if(wasHidden)scrollTo(0,viewerScroll);return;}
   if(!libraryModule)libraryModule=import('./library/library-view.js').then(({ mountLibrary })=>mountLibrary(document.querySelector('#library-view'),{
     toast,
@@ -1806,8 +2243,6 @@ async function showView(name){
   })).catch(error=>{libraryModule=null;console.error(error);toast(tr('模型库加载失败：{0}', error.message));});
   else (await libraryModule)?.refresh();
 }
-// Library models remember their id so the quick switcher can mark the current one.
-let libraryModelId=null;
 async function openLibraryModel(byPath,name,model){await showView('viewer');await loadImportedModel(byPath,tr('模型库中的模型'),name);libraryModelId=viewer?.root?model.id:null;currentLibraryModel=viewer?.root&&/\.ysm$/i.test(model.fileName)?model:null;}
 // L in the 3D view opens the quick model switcher (library covers in a column
 // on the left, src/library/model-switcher.js, loaded on first use).
@@ -1834,6 +2269,6 @@ setupOpenFiles({
     while(modelBusy)await new Promise(resolve=>setTimeout(resolve,200));
     try{await importModelArchive(file);}catch(error){console.error(error);toast(tr('加载出错：{0}', error.message||tr('模型文件格式无效')));}
   },
-  alreadyRunning:()=>toast(tr('YSM模型工具已经在运行，不能多开')),
+  alreadyRunning:()=>toast(tr('YSM工具已经在运行，不能多开')),
   onError:error=>{console.error(error);toast(tr('无法打开文件：{0}', error.message));},
 });

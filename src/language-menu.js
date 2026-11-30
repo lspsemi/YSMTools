@@ -42,7 +42,7 @@ export function setupLanguageMenu({ before, iconHtml, hasModel, toast }) {
     const closing = menu; menu = null;
     button.setAttribute('aria-expanded', 'false');
     closing.classList.add('is-closing');
-    setTimeout(() => closing.remove(), 100);
+    setTimeout(() => closing.remove(), document.documentElement.classList.contains('motion-overshoot') ? 200 : 100); // 第 85 节
     document.removeEventListener('pointerdown', outside, true);
     document.removeEventListener('keydown', onKey, true);
   };

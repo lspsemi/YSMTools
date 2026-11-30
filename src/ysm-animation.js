@@ -58,12 +58,12 @@ function valueMolang(value){
   const target=proxyTargets.get(value)||value;
   return placeholders.has(target)&&!Object.keys(target).length?0:value;
 }
-const BREAK=Symbol('break');
+const BREAK=Symbol('break'),CONTINUE=Symbol('continue'),EMPTY_ARGS=Object.freeze([]);
 function truthyMolang(value){if(typeof value==='number')return value!==0&&value===value;value=valueMolang(value);return typeof value==='string'?value!=='':typeof value==='object'?value!==null:Boolean(value)&&!Number.isNaN(value);}
 // Runtime helpers referenced by code from compileMolang().
 // ValueConversions.asFloat(): NaN and missing values are 0, booleans 1/0, other objects 1.
 function numberMolang(value){if(typeof value==='number')return value===value?value:0;value=valueMolang(value);if(typeof value==='number')return Number.isNaN(value)?0:value;if(typeof value==='boolean')return value?1:0;if(value===null||value===undefined)return 0;return 1;}
-const molangRuntime={BREAK,value:valueMolang,lookup:lookupMolang,truthy:truthyMolang,num:numberMolang,
+const molangRuntime={BREAK,CONTINUE,value:valueMolang,lookup:lookupMolang,truthy:truthyMolang,num:numberMolang,
   g1:(o,a)=>readValue(step(o,a)),
   g2:(o,a,b)=>readValue(step(step(o,a),b)),
   g3:(o,a,b,c)=>readValue(step(step(step(o,a),b),c)),
@@ -76,6 +76,16 @@ const molangRuntime={BREAK,value:valueMolang,lookup:lookupMolang,truthy:truthyMo
   owner(o,keys){for(const key of keys)o=step(o,key);return o===UNSET?undefined:o;},
   div(a,b){const divisor=numberMolang(b);return divisor===0?0:numberMolang(a)/divisor;},
   // Unknown functions (unsupported queries) evaluate to 0, as in YSM.
+  // FnBinding + AnimationContext.callFunctionWithArgs: the function body runs
+  // with a fresh temp. scope and its own args list (at most 32 nested calls);
+  // it returns the last statement's value. Unknown functions return 0.
+  fn(name,args){
+    const ctx=currentContext,source=ctx?.functions?.get(name);
+    if(source===undefined||argumentStack.length>=32)return 0;
+    argumentStack.push(args.map(valueMolang));
+    try{return runCompiled(compiledMolang(source),ctx,rootsOf(ctx))??0;}finally{argumentStack.pop();}
+  },
+  args(){return argumentStack.length?argumentStack[argumentStack.length-1]:EMPTY_ARGS;},
   call(owner,name,args){const fn=owner?.[name];if(typeof fn!=='function')return 0;try{return fn(...args.map(valueMolang))??0;}catch{return 0;}},
   member(object,key){if(object===null||object===undefined)return 0;return valueMolang(object[key]??0);},
   loop(count,body){const n=Math.min(1024,Math.max(0,Math.floor(Number(count)||0)));for(let i=0;i<n;i++)if(body()===BREAK)break;return 0;},
@@ -101,10 +111,48 @@ function rootsOf(ctx){
   return roots;
 }
 // Each call gets fresh temp./context. storage, created only when referenced.
+// The context and fn.<name>() argument lists of the code being evaluated (TempVariableStorage scopes).
+let currentContext=null;const argumentStack=[];
 function runCompiled(entry,ctx,roots){
+  const previous=currentContext;currentContext=ctx;
   try{return entry.fn(roots.v,roots.ysm,roots.query,roots.ctrl,math,entry.usesTemp?{}:null,entry.usesContext?(ctx.molangContext?rawTarget(ctx.molangContext):{}):null,molangRuntime);}catch{return 0;}
+  finally{currentContext=previous;}
 }
 function runMolang(source,ctx){return runCompiled(compiledMolang(source),ctx,rootsOf(ctx));}
+/**
+ * MolangEventDispatcher / AnimationContext.callFunction (第 101 节): runs each
+ * hook body of one event in order, client-side, with `args` as its args list
+ * (each body gets its own t. scope). Without `args` the body runs like a plain
+ * expression (the `<prefix>_ctrl_<slot>` predicate). Returns the last body's value.
+ */
+export function runMolangEvent(sources,ctx,args){
+  if(!sources?.length||!ctx)return null;
+  const previous=ctx.clientSide;ctx.clientSide=true;let value=null;
+  try{
+    const roots=rootsOf(ctx);
+    for(const source of sources){
+      if(args===undefined){value=runCompiled(compiledMolang(source),ctx,roots);continue;}
+      if(argumentStack.length>=32)continue;
+      argumentStack.push(args);
+      try{value=runCompiled(compiledMolang(source),ctx,roots);}finally{argumentStack.pop();}
+    }
+  }finally{ctx.clientSide=previous;}
+  return value;
+}
+/**
+ * AnimationControllerContext.executeRenderLayers: the `defer` hooks run once
+ * per ysm.defer() captured by this controller context, newest first, with the
+ * captured arguments; then the captures are dropped (calls made while flushing
+ * are dropped too).
+ */
+export function flushDeferredCalls(buffer,ctx){
+  if(!buffer?.length||!ctx)return;
+  const calls=buffer.splice(0),sources=ctx.events?.get('defer');
+  if(!sources?.length)return;
+  const previous=ctx.deferTarget;ctx.deferTarget=calls;
+  try{for(let i=calls.length-1;i>=0;i--)runMolangEvent(sources,ctx,calls[i]);}
+  finally{ctx.deferTarget=previous;calls.length=0;}
+}
 // IPhysics.setArgs: a first_order and a second_order call with the same name
 // share one PhysicsManager entry, whichever kind created it.
 function setPhysicsArgs(state,input,a,b,c){
@@ -113,8 +161,8 @@ function setPhysicsArgs(state,input,a,b,c){
   else{state.frequency=Number(a);state.coefficient=Number(b);state.response=Number(c);}
 }
 export function createYsmAnimationContext(){
-  const ysmValues={},variables=makeProxy({roaming:{}}),ysm=makeProxy(Object.assign(ysmValues,{'has_boots':0,'has_helmet':0,'has_chest_plate':0,'has_leggings':0,'food_level':20,'head_yaw':0,'head_pitch':0})),query=makeProxy({'health':20,'health_percent':100,'max_health':20,'armor_value':0,'body_y_rotation':0,'eye_target_y_rotation':0,'head_x_rotation':0,'head_y_rotation':0,'eye_target_x_rotation':0,'anim_time':0,'life_time':0}),ctrl=makeProxy({playing_extra_animation:0});
-  const context={v:variables,variable:variables,ysm,query,q:query,ctrl,math,time:0,lifeTime:0,physics:new Map(),boneRotationResolver:null,boneParamResolver:null};
+  const ysmValues={},variables=makeProxy({roaming:{}}),ysm=makeProxy(Object.assign(ysmValues,{'has_boots':0,'has_helmet':0,'has_chest_plate':0,'has_leggings':0,'food_level':20,'head_yaw':0,'head_pitch':0})),queryValues={'health':20,'health_percent':100,'max_health':20,'armor_value':0,'body_y_rotation':0,'eye_target_y_rotation':0,'head_x_rotation':0,'head_y_rotation':0,'eye_target_x_rotation':0,'anim_time':0,'life_time':0},query=makeProxy(queryValues),ctrl=makeProxy({playing_extra_animation:0});
+  const context={v:variables,variable:variables,ysm,query,q:query,ctrl,math,time:0,lifeTime:0,timeDelta:0,frameTime:null,physics:new Map(),boneRotationResolver:null,boneParamResolver:null};
   // YSM's secondary motion is stateful. Keep the same spring instance per
   // named Molang function across frames, just like its PhysicsManager.
   ysm.second_order=(name,input,frequency=1,coefficient=1,response=1)=>{
@@ -137,6 +185,10 @@ export function createYsmAnimationContext(){
   // every 90-tick cycle (the game offsets the cycle by uuid % 10 ticks; the
   // viewer's player uses 0).
   Object.defineProperty(ysmValues,'is_close_eyes',{enumerable:true,configurable:true,get(){const phase=(context.lifeTime*20)%90;return phase>85&&phase<90?1:0;}});
+  // ysm.time_delta / query.delta_time: seconds since the entity's previous
+  // animated frame (EntityFrameStateTracker.getTimeDelta() / 20). Set by
+  // advanceYsmFrameTime(); 双马尾粉猫猫's 触手小黄油 moves its obstacles by it.
+  for(const [target,key] of [[ysmValues,'time_delta'],[queryValues,'delta_time']])Object.defineProperty(target,key,{enumerable:true,configurable:true,get(){return context.timeDelta;}});
   ysm.bone_rot=name=>context.boneRotationResolver?.(String(name??''))||{x:0,y:0,z:0};
   // bone_pos / bone_scale / bone_pivot_abs (BoneParamFunction), read like bone_rot.
   ysm.bone_pos=name=>context.boneParamResolver?.('position',String(name??''))||{x:0,y:0,z:0};
@@ -158,6 +210,21 @@ export function createYsmAnimationContext(){
   };
   ysm.stop_sound=(id,global=0)=>{const key=soundId(id);return key&&channelFor(global)?.stop(key)?1:0;};
   ysm.stop_all_sounds=(global=0)=>{channelFor(global)?.stopAll();return 1;};
+  // 第 101 节. context.clientSide is set while events, controller predicates,
+  // state entry/exit and timeline events run (never for bone channels).
+  // Sync: at most 16 numbers, queued for the `sync` hooks
+  // (CustomPlayerEntity.executeAnimationExpression; YsmControllerRuntime runs them).
+  context.clientSide=false;context.syncQueue=[];context.deferTarget=null;
+  ysm.sync=(...args)=>{
+    if(!context.clientSide||args.length>16)return 0;
+    context.syncQueue.push(args.map(numberMolang));return 0;
+  };
+  // Defer: ysm.defer('id', …) keeps the arguments after the id in the current
+  // controller context (context.deferTarget) for its next executeRenderLayers.
+  ysm.defer=(id,...args)=>{
+    if(!context.clientSide||!context.deferTarget||typeof id!=='string'||!id)return 0;
+    context.deferTarget.push(args.map(valueMolang));return 0;
+  };
   return context;
 }
 
@@ -169,6 +236,13 @@ export function createYsmAnimationContext(){
  * the first-person arm entity does with the player's (setRoamingProperties).
  */
 export function shareRoamingVariables(context,source){rawTarget(context.v).roaming=rawTarget(source.v).roaming;}
+/** Updates time_delta for a frame at lifeTime (seconds); frames that do not advance the timeline see 0. */
+export function advanceYsmFrameTime(context,lifeTime,advance=true){
+  if(!context)return;
+  if(!advance){context.timeDelta=0;return;}
+  const previous=context.frameTime;context.frameTime=lifeTime;
+  context.timeDelta=previous===null||previous===undefined||!(lifeTime>previous)?0:lifeTime-previous;
+}
 export function advanceYsmPhysics(context,timeStep){
   if(!context?.physics||!(timeStep>0))return;
   for(const state of context.physics.values()){
@@ -349,10 +423,20 @@ export function executeTimeline(animation,time,ctx,state,loop){
   const length=animationLength(animation);
   let current=time,cycle=0;
   if(loop&&length>0&&Number.isFinite(length)){cycle=Math.floor(time/length);current=time%length;}
+  // InstructionKeyFrameExecutor runs instructions client-side on a full update.
   const run=(event)=>{if(event.compiled)runStatementList(event.compiled,ctx);else (ctx.audioChannel||ctx.audio?.global)?.play(event.sound);};
-  if(state.last<0){for(const e of events)if(e.t<=current)run(e);}
-  else if(cycle!==state.cycle||current<state.last){for(const e of events)if(e.t>state.last||e.t<=current)run(e);}
-  else for(const e of events)if(e.t>state.last&&e.t<=current)run(e);
+  const previous=ctx.clientSide;ctx.clientSide=true;
+  try{
+    if(state.last<0){for(const e of events)if(e.t<=current)run(e);}
+    else if(cycle!==state.cycle||current<state.last){
+      // A loop wrap flushes the deferred calls first, then runs the rest of the
+      // old cycle (executeRemainingEvents) and the new one (第 101 节).
+      flushDeferredCalls(ctx.deferTarget,ctx);
+      for(const e of events)if(e.t>state.last)run(e);
+      for(const e of events)if(e.t<=current)run(e);
+    }
+    else for(const e of events)if(e.t>state.last&&e.t<=current)run(e);
+  }finally{ctx.clientSide=previous;}
   state.last=current;state.cycle=cycle;
 }
 
@@ -378,11 +462,32 @@ function compiledKeyframes(channel){
   return compiled;
 }
 const isKeyframed=channel=>channel!==null&&typeof channel==='object'&&!Array.isArray(channel)&&!('post'in channel)&&!('pre'in channel);
+// JsonKeyFrameUtils.getKeyFrames(): a keyframe object with "vector" is one
+// value (pre/post ignored) whose easing comes from "easing" (case-insensitive,
+// only linear / catmullrom); otherwise "lerp_mode" applies.
+const isVectorFrame=frame=>frame!==null&&typeof frame==='object'&&!Array.isArray(frame)&&'vector'in frame;
+// ModernYSM's YSMFolderDeserializer does not know "vector" and throws on such
+// a keyframe, so the whole model fails to load in game (第 94 节). The viewer
+// still plays it and warns on import.
+export function hasVectorKeyframes(animations){
+  for(const animation of Object.values(animations||{}))for(const channels of Object.values(animation?.bones||{})){
+    if(!channels||typeof channels!=='object')continue;
+    for(const channel of [channels.rotation,channels.position,channels.scale])
+      if(isKeyframed(channel)&&Object.values(channel).some(isVectorFrame))return true;
+  }
+  return false;
+}
+function frameEasing(frame){
+  if(!isVectorFrame(frame))return frame?.lerp_mode;
+  const easing=typeof frame.easing==='string'?frame.easing.toLowerCase():'';
+  return easing==='catmullrom'||easing==='linear'?easing:undefined;
+}
 // One side of a keyframe: "post" is where a segment starts, "pre" where it
 // ends; a keyframe without that side uses the other or its plain value.
 function keyframePoint(frame,side,context,fallback){
   let value=frame;
-  if(value&&typeof value==='object'&&!Array.isArray(value)&&('post'in value||'pre'in value))value=side==='pre'?value.pre??value.post:value.post??value.pre;
+  if(isVectorFrame(value))value=value.vector;
+  else if(value&&typeof value==='object'&&!Array.isArray(value)&&('post'in value||'pre'in value))value=side==='pre'?value.pre??value.post:value.post??value.pre;
   value=evaluated(value,context,fallback);
   const values=Array.isArray(value)?value:[value,value,value];
   return values.map((v,i)=>typeof v==='number'&&Number.isFinite(v)?v:fallback[i]);
@@ -396,11 +501,11 @@ function sampleKeyframes(channel,t,context,fallback){
   if(low>=count)return keyframePoint(frames[count-1],'post',context,fallback);
   const first=frames[low-1],second=frames[low],fraction=(t-times[low-1])/(times[low]-times[low-1]);
   // YSMFolderDeserializer also accepts "step": hold the start value.
-  if(first?.lerp_mode==='step'||fraction<=0)return keyframePoint(first,'post',context,fallback);
+  if(frameEasing(first)==='step'||fraction<=0)return keyframePoint(first,'post',context,fallback);
   // GeckoLib/YSM selects the destination keyframe's easing when it is
   // Catmull-Rom, otherwise it inherits the start keyframe's easing. Either
   // endpoint can therefore make this segment a spline.
-  if(second?.lerp_mode==='catmullrom'||first?.lerp_mode==='catmullrom'){
+  if(frameEasing(second)==='catmullrom'||frameEasing(first)==='catmullrom'){
     const before=keyframePoint(frames[Math.max(0,low-2)],'post',context,fallback),a=keyframePoint(first,'post',context,fallback);
     const b=keyframePoint(second,'pre',context,fallback),after=keyframePoint(frames[Math.min(count-1,low+1)],'pre',context,fallback);
     return a.map((v,i)=>0.5*((2*v)+(-before[i]+b[i])*fraction+(2*before[i]-5*v+4*b[i]-after[i])*fraction**2+(-before[i]+3*v-3*b[i]+after[i])*fraction**3));

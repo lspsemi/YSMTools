@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "splash",
+  "description": "启动窗口 (第 105 节): close after the preview (not draggable, 第 107 节), events from the main window",
+  "windows": ["splash"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-close"
+  ]
+}

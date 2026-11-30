@@ -9,7 +9,7 @@
 // H supplies runtime helpers (g*/s* variable access, value, lookup, truthy,
 // call, member, loop, forEach).
 
-const NAMESPACES={v:'v',variable:'v',t:'t',temp:'t',q:'query',query:'query',math:'math',ysm:'ysm',ctrl:'ctrl',c:'ctx',context:'ctx',geometry:'ctx',texture:'ctx',material:'ctx'};
+const NAMESPACES={v:'v',variable:'v',t:'t',temp:'t',q:'query',query:'query',math:'math',ysm:'ysm',ctrl:'ctrl',c:'ctx',context:'ctx',geometry:'ctx',texture:'ctx',material:'ctx',fn:'fn',args:'args'};
 const OPERATORS=['&&','||','??','==','!=','<=','>=','->','=','<','>','+','-','*','/','!','?',':',';',',','(',')','{','}','[',']','.'];
 
 function tokenize(source){
@@ -154,6 +154,9 @@ function generate(node,ctx){
     case 'num':return String(node.value);
     case 'str':return JSON.stringify(node.value);
     case 'path':
+      // args: the argument list of the fn.<name>() call being evaluated (ArgsVariable).
+      if(node.root==='args')return node.keys.length?'0':'H.args()';
+      if(node.root==='fn')return '0';
       if(!node.root||!node.keys.length)return '0';
       return readCode(node,ctx);
     case 'member':return `H.member(${generate(node.object,ctx)},${jsKey(node.key)})`;
@@ -161,16 +164,20 @@ function generate(node,ctx){
     case 'not':return `(H.truthy(${generate(node.value,ctx)})?0:1)`;
     case 'neg':return `(-H.num(${generate(node.value,ctx)}))`;
     case 'ternary':return `(H.truthy(${generate(node.test,ctx)})?${generate(node.whenTrue,ctx)}:${generate(node.whenFalse,ctx)})`;
-    case 'block':return `(()=>{${statements(node.statements,ctx,true)}})`;
+    // ExpressionEvaluatorImpl.visitExecutionScope: a block runs where it is
+    // visited and yields its last statement's value (or its `return` value).
+    case 'block':return `(()=>{${blockBody(node.statements,ctx)}})()`;
     case 'keyword':return '0';
     case 'call':{
       const callee=node.callee;
-      if(callee.type==='keyword'&&callee.name==='loop')return `H.loop(${generate(node.args[0]||{type:'num',value:0},ctx)},${generate(node.args[1]||{type:'block',statements:[]},ctx)})`;
+      if(callee.type==='keyword'&&callee.name==='loop')return `H.loop(${generate(node.args[0]||{type:'num',value:0},ctx)},${loopBody(node.args[1],ctx)})`;
       if(callee.type==='keyword'&&callee.name==='for_each'){
         const target=node.args[0];if(target?.type!=='path'||!target.root)return '0';
-        return `H.forEach(${generate(node.args[1]||{type:'num',value:0},ctx)},(item)=>{${writeCode(target,'item',ctx)};},${generate(node.args[2]||{type:'block',statements:[]},ctx)})`;
+        return `H.forEach(${generate(node.args[1]||{type:'num',value:0},ctx)},(item)=>{${writeCode(target,'item',ctx)};},${loopBody(node.args[2],ctx)})`;
       }
       const args=`[${node.args.map(arg=>generate(arg,ctx)).join(',')}]`;
+      // fn.<name>(…): a model function from functions/<name>.molang (FnBinding).
+      if(callee.type==='path'&&callee.root==='fn')return callee.keys.length===1?`H.fn(${jsKey(callee.keys[0])},${args})`:'0';
       if(callee.type==='path'&&callee.root&&callee.keys.length){
         const owner={...callee,keys:callee.keys.slice(0,-1)};
         useRoot(owner.root,ctx);
@@ -203,22 +210,56 @@ function generate(node,ctx){
   throw new Error(`unsupported ${node.type}`);
 }
 
-function statements(list,ctx,inLoop){
+function statements(list,ctx){
+  const inLoop=ctx.loopDepth>0;
   return list.map(statement=>{
     if(statement.type==='return')return `return ${generate(statement.value,ctx)};`;
+    // break / continue leave every enclosing block up to the loop (the
+    // evaluator's op flag): blocks hand the marker outwards.
     if(statement.type==='break')return inLoop?'return H.BREAK;':'';
-    if(statement.type==='continue')return inLoop?'return;':'';
-    return `${generate(statement.value,ctx)};`;
+    if(statement.type==='continue')return inLoop?'return H.CONTINUE;':'';
+    return inLoop?`R=${generate(statement.value,ctx)};if(R===H.BREAK||R===H.CONTINUE)return R;`:`R=${generate(statement.value,ctx)};`;
   }).join('');
+}
+const blockBody=(list,ctx)=>`let R=0;${statements(list,ctx)}return R;`;
+// A loop body is called once per iteration by H.loop / H.forEach.
+function loopBody(node,ctx){
+  if(!node)return '(()=>0)';
+  ctx.loopDepth++;
+  try{return node.type==='block'?`(()=>{${blockBody(node.statements,ctx)}})`:`(()=>{${blockBody([{type:'expr',value:node}],ctx)}})`;}
+  finally{ctx.loopDepth--;}
 }
 
 /** Compiles Molang source into a JS function body; throws on syntax errors. */
 export function compileMolang(source){
   const parser=new Parser(tokenize(String(source)));
-  const program=parser.program(),ctx={usesTemp:false,usesContext:false,writes:false};
+  const program=parser.program(),ctx={usesTemp:false,usesContext:false,writes:false,loopDepth:0};
   // YSM's ExpressionEvaluatorImpl.evalAll() yields the last statement's value
   // unless a `return` runs first (stricter Bedrock Molang would yield 0).
-  const body=program.map(statement=>statement.type==='expr'?`R=${generate(statement.value,ctx)};`:statements([statement],ctx,false)).join('');
+  const body=statements(program,ctx);
   // writes: the source assigns a variable that outlives the call (not temp.).
   return {body:`let R=0;${body}return R;`,usesTemp:ctx.usesTemp,usesContext:ctx.usesContext,writes:ctx.writes};
+}
+
+/**
+ * MolangParser.stripComments, used only for function files (script mode,
+ * 第 101 节): drops `// …` up to the line end (keeping a newline) and
+ * `/* … *\/` blocks, but not inside '…' strings. Bone / controller / timeline
+ * expressions are parsed without it.
+ */
+export function stripMolangComments(input){
+  input=String(input??'');
+  if(!input.includes('/'))return input;
+  let out='',block=false,line=false,string=false;
+  for(let i=0;i<input.length;i++){
+    const c=input[i];
+    if(string){if(c==="'")string=false;out+=c;}
+    else if(line){if(c==='\r'||c==='\n'){line=false;out+='\n';}}
+    else if(block){if(c==='*'&&input[i+1]==='/'){block=false;i++;}}
+    else if(c==="'"){string=true;out+=c;}
+    else if(c==='/'&&input[i+1]==='/'){line=true;i++;}
+    else if(c==='/'&&input[i+1]==='*'){block=true;i++;}
+    else out+=c;
+  }
+  return out;
 }

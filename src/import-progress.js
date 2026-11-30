@@ -1,5 +1,7 @@
 import { tr } from './i18n.js';
-// Import progress for the viewer: an M3 linear progress indicator with the
+import { loadingDecorHtml, loadingIndicatorHtml, startLoadingIndicators } from './loading-indicator.js';
+// Import progress for the viewer: an M3 Expressive wavy linear progress
+// indicator (第 108 节) with the
 // current step, shown in the 3D view's loading overlay. One import is split
 // into weighted steps; a step reports real counts where it has them (JSON
 // files parsed, textures decoded) and otherwise creeps toward its end over an
@@ -13,17 +15,10 @@ const PLANS={
   folder:[['parse',tr('解析模型与动画'),65],['textures',tr('加载贴图'),15],['build',tr('构建模型'),20]],
 };
 
-// Hourglass under the progress bar, drawn like the Material Symbols
-// "hourglass" glyph (24 px, one colour) inside a round tonal container. It
-// turns half a turn, pauses while the sand runs into the lower bulb, then
-// turns the other half (see style.css). The sand rects slide in and out of
-// the bulb-interior clips. Also used next to the library's cover-generation
-// progress (`hourglassHtml('is-compact')`), so every copy gets its own clip ids.
-let hourglassCount=0;
-export function hourglassHtml(extraClass=''){
-  const id=`import-hourglass-${++hourglassCount}`;
-  return `<div class="import-hourglass ${extraClass}" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><clipPath id="${id}-top"><path d="M8 4h8v3q0 1.65-1.175 2.825Q13.65 11 12 11q-1.65 0-2.825-1.175Q8 8.65 8 7Z"/></clipPath><clipPath id="${id}-bottom"><path d="M8 20h8v-3q0-1.65-1.175-2.825Q13.65 13 12 13q-1.65 0-2.825 1.175Q8 15.35 8 17Z"/></clipPath></defs><g class="import-hourglass-body"><g clip-path="url(#${id}-top)"><rect class="import-hourglass-sand import-hourglass-sand-top" x="7" y="4" width="10" height="7"/></g><g clip-path="url(#${id}-bottom)"><rect class="import-hourglass-sand import-hourglass-sand-bottom" x="7" y="13" width="10" height="7"/></g><path class="import-hourglass-glass" fill-rule="evenodd" d="M4 22v-2h2v-3q0-1.525.713-2.863Q7.425 12.8 8.7 12q-1.275-.8-1.987-2.138Q6 8.525 6 7V4H4V2h16v2h-2v3q0 1.525-.712 2.862Q16.575 11.2 15.3 12q1.275.8 1.988 2.137Q18 15.475 18 17v3h2v2ZM8 4h8v3q0 1.65-1.175 2.825Q13.65 11 12 11q-1.65 0-2.825-1.175Q8 8.65 8 7ZM8 20h8v-3q0-1.65-1.175-2.825Q13.65 13 12 13q-1.65 0-2.825 1.175Q8 15.35 8 17Z"/></g></svg></div>`;
-}
+// Under the bar: the M3 Expressive loading indicator (第 108 节, replaces the
+// hourglass of 第 71/106 节). Also used next to the library's cover-generation
+// progress (`loadingIndicatorHtml('is-compact')`).
+export { loadingIndicatorHtml };
 
 /**
  * @param {HTMLElement} element the overlay to render into
@@ -37,8 +32,9 @@ export function createImportProgress(element){
   // model resets it), so the markup is rebuilt when missing.
   function ensureMarkup(){
     element.hidden=false;
+    startLoadingIndicators();
     if(element.querySelector('.import-progress'))return;
-    element.innerHTML=`<strong class="import-progress-title"></strong><div class="import-progress" role="progressbar" aria-label="${tr('导入进度')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="import-progress-indicator"></div></div><div class="import-progress-meta"><span class="import-progress-step"></span><span class="import-progress-percent"></span></div>${hourglassHtml()}`;
+    element.innerHTML=`${loadingDecorHtml()}<strong class="import-progress-title"></strong><div class="import-progress" role="progressbar" aria-label="${tr('导入进度')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="import-progress-active"><div class="import-progress-wave"></div><div class="import-progress-flat"></div></div><div class="import-progress-track"></div><div class="import-progress-stop"></div></div><div class="import-progress-meta"><span class="import-progress-step"></span><span class="import-progress-percent"></span></div>${loadingIndicatorHtml()}`;
     element.querySelector('.import-progress-title').textContent=name?tr('正在导入 {0}', name):tr('正在导入模型');
   }
   function render(){
@@ -48,15 +44,23 @@ export function createImportProgress(element){
     // Never move backwards (a later step can start before an estimate caught up).
     shown=Math.max(shown,Math.min(1,(before+plan[current][2]*fraction)/total));
     const percent=Math.round(shown*100);
-    element.querySelector('.import-progress').setAttribute('aria-valuenow',String(percent));
-    element.querySelector('.import-progress-indicator').style.transform=`scaleX(${shown})`;
+    const bar=element.querySelector('.import-progress');
+    bar.setAttribute('aria-valuenow',String(percent));
+    bar.style.setProperty('--progress',shown.toFixed(4));
+    // Android flattens the wave once the bar is full.
+    bar.classList.toggle('is-complete',shown>=0.995);
     element.querySelector('.import-progress-step').textContent=tr('第 {0} / {1} 步 · {2}', current+1, plan.length, plan[current][1]);
     element.querySelector('.import-progress-percent').textContent=`${percent}%`;
   }
   return {
     start(kind,modelName){
+      // 第 110 节: a running import (the header switched the plan) keeps its
+      // markup, so the wave, indicator and edge shapes run on without a restart.
+      const running=Boolean(plan);
       stop();plan=PLANS[kind]||PLANS.folder;name=modelName;current=0;fraction=0;shown=0;
-      element.replaceChildren();render();
+      if(!running)element.replaceChildren();
+      render();
+      element.querySelector('.import-progress-title').textContent=name?tr('正在导入 {0}', name):tr('正在导入模型');
     },
     get active(){return Boolean(plan);},
     // Re-renders after the host replaced the overlay's content.

@@ -1,4 +1,4 @@
-import { Hct, QuantizerCelebi, Score, SchemeContent, hexFromArgb } from '@material/material-color-utilities';
+import { Hct, QuantizerCelebi, Score, SchemeTonalSpot, hexFromArgb } from '@material/material-color-utilities';
 
 // Derives Material 3 color tokens from a model texture, weighted by the
 // visible model surface each texel covers. Runs in a worker so
@@ -74,26 +74,83 @@ function coveragePixels({ width, height, data }, coverage) {
   return pixels;
 }
 
+// Skin is not the model's color (第 90 节): light, low-chroma colors with a
+// peach / pale-pink hue. They cover a large part of most characters (face,
+// arms, legs) and, since Score groups colors by hue, would make the blush or
+// lips red the seed. Pink hair sits at HCT hue < 12 and stays (pale skin pink
+// is 16–18, peach and tan skin 50–67).
+const SKIN = { hueMin: 12, hueMax: 75, chromaMax: 35, toneMin: 55 };
+// Unless the model is nearly all skin, then skin is all there is to go by.
+const SKIN_KEEP_RATIO = 0.1;
+const skinCache = new Map();
+function isSkin(color) {
+  let skin = skinCache.get(color);
+  if (skin === undefined) {
+    const hct = Hct.fromInt(color);
+    skin = hct.hue >= SKIN.hueMin && hct.hue <= SKIN.hueMax && hct.chroma < SKIN.chromaMax && hct.tone >= SKIN.toneMin;
+    skinCache.set(color, skin);
+  }
+  return skin;
+}
+function withoutSkin(pixels) {
+  const rest = pixels.filter(color => !isSkin(color));
+  return rest.length >= pixels.length * SKIN_KEEP_RATIO ? rest : pixels;
+}
+
 async function texturePixels(blob, coverage) {
   const image = await textureImage(blob);
   const weighted = coverage?.length ? coveragePixels(image, coverage) : [];
   // No usable coverage (e.g. every face transparent): fall back to the whole texture.
-  return weighted.length ? weighted : opaquePixels(image);
+  return withoutSkin(weighted.length ? weighted : opaquePixels(image));
+}
+
+// Score picks the hue well (how much of the model it covers) but returns the
+// most saturated color of that hue, often a tiny highlight: a lilac dress
+// became magenta, a plum one hot pink (第 90 节). The seed is the most common
+// color within ±REPRESENTATIVE_HUE of the chosen hue instead.
+const REPRESENTATIVE_HUE = 15, REPRESENTATIVE_MIN_CHROMA = 8;
+const hueDistance = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+function representative(colors, pick) {
+  const hue = Hct.fromInt(pick).hue;
+  let best = pick, bestCount = -1;
+  for (const [color, count] of colors) {
+    const hct = Hct.fromInt(color);
+    if (hct.chroma < REPRESENTATIVE_MIN_CHROMA || hueDistance(hct.hue, hue) > REPRESENTATIVE_HUE) continue;
+    if (count > bestCount) { best = color; bestCount = count; }
+  }
+  return best;
 }
 
 function seedColor(pixels) {
   if (!pixels.length) return null;
   const colors = QuantizerCelebi.quantize(pixels, 128);
   const [scored] = Score.score(colors, { desired: 1, fallbackColorARGB: 0, filter: true });
-  if (scored) return scored;
+  if (scored) return representative(colors, scored);
   // Mostly muted textures: fall back to the most suitable color if it still has some hue.
   const [any] = Score.score(colors, { desired: 1, fallbackColorARGB: 0, filter: false });
-  return any && Hct.fromInt(any).chroma >= 8 ? any : null;
+  return any && Hct.fromInt(any).chroma >= 8 ? representative(colors, any) : null;
 }
 
+// Material 3 Expressive's default scheme (Tonal Spot, 2025 spec): low-chroma
+// surfaces and containers, so menus and panels stay calm (第 91 节; the
+// Expressive scheme itself tints every surface and adds a yellow tertiary).
+// Filled components get their own, lighter color in the light theme: the
+// model color at tone 72 with a little more chroma (香草 → a light aqua blue),
+// dark text on it; primary keeps its text-safe tone 40.
+const FILL_TONE = 72, FILL_CHROMA_BOOST = 1.3, FILL_CHROMA_MAX = 60;
 function tokens(seed, dark) {
-  const scheme = new SchemeContent(Hct.fromInt(seed), dark, 0);
-  return Object.fromEntries(Object.entries(TOKENS).map(([name, getter]) => [name, hexFromArgb(scheme[getter])]));
+  const source = Hct.fromInt(seed);
+  const scheme = new SchemeTonalSpot(source, dark, 0, '2025');
+  const result = Object.fromEntries(Object.entries(TOKENS).map(([name, getter]) => [name, hexFromArgb(scheme[getter])]));
+  if (dark) {
+    result['primary-fill'] = result.primary;
+    result['on-primary-fill'] = result['on-primary'];
+  } else {
+    const chroma = Math.min(FILL_CHROMA_MAX, source.chroma * FILL_CHROMA_BOOST);
+    result['primary-fill'] = hexFromArgb(Hct.from(source.hue, chroma, FILL_TONE).toInt());
+    result['on-primary-fill'] = hexFromArgb(Hct.from(source.hue, Math.min(chroma, 16), 15).toInt());
+  }
+  return result;
 }
 
 self.onmessage = async ({ data: { id, blob, coverage } }) => {

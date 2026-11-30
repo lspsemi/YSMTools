@@ -92,16 +92,16 @@
 .library-progress-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px}
 .library-progress progress{appearance:none;width:120px;height:4px;border:0;border-radius:2px;background:var(--md-sys-color-surface-container-highest);overflow:hidden}
 .library-progress progress::-webkit-progress-bar{background:var(--md-sys-color-surface-container-highest)}
-.library-progress progress::-webkit-progress-value{background:var(--md-sys-color-primary);transition:width .2s}
+.library-progress progress::-webkit-progress-value{background:var(--md-sys-color-primary-fill);transition:width .2s}
 .library-sort{margin-left:auto}
 .library-progress:not([hidden])+.library-sort{margin-left:0}
 .library-pager-mini{display:flex;align-items:center;gap:0;color:var(--md-sys-color-on-surface-variant);font-variant-numeric:tabular-nums;white-space:nowrap}
 .library-pager-mini span{min-width:48px;text-align:center}
 
-/* Covers: 2:3 portraits, like the Steam library grid. */
+/* Covers: the whole in-game card, ModelButton's 52:90 (第 112 节). */
 .library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:24px 20px}
 .library-tile{display:flex;flex-direction:column;gap:8px;min-width:0}
-.library-cover-wrap{position:relative;aspect-ratio:2/3;transition:transform .25s var(--md-sys-motion-easing-standard)}
+.library-cover-wrap{position:relative;aspect-ratio:52/90;container-type:inline-size;transition:transform .25s var(--md-sys-motion-easing-standard)}
 .library-cover-wrap:hover,.library-cover-wrap:focus-within{transform:translateY(-4px) scale(1.02)}
 .library-cover{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:var(--md-sys-shape-corner-medium);overflow:hidden;cursor:pointer;background:linear-gradient(160deg,var(--md-sys-color-surface-container-high),var(--md-sys-color-surface-container-highest));color:var(--md-sys-color-on-surface-variant);box-shadow:var(--md-sys-elevation-1);transition:box-shadow .25s var(--md-sys-motion-easing-standard)}
 .library-cover-wrap:hover .library-cover,.library-cover:focus-visible{box-shadow:var(--md-sys-elevation-3)}
@@ -110,6 +110,13 @@
 .library-cover-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;font-weight:500}
 .library-cover-placeholder .material-symbol-icon{font-size:48px;opacity:.6}
 .library-cover-placeholder[hidden]{display:none}
+/* The name bar: bottom 2/9 of the card, under the preview, like the viewer's
+   .cover-caption; the name is in the interface language (第 95 节). */
+.library-cover-caption{position:absolute;left:0;right:0;bottom:0;height:22.2222%;padding:0 6%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(11px,7.3cqw,22px);line-height:1.25;font-weight:500;color:#fff;text-shadow:0 1px 3px #0008;overflow:hidden;overflow-wrap:anywhere;pointer-events:none}
+/* Behind a loaded cover the card is dark like the viewer's (#1b171d), so the
+   white name reads on models without a GUI background. */
+.library-cover:has(>img:not([hidden])){background:#1b171d}
+.library-cover-caption[hidden]{display:none}
 /* Sheen and caption on hover, as Steam does on its capsules. */
 .library-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgb(255 255 255/.18) 45%,transparent 60%);transform:translateX(-100%);transition:transform .6s var(--md-sys-motion-easing-standard);pointer-events:none}
 .library-cover:hover::after{transform:translateX(100%)}
@@ -120,7 +127,7 @@
 .library-badges{position:absolute;top:8px;left:8px;right:44px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
 .library-badge{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 6px;border-radius:var(--md-sys-shape-corner-small);font-size:12px;font-weight:500;box-shadow:var(--md-sys-elevation-1);white-space:nowrap;pointer-events:auto}
 .library-badge .material-symbol-icon{font-size:16px}
-.library-badge.is-mounted{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
+.library-badge.is-mounted{background:var(--md-sys-color-primary-fill);color:var(--md-sys-color-on-primary-fill)}
 .library-badge.is-conflict{background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container)}
 
 /* Selection check: shown on hover, always while selecting (Google Photos style). */
@@ -129,7 +136,7 @@
 .library-cover-wrap:hover .library-check,.library-check:focus-visible,.library-grid.is-selecting .library-check{opacity:1}
 .library-check:hover{color:rgb(255 255 255/.7)}
 .library-check:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:2px}
-.library-tile.is-selected .library-check{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);box-shadow:0 0 0 2px var(--md-sys-color-surface)}
+.library-tile.is-selected .library-check{background:var(--md-sys-color-primary-fill);color:var(--md-sys-color-on-primary-fill);box-shadow:0 0 0 2px var(--md-sys-color-surface)}
 .library-tile.is-selected .library-cover{outline:3px solid var(--md-sys-color-primary);outline-offset:2px}
 .library-tile.is-selected .library-cover img{opacity:.85}
 
@@ -154,7 +161,7 @@
 .library-row .library-cover-hover{padding:24px 8px 8px;font-size:12px}
 .library-row .library-check{width:28px;height:28px;top:4px;right:4px}
 .library-row:hover .library-check{opacity:1}
-.library-row.is-selected .library-check{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);box-shadow:0 0 0 2px var(--md-sys-color-surface)}
+.library-row.is-selected .library-check{background:var(--md-sys-color-primary-fill);color:var(--md-sys-color-on-primary-fill);box-shadow:0 0 0 2px var(--md-sys-color-surface)}
 .library-row.is-selected .library-cover{outline:3px solid var(--md-sys-color-primary);outline-offset:2px}
 .library-row-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding-top:2px;cursor:pointer}
 .library-grid.is-selecting .library-row-body{cursor:default}
@@ -228,52 +235,86 @@
 /* M3 checkbox: 18px box, primary fill with a check when on. */
 .md-checkbox{position:relative;width:40px;height:40px;display:grid;place-items:center;flex:0 0 40px;margin:-8px -4px -8px -8px}
 .md-checkbox input{appearance:none;margin:0;width:18px;height:18px;border:2px solid var(--md-sys-color-on-surface-variant);border-radius:2px;cursor:pointer;transition:background .15s,border-color .15s}
-.md-checkbox input:checked{background:var(--md-sys-color-primary);border-color:var(--md-sys-color-primary)}
+.md-checkbox input:checked{background:var(--md-sys-color-primary-fill);border-color:var(--md-sys-color-primary)}
 .md-checkbox input:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:6px}
-.md-checkbox .material-symbol-icon{position:absolute;font-size:16px;color:var(--md-sys-color-on-primary);pointer-events:none;opacity:0;font-variation-settings:"FILL" 0,"wght" 700,"GRAD" 0,"opsz" 20}
+.md-checkbox .material-symbol-icon{position:absolute;font-size:16px;color:var(--md-sys-color-on-primary-fill);pointer-events:none;opacity:0;font-variation-settings:"FILL" 0,"wght" 700,"GRAD" 0,"opsz" 20}
 .md-checkbox input:checked+.material-symbol-icon{opacity:1}
 
 @media(max-width:760px){.library{padding:8px 16px 24px}.library-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:16px 12px}.library-bar .library-search{order:9;width:100%;margin-left:0}.library-row{gap:12px}.library-row .library-cover-wrap{flex-basis:80px;width:80px}.library-row-facts{grid-template-columns:1fr}.library-progress{margin-left:0;width:100%;order:9}.library-toolbar-select .md-button{padding:0 12px}.library-pager-range{width:100%}}
 @media(max-width:600px){.library-toolbar{top:64px}}
 @media(prefers-reduced-motion:reduce){.library-cover-wrap,.library-cover,.library-cover::after{transition:none}.library-cover-wrap:hover,.library-cover-wrap:focus-within{transform:none}}
 
-/* Quick model switcher in the 3D view (L, model-switcher.js): each slot keeps
-   a fixed size while the selected cover grows on the compositor. */
-.model-switcher{--switcher-card:72px;--switcher-card-active:96px;--switcher-scale:1.333333;--switcher-grow:18px;--switcher-gap:20px;--switcher-name:20px;position:absolute;left:0;top:0;bottom:0;z-index:6;width:172px;display:flex;background:linear-gradient(90deg,rgb(0 0 0/.66),rgb(0 0 0/.42) 72%,transparent);color:#fff;animation:model-switcher-in .3s var(--md-sys-motion-easing-emphasized-decelerate)}
+/* Quick model switcher in the 3D view (L, model-switcher.js), Material 3
+   Expressive (第 113 节): a floating tonal panel with macaron shapes on its
+   edges; the selected card sits on its model's macaron shape, which morphs
+   and turns. Each slot keeps a fixed size while the selected cover grows on
+   the compositor. */
+.model-switcher{--switcher-card:72px;--switcher-card-active:96px;--switcher-scale:1.333333;--switcher-rest:.88;--switcher-gap:32px;--switcher-move:var(--md-sys-motion-easing-standard);--switcher-pop:var(--md-sys-motion-easing-standard);position:absolute;left:12px;top:12px;bottom:12px;z-index:6;width:200px;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;border-radius:var(--md-sys-shape-corner-extra-large);background:var(--md-sys-color-surface-container);box-shadow:var(--md-sys-elevation-2);color:var(--md-sys-color-on-surface);animation:model-switcher-in .35s var(--md-sys-motion-easing-emphasized-decelerate)}
+.motion-overshoot .model-switcher{--switcher-move:cubic-bezier(.34,1.4,.64,1);--switcher-pop:cubic-bezier(.34,1.56,.64,1);animation-timing-function:cubic-bezier(.34,1.3,.64,1)}
 .model-switcher[hidden]{display:none}
 .model-switcher.is-closing{animation:model-switcher-out .15s var(--md-sys-motion-easing-emphasized-accelerate) forwards;pointer-events:none}
-@keyframes model-switcher-in{from{transform:translateX(-100%);opacity:0}}
-@keyframes model-switcher-out{to{transform:translateX(-100%);opacity:0}}
-.viewer-shell:fullscreen .model-switcher{--switcher-card:112px;--switcher-card-active:148px;--switcher-scale:1.321429;--switcher-grow:27px;--switcher-gap:32px;width:240px}
-.model-switcher-rail{flex:0 0 24px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);border-left:1px solid rgb(255 255 255/.24);font-size:11px;letter-spacing:3px;white-space:nowrap;opacity:.72;overflow:hidden}
-.model-switcher-main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
-.model-switcher-count{padding:8px 0 4px;text-align:center;font-size:12px;line-height:16px;letter-spacing:.4px;opacity:.8;font-variant-numeric:tabular-nums}
-.model-switcher-list{position:relative;flex:1;overflow:hidden;outline:none;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
-.model-switcher-track{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;align-items:center;gap:var(--switcher-gap);transition:transform .25s var(--md-sys-motion-easing-standard);will-change:transform}
+@keyframes model-switcher-in{from{transform:translateX(calc(-100% - 12px));opacity:0}}
+@keyframes model-switcher-out{to{transform:translateX(calc(-100% - 12px));opacity:0}}
+.viewer-shell:fullscreen .model-switcher{--switcher-card:112px;--switcher-card-active:148px;--switcher-scale:1.321429;--switcher-gap:44px;width:288px}
+.model-switcher-decor{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.model-switcher-deco{position:absolute;width:var(--size);aspect-ratio:1;translate:-50% -50%;color:var(--deco);opacity:.7;animation:m3-deco-in .5s var(--delay,0ms) cubic-bezier(.34,1.56,.64,1) both}
+.model-switcher-deco svg{display:block;width:100%;height:100%;animation:m3-loading-spin var(--turn,18s) linear infinite var(--spin,normal)}
+.model-switcher-deco path{fill:currentColor}
+[data-theme=dark] .model-switcher-deco{opacity:.42}
+.model-switcher-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 16px 8px}
+.model-switcher-title{min-width:0;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model-switcher-count{flex:none;padding:2px 10px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font-size:12px;line-height:16px;font-weight:500;font-variant-numeric:tabular-nums}
+/* No backdrop-filter or mask-image here (第 113 节): over the live 3D canvas a
+   blur is redone every frame, and a mask over the turning shape is
+   recomposited every frame. The ends fade with two gradient bars instead. */
+.model-switcher-list{position:relative;flex:1;overflow:hidden;outline:none}
+/* Only over the card column: full-width bars in the panel colour would cover
+   the edge shapes (at most 36px inward) and cut them off. */
+.model-switcher-list::before,.model-switcher-list::after{content:"";position:absolute;left:18%;right:18%;z-index:2;height:12%;pointer-events:none}
+.model-switcher-list::before{top:0;background:linear-gradient(var(--md-sys-color-surface-container),transparent)}
+.model-switcher-list::after{bottom:0;background:linear-gradient(transparent,var(--md-sys-color-surface-container))}
+/* The selected card's shape: centred in the list, where update() keeps the
+   selected card. */
+.model-switcher-pick{position:absolute;left:50%;top:50%;width:calc(var(--switcher-card-active) * 1.9);height:calc(var(--switcher-card-active) * 1.9);margin:calc(var(--switcher-card-active) * -.95) 0 0 calc(var(--switcher-card-active) * -.95);overflow:visible;animation:m3-loading-spin 20s linear infinite;pointer-events:none}
+/* Shape layers (one per selection, model-switcher.js showPick): they only
+   animate transform / opacity, so they stay on the compositor thread. */
+.model-switcher-shape{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.model-switcher-shape path{fill:var(--pick)}
+[data-theme=dark] .model-switcher-shape path{fill:color-mix(in srgb,var(--pick) 70%,#000)}
+.model-switcher-shape.is-in{animation:model-switcher-shape-in .5s var(--switcher-pop) both}
+.model-switcher-shape.is-out{animation:model-switcher-shape-out .3s var(--md-sys-motion-easing-emphasized-accelerate) both}
+@keyframes model-switcher-shape-in{from{opacity:0;transform:scale(.55) rotate(-45deg)}}
+@keyframes model-switcher-shape-out{to{opacity:0;transform:scale(1.15) rotate(25deg)}}
+.model-switcher-track{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;align-items:center;gap:var(--switcher-gap);transition:transform .3s var(--switcher-move);will-change:transform}
+.model-switcher.is-instant :is(.model-switcher-track,.model-switcher-item .library-cover-wrap,.model-switcher-item .library-cover-wrap::after){transition:none}
 .model-switcher-item{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;width:var(--switcher-card)}
 .model-switcher-item.is-active{z-index:1}
-.model-switcher-item .library-cover-wrap{width:100%;transform:none}
-.model-switcher-item .library-cover-wrap:is(:hover,:focus-within){transform:none}
-.model-switcher-item.is-active .library-cover-wrap,.model-switcher-item.is-active .library-cover-wrap:is(:hover,:focus-within){transform:scale(var(--switcher-scale))}
-.model-switcher-item .library-cover{border-radius:var(--md-sys-shape-corner-small);transition:box-shadow .25s var(--md-sys-motion-easing-standard),filter .25s}
-.model-switcher-item:not(.is-active) .library-cover{filter:brightness(.62) saturate(.8)}
-.model-switcher-item.is-active .library-cover{outline:3px solid var(--md-sys-color-primary);outline-offset:2px;box-shadow:var(--md-sys-elevation-3)}
-.model-switcher-item.is-active .library-cover-wrap::before,.model-switcher-item.is-active .library-cover-wrap::after{content:"";position:absolute;top:50%;width:12px;height:22px;margin-top:-11px;background:var(--md-sys-color-primary);filter:drop-shadow(0 1px 2px rgb(0 0 0/.6));animation:model-switcher-nudge .8s var(--md-sys-motion-easing-standard) infinite alternate}
-.model-switcher-item.is-active .library-cover-wrap::before{left:-20px;clip-path:polygon(0 0,100% 50%,0 100%)}
-.model-switcher-item.is-active .library-cover-wrap::after{right:-20px;clip-path:polygon(100% 0,0 50%,100% 100%);--nudge:-3px}
-@keyframes model-switcher-nudge{to{transform:translateX(var(--nudge,3px))}}
-.model-switcher-name{max-width:100%;height:var(--switcher-name);line-height:var(--switcher-name);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.72;text-shadow:0 1px 2px rgb(0 0 0/.8);transition:transform .25s var(--md-sys-motion-easing-standard)}
-.model-switcher-item.is-active .model-switcher-name{font-weight:500;opacity:1;transform:translateY(var(--switcher-grow))}
+.model-switcher-item .library-cover-wrap,.model-switcher-item .library-cover-wrap:is(:hover,:focus-within){width:100%;transform:scale(var(--switcher-rest));opacity:.62;transition:transform .3s var(--switcher-pop),opacity .2s}
+.model-switcher-item:not(.is-active) .library-cover-wrap:hover{opacity:.85}
+.model-switcher-item.is-active .library-cover-wrap,.model-switcher-item.is-active .library-cover-wrap:is(:hover,:focus-within){transform:scale(var(--switcher-scale));opacity:1}
+.model-switcher-item .library-cover{border-radius:var(--md-sys-shape-corner-medium);box-shadow:none}
+/* The selection ring is always drawn on its own layer and only fades in, so
+   moving the selection repaints nothing (compositor only). It is the model's
+   macaron colour, a little deeper (--ring) so it stands out from the shape of
+   the same colour behind it, with a gap in the panel colour (第 113 节). */
+.model-switcher-item .library-cover-wrap::after{content:"";position:absolute;inset:0;z-index:2;border-radius:var(--md-sys-shape-corner-medium);--ring:var(--pick);box-shadow:0 0 0 2px var(--md-sys-color-surface-container),0 0 0 5px var(--ring),var(--md-sys-elevation-3);opacity:0;transition:opacity .2s var(--md-sys-motion-easing-standard);pointer-events:none}
+.model-switcher-item.is-active .library-cover-wrap::after{opacity:1}
+@supports(color:oklch(from red l c h)){.model-switcher-item .library-cover-wrap::after{--ring:oklch(from var(--pick) calc(l - .1) calc(c * 1.7) h)}}
+/* The name sits in the card's name bar like the library grid (第 112 节),
+   two lines at most; the selected card scales it with the cover. */
+.model-switcher .library-cover-caption{padding:0 4px;font-size:10px;line-height:12px}
+.viewer-shell:fullscreen .model-switcher .library-cover-caption{font-size:13px;line-height:16px}
 .model-switcher .library-cover-placeholder{gap:4px;padding:6px;font-size:11px;line-height:14px;word-break:break-all}
 .model-switcher .library-cover-placeholder .material-symbol-icon{font-size:28px}
 .model-switcher .library-cover-hover{gap:4px;padding:20px 4px 6px;font-size:12px}
 .model-switcher .library-cover-hover .material-symbol-icon{font-size:16px}
 .model-switcher .library-badges{top:4px;left:4px;right:4px}
-.model-switcher .library-badge{height:20px;padding:0 6px 0 4px;font-size:11px}
-.model-switcher .library-badge .material-symbol-icon{font-size:14px}
-.model-switcher-hint{margin:0;padding:6px 8px 10px;text-align:center;font-size:11px;line-height:18px;opacity:.8}
-.model-switcher-hint kbd{display:inline-block;min-width:16px;padding:0 4px;border:1px solid rgb(255 255 255/.4);border-radius:4px;font:inherit;font-size:10px;line-height:14px}
-@media(prefers-reduced-motion:reduce){.model-switcher,.model-switcher-track,.model-switcher-item .library-cover-wrap,.model-switcher-name,.model-switcher-item .library-cover-wrap::before,.model-switcher-item .library-cover-wrap::after{animation:none;transition:none}}
+.model-switcher .library-badge{height:18px;padding:0 7px 0 4px;border-radius:var(--md-sys-shape-corner-full);font-size:10px;box-shadow:none}
+.model-switcher .library-badge.is-mounted{background:var(--pick);color:color-mix(in oklab,var(--pick) 28%,#000)}
+.model-switcher .library-badge .material-symbol-icon{font-size:13px}
+.model-switcher-hint{margin:0;padding:8px 12px 16px;text-align:center;font-size:11px;line-height:20px;color:var(--md-sys-color-on-surface-variant)}
+.model-switcher-hint kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border-radius:var(--md-sys-shape-corner-extra-small,4px);background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface);font:inherit;font-size:10px;line-height:16px;font-weight:500;box-shadow:inset 0 -1px 0 var(--md-sys-color-outline-variant)}
+@media(prefers-reduced-motion:reduce){.model-switcher,.model-switcher-track,.model-switcher-item .library-cover-wrap,.model-switcher-pick,.model-switcher-shape,.model-switcher-item .library-cover-wrap::after,.model-switcher-deco,.model-switcher-deco svg{animation:none;transition:none}}
 
 /* Cover editor (调整封面): a compact dialog with the live card (GUI
    background, the card canvas, GUI foreground, like the viewer's sidebar
@@ -281,8 +322,10 @@
 .md-dialog.library-frame-dialog{width:min(296px,calc(100vw - 32px));min-width:0;padding:20px}
 .library-frame-dialog .md-dialog-title{display:flex;flex-direction:column;margin-bottom:12px;font-size:20px;line-height:28px}
 .library-frame-name{font-size:14px;line-height:20px;letter-spacing:.25px;color:var(--md-sys-color-on-surface-variant);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.library-frame-card{position:relative;height:min(330px,52vh);aspect-ratio:2/3;margin:0 auto;border-radius:var(--md-sys-shape-corner-medium);overflow:hidden;isolation:isolate;background:linear-gradient(160deg,var(--md-sys-color-surface-container-high),var(--md-sys-color-surface-container-highest));box-shadow:var(--md-sys-elevation-1)}
+.library-frame-card{position:relative;height:min(380px,56vh);aspect-ratio:52/90;container-type:inline-size;margin:0 auto;border-radius:var(--md-sys-shape-corner-medium);overflow:hidden;isolation:isolate;background:#1b171d;box-shadow:var(--md-sys-elevation-1)}
 .library-frame-card>canvas,.library-frame-layer{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.library-frame-card>canvas{bottom:auto;height:77.7778%}
+.library-frame-card>.library-cover-caption{z-index:3}
 .library-frame-layer{object-fit:fill;pointer-events:none}
 .library-frame-layer[data-layer=foreground]{z-index:2}
 .library-frame-card>canvas{z-index:1}

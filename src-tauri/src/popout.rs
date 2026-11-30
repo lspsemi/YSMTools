@@ -18,7 +18,7 @@ pub fn new_window(app: &AppHandle, url: Url, features: NewWindowFeatures) -> New
   let label = format!("popout-{}", NEXT_ID.fetch_add(1, Ordering::Relaxed));
   let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External("about:blank".parse().unwrap()))
     .window_features(features)
-    .title("YSM模型工具")
+    .title("YSM工具")
     // The page draws its own title bar (minimize / maximize / close).
     .decorations(false)
     .resizable(true)

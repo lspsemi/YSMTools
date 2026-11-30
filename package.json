@@ -1,6 +1,6 @@
 {
   "name": "ysm-preview",
-  "version": "1.1.13",
+  "version": "1.1.25",
   "private": true,
   "license": "GPL-3.0-or-later",
   "author": "MioNext",
@@ -17,7 +17,8 @@
     "manual": "node docs/manual-src/make_manual.mjs",
     "manual:zh": "node docs/manual-src/make_manual.mjs --no-translations",
     "lang": "node tools/lang-extract.js",
-    "thumbnail-provider": "cargo build --release --manifest-path thumbnail-provider/Cargo.toml"
+    "thumbnail-provider": "cargo build --release --manifest-path thumbnail-provider/Cargo.toml",
+    "web-preview": "vite web-preview"
   },
   "dependencies": {
     "@material/material-color-utilities": "0.4.0",

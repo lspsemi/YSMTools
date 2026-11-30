@@ -38,7 +38,7 @@ pub const CLSID_YSM_THUMBNAIL: GUID = GUID::from_u128(0xF6A5A6A3_58D9_4762_82C8_
 /// identifier) and the dev server.
 const CACHE_DIR: &[&str] = &["com.ysm.preview", "explorer-thumbnails"];
 
-/// Covers are 400×600; anything far larger is not ours.
+/// Covers are 420×720 (older ones 400×600); anything far larger is not ours.
 const MAX_PIXELS: u64 = 4096 * 4096;
 
 /// LockServer count plus live providers; the DLL may unload only at zero.

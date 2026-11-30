@@ -1,8 +1,9 @@
 import './library.css';
 import { getLibraryBackend } from './backend.js';
 import { readLibraryModel } from './thumbnail.js';
-import { icon, escapeText, sorters, readSavedView, coverButtonHtml, revealCover } from './cover-card.js';
+import { icon, escapeText, sorters, readSavedView, coverButtonHtml, revealCover, modelName } from './cover-card.js';
 import { tr } from '../i18n.js';
+import { SHAPES, svgPath, MACARON_COLORS } from '../expressive-shapes.js';
 
 // Quick model switcher of the 3D view: a column of library covers slides in
 // from the left (L), ↑/↓ or the mouse wheel moves the selection and Enter (or
@@ -14,6 +15,34 @@ import { tr } from '../i18n.js';
 const PRELOAD=6;
 const packName=model=>model.fileName.replace(/\.(?:zip|ysm)$/i,'');
 
+// 第 113 节 (Material 3 Expressive): every model keeps one macaron colour and
+// one rounded Expressive shape (from its id), shown behind the selected card;
+// moving the selection swaps in the next model's shape. Every switcher
+// animation only changes transform / opacity, so it runs on the compositor
+// thread and the 3D view's main-thread rendering cannot make it stutter: the
+// new shape is its own layer that grows in while the old one grows out
+// (no `d` / `fill` transition, which would repaint on the main thread).
+const PICK_SHAPES=['cookie12','cookie9','softBurst','flower','sunny','puffy','clover8','cookie7'];
+const DECOR_SHAPES=['cookie4','cookie6','clover4','gem','pill','burst','pentagon','oval'];
+const hashId=id=>{let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
+const pickOf=model=>{const h=hashId(model.id);return {color:MACARON_COLORS[h%MACARON_COLORS.length],shape:PICK_SHAPES[(h>>>8)%PICK_SHAPES.length]};};
+const shapePaths=new Map();
+const shapePath=name=>{let d=shapePaths.get(name);if(!d){d=svgPath(SHAPES[name],100,0);shapePaths.set(name,d);}return d;};
+// An outgoing shape is removed when its animation ends (or after this, when
+// animations are off and animationend never fires).
+const SHAPE_OUT_MS=400;
+// Macaron shapes half outside the panel edges (第 113 节): four fixed spots,
+// left and right in turn; the shapes, colours (no repeats), sizes (44–72 px)
+// and speeds are picked again on every opening.
+const DECOR_SPOTS=[[0,10],[100,34],[0,64],[100,90]];
+function decorHtml(){
+  const colors=[...MACARON_COLORS].sort(()=>Math.random()-.5);
+  return DECOR_SPOTS.map(([x,y],i)=>{
+    const shape=DECOR_SHAPES[Math.floor(Math.random()*DECOR_SHAPES.length)],size=44+Math.round(Math.random()*28),turn=(12+Math.random()*14).toFixed(1);
+    return `<span class="model-switcher-deco" style="left:${x}%;top:${y}%;--size:${size}px;--turn:${turn}s;--deco:${colors[i]};--delay:${i*60}ms;--spin:${i%2?'reverse':'normal'}"><svg viewBox="-100 -100 200 200"><path d="${shapePath(shape)}"/></svg></span>`;
+  }).join('');
+}
+
 /**
  * @param {HTMLElement} host the 3D view (positioned)
  * @param {{toast:(message:string)=>void, currentId:()=>string|null, openModel:(byPath:Map<string,File>,name:string,model:object)=>Promise<void>}} options
@@ -21,14 +50,30 @@ const packName=model=>model.fileName.replace(/\.(?:zip|ysm)$/i,'');
 export function createModelSwitcher(host,{toast,currentId,openModel}){
   const panel=document.createElement('div');
   panel.className='model-switcher';panel.hidden=true;
-  panel.innerHTML=`<div class="model-switcher-rail" aria-hidden="true">${tr('角色选择 · CHARACTER SELECTION')}</div>
-    <div class="model-switcher-main">
-      <span class="model-switcher-count" aria-live="polite"></span>
-      <div class="model-switcher-list" role="listbox" tabindex="-1" aria-label="${tr('快速切换模型')}"><div class="model-switcher-track"></div></div>
-      <p class="model-switcher-hint"><kbd>↑</kbd><kbd>↓</kbd> ${tr('滚轮 选择')}<br><kbd>Enter</kbd> ${tr('确定 ·')} <kbd>Esc</kbd> ${tr('关闭')}</p>
-    </div>`;
+  panel.innerHTML=`<div class="model-switcher-decor" aria-hidden="true"></div>
+    <header class="model-switcher-header"><span class="model-switcher-title">${tr('快速切换模型')}</span><span class="model-switcher-count" aria-live="polite"></span></header>
+    <div class="model-switcher-list" role="listbox" tabindex="-1" aria-label="${tr('快速切换模型')}">
+      <div class="model-switcher-pick" aria-hidden="true"></div>
+      <div class="model-switcher-track"></div>
+    </div>
+    <p class="model-switcher-hint"><kbd>↑</kbd><kbd>↓</kbd> ${tr('滚轮 选择')}<br><kbd>Enter</kbd> ${tr('确定 ·')} <kbd>Esc</kbd> ${tr('关闭')}</p>`;
   host.append(panel);
   const list=panel.querySelector('.model-switcher-list'),track=panel.querySelector('.model-switcher-track'),count=panel.querySelector('.model-switcher-count');
+  const pick=panel.querySelector('.model-switcher-pick'),decor=panel.querySelector('.model-switcher-decor');
+  let pickId=null;
+  // The selected model's shape behind the card: a new layer grows in, the
+  // previous ones grow out and are removed.
+  function showPick(model,instant){
+    if(model.id===pickId)return;
+    pickId=model.id;
+    for(const old of pick.querySelectorAll('.model-switcher-shape:not(.is-out)')){
+      old.classList.add('is-out');
+      const remove=()=>old.remove();
+      old.addEventListener('animationend',remove,{once:true});setTimeout(remove,SHAPE_OUT_MS);
+    }
+    const {color,shape}=pickOf(model);
+    pick.insertAdjacentHTML('beforeend',`<svg class="model-switcher-shape${instant?'':' is-in'}" viewBox="-100 -100 200 200" style="--pick:${color}"><path d="${shapePath(shape)}"/></svg>`);
+  }
 
   let backend=null,models=[],index=0,state='closed',current=null,returnFocus=null,closeTimer=0,selectedItem=null;
   const covers=new Map();
@@ -36,12 +81,11 @@ export function createModelSwitcher(host,{toast,currentId,openModel}){
 
   function render(){
     selectedItem=null;
-    track.innerHTML=models.map((model,i)=>`<div class="model-switcher-item" role="option" id="model-switcher-${i}" aria-selected="false" data-index="${i}">
+    track.innerHTML=models.map((model,i)=>`<div class="model-switcher-item" role="option" id="model-switcher-${i}" aria-selected="false" data-index="${i}" style="--pick:${pickOf(model).color}">
       <div class="library-cover-wrap">
-        ${coverButtonHtml(model,`tabindex="-1" aria-label="${tr('切换到 {0}', escapeText(model.name))}"`,tr('{0} 切换', icon('swap_horiz')))}
+        ${coverButtonHtml(model,`tabindex="-1" aria-label="${tr('切换到 {0}', escapeText(modelName(model)))}"`,tr('{0} 切换', icon('swap_horiz')))}
         ${model.id===current?`<span class="library-badges"><span class="library-badge is-mounted">${icon('check')} ${tr('当前')}</span></span>`:''}
       </div>
-      <span class="model-switcher-name" title="${escapeText(model.name)}">${escapeText(model.name)}</span>
     </div>`).join('');
   }
   function loadCovers(){
@@ -57,8 +101,9 @@ export function createModelSwitcher(host,{toast,currentId,openModel}){
   // the track therefore never has to relayout the cards during a transition.
   function update(){
     const style=getComputedStyle(panel),size=name=>parseFloat(style.getPropertyValue(name));
-    const card=size('--switcher-card'),gap=size('--switcher-gap'),label=size('--switcher-name');
-    const slot=card*1.5+label;
+    // The name is in the card's name bar (第 112 节), so a slot is just the card.
+    const card=size('--switcher-card'),gap=size('--switcher-gap');
+    const slot=card*90/52;
     const centre=index*(slot+gap)+slot/2;
     const offset=Math.round(list.clientHeight/2-centre);
     selectedItem?.classList.remove('is-active');selectedItem?.setAttribute('aria-selected','false');
@@ -66,6 +111,7 @@ export function createModelSwitcher(host,{toast,currentId,openModel}){
     item.classList.add('is-active');item.setAttribute('aria-selected','true');
     list.setAttribute('aria-activedescendant',item.id);
     track.style.transform=`translateY(${offset}px)`;
+    showPick(models[index],panel.classList.contains('is-instant'));
     count.textContent=`${index+1} / ${models.length}`;
     loadCovers();
   }
@@ -117,9 +163,13 @@ export function createModelSwitcher(host,{toast,currentId,openModel}){
     current=currentId();
     index=Math.max(0,models.findIndex(model=>model.id===current));
     render();
+    decor.innerHTML=decorHtml();pick.innerHTML='';pickId=null;
+    // The first shape and position appear without morphing or sliding.
+    panel.classList.add('is-instant');
     panel.classList.remove('is-closing');panel.hidden=false;state='open';
     returnFocus=document.activeElement;list.focus({preventScroll:true});
     update();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>panel.classList.remove('is-instant')));
     addEventListener('keydown',onKey,true);
     host.addEventListener('wheel',onWheel,{capture:true,passive:false});
     addEventListener('pointerdown',onPointerDown,true);
@@ -138,7 +188,7 @@ export function createModelSwitcher(host,{toast,currentId,openModel}){
   }
   function cleanup(){
     clearTimeout(closeTimer);closeTimer=0;
-    panel.hidden=true;track.innerHTML='';selectedItem=null;
+    panel.hidden=true;track.innerHTML='';decor.innerHTML='';pick.innerHTML='';pickId=null;selectedItem=null;
     for(const url of covers.values())url.then(value=>value&&URL.revokeObjectURL(value));
     covers.clear();
   }

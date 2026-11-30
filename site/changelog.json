@@ -6,6 +6,16 @@
       "date": "2026-11-30",
       "items": [
         {
+          "type": "improve",
+          "zh": "启动窗口和 3D 预览加载界面的形状旋转改为匀速转动，去掉每次变形时的弹簧 90° 转；周围的小形状各自以随机速度旋转。",
+          "en": "The shapes in the splash window and the 3D preview loading screen now turn at a steady speed instead of springing a quarter turn on every morph, and the small shapes around them each turn at their own random speed."
+        },
+        {
+          "type": "fix",
+          "zh": "修复导入模型时每进入一个新阶段加载动画就重新开始的问题：波浪进度条、形状指示器和边缘装饰从开始到结束保持连续，只更新步骤和百分比；形状的变形改在后台线程绘制，构建模型时主线程忙碌也不会停顿。",
+          "en": "Fixed the loading animation restarting at every stage of a model import: the wavy progress bar, shape indicator and edge shapes now run continuously from start to finish, and only the step and percentage change. The shapes now morph on a background thread, so they keep moving while the model is being built."
+        },
+        {
           "type": "new",
           "zh": "新增启动窗口（设置 → 窗口 → 启动窗口，默认开启，下次启动生效）：启动时先播放一个小窗口，Logo 垫在不断变形的 Expressive 形状上，下方显示版本号和波浪进度条；播放时长可在设置中调节（1–20 秒，默认 3 秒），播放结束后才启动主窗口，启动窗口随之淡出。设置里可以预览效果。",
           "en": "Added a splash window (Settings → Windows → Splash window, on by default, takes effect on the next start): when the app starts, a small window plays the logo on a morphing Expressive shape with the version and a wavy progress bar. Its play time can be set in Settings (1–20 s, 3 s by default); the main window starts only when it ends, and the splash fades out. It can be previewed from Settings."

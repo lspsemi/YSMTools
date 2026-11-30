@@ -1,5 +1,6 @@
 import { parseLenientJson } from './json.js';
 import { tr } from './i18n.js';
+import { readModelLanguages } from './model-lang.js';
 
 // Reading YSM model packs into the inputs ModelViewer.loadFiles expects.
 // Shared by the viewer page and the model library (thumbnails).
@@ -14,8 +15,9 @@ export function modelArchiveKind(bytes){
 }
 
 // Unpacks a .zip or encrypted .ysm (ArrayBuffer, transferred to a worker)
-// into a Map of package-relative path -> File.
-export async function readModelArchive(bytes,{rawGeometry=false}={}){
+// into a Map of package-relative path -> File. A .ysm is always read as raw
+// faces (.ysmgeo, 第 55 / 88 节), the same geometry the game draws.
+export async function readModelArchive(bytes){
   const kind=modelArchiveKind(bytes);
   if(!kind)throw new Error(tr('不支持的模型文件格式'));
   const isZip=kind==='zip';
@@ -23,7 +25,7 @@ export async function readModelArchive(bytes,{rawGeometry=false}={}){
   const entries=await new Promise((resolve,reject)=>{
     worker.onmessage=event=>{worker.terminate();if(event.data?.error)reject(new Error(event.data.error));else resolve(event.data?.entries||[]);};
     worker.onerror=event=>{worker.terminate();reject(new Error(event.message||tr('模型文件解析失败')));};
-    worker.postMessage(isZip?bytes:{bytes,rawGeometry},[bytes]);
+    worker.postMessage(isZip?bytes:{bytes},[bytes]);
   });
   let byPath=new Map(entries.flatMap(([path,data])=>{
     const normalized=path.replaceAll('\\','/').replace(/^\.\//,'');if(normalized.startsWith('/')||/^[a-z]:/i.test(normalized)||normalized.split('/').includes('..')||normalized.startsWith('__MACOSX/'))return[];
@@ -74,5 +76,18 @@ export async function prepareModelPackage(byPath){
   const avatarFiles=new Map([...byPath].filter(([path])=>path.toLowerCase().startsWith('avatar/')).map(([path,file])=>[path.toLowerCase(),file]));
   const soundFiles=new Map();
   for(const [path,file] of byPath){const match=/^sounds\/(.+)\.(?:ogg|wav|mp3)$/i.exec(path);if(match){soundFiles.set(match[1],file);if(!soundFiles.has(match[1].toLowerCase()))soundFiles.set(match[1].toLowerCase(),file);}}
-  return {metadata,avatarFiles,textureEntries,files:{soundFiles,model:modelFile,rawGeometry,armModel:armModelFile,rawArmGeometry:armModelFile?.name.endsWith('.ysmgeo'),armAnimationFiles,textures:textureEntries,texture:textureEntries[0]?.file,animationFiles,controllerFiles,metadata:viewerMetadataFile,bedrockModel:importedBedrockModel,cardBackground:getPackageFile(metadata.properties?.gui_background),cardBackgroundFallback:getPackageFile('background/gui_background.png'),cardForeground:getPackageFile(metadata.properties?.gui_foreground),cardForegroundFallback:getPackageFile('background/gui_foreground.png')}};
+  // functions/<name>.molang → fn.<name>(…): the file name without extension and
+  // without an `@event` suffix; names starting with @ are event hooks only
+  // (ModelAssemblyFactory.buildMolangFunctions, 第 100 节). The part after the
+  // first @ (lowercased, non-empty) names a Molang event hook; one event can
+  // have several files (extractMolangEvents, 第 101 节).
+  const functionFiles=new Map(),eventFiles=new Map();
+  if(!legacyLayout)for(const [path,file] of [...byPath].sort(([a],[b])=>a<b?-1:a>b?1:0)){
+    const match=/^functions\/(?:.*\/)?([^/]+)\.molang$/i.exec(path);if(!match)continue;
+    const name=match[1],at=name.indexOf('@');
+    if(at!==0)functionFiles.set(at>0?name.slice(0,at):name,file);
+    if(at>=0&&at+1<name.length){const event=name.slice(at+1).toLowerCase();if(!eventFiles.has(event))eventFiles.set(event,[]);eventFiles.get(event).push(file);}
+  }
+  const languages=await readModelLanguages(byPath).catch(()=>new Map());
+  return {metadata,avatarFiles,textureEntries,languages,files:{soundFiles,functionFiles,eventFiles,model:modelFile,rawGeometry,armModel:armModelFile,rawArmGeometry:armModelFile?.name.endsWith('.ysmgeo'),armAnimationFiles,textures:textureEntries,texture:textureEntries[0]?.file,animationFiles,controllerFiles,metadata:viewerMetadataFile,bedrockModel:importedBedrockModel,cardBackground:getPackageFile(metadata.properties?.gui_background),cardBackgroundFallback:getPackageFile('background/gui_background.png'),cardForeground:getPackageFile(metadata.properties?.gui_foreground),cardForegroundFallback:getPackageFile('background/gui_foreground.png')}};
 }

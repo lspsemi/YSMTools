@@ -5,17 +5,20 @@
 export const isDesktop=typeof window!=='undefined'&&'__TAURI_INTERNALS__' in window;
 const CHANNEL='ysm-molang-inspector';
 
-/** Starts listening; `onMessage(message)` gets only the other side's messages. */
-export async function openLink(role,onMessage){
+/**
+ * Starts listening; `onMessage(message)` gets only the other side's messages.
+ * `channel`: the event / BroadcastChannel name (轮盘搜索 uses its own, 第 81 节).
+ */
+export async function openLink(role,onMessage,channel=CHANNEL){
   const receive=message=>{if(message&&typeof message==='object'&&message.role!==role)onMessage(message);};
   if(isDesktop){
     const {emit,listen}=await import('@tauri-apps/api/event');
-    const unlisten=await listen(CHANNEL,event=>receive(event.payload));
-    return {send:message=>{emit(CHANNEL,{...message,role}).catch(()=>{});},close:unlisten};
+    const unlisten=await listen(channel,event=>receive(event.payload));
+    return {send:message=>{emit(channel,{...message,role}).catch(()=>{});},close:unlisten};
   }
-  const channel=new BroadcastChannel(CHANNEL);
-  channel.onmessage=event=>receive(event.data);
-  return {send:message=>channel.postMessage({...message,role}),close:()=>channel.close()};
+  const broadcast=new BroadcastChannel(channel);
+  broadcast.onmessage=event=>receive(event.data);
+  return {send:message=>broadcast.postMessage({...message,role}),close:()=>broadcast.close()};
 }
 
 const PATH_SCOPES={v:'v',variable:'v',ctrl:'ctrl',ysm:'ysm',q:'q',query:'q'};

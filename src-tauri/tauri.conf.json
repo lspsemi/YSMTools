@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "YSM模型工具",
+  "productName": "YSM工具",
   "mainBinaryName": "ysm-preview",
-  "version": "1.1.13",
+  "version": "1.1.25",
   "identifier": "com.ysm.preview",
   "build": {
     "frontendDist": "../dist",
@@ -15,7 +15,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "YSM模型工具",
+        "title": "YSM工具",
         "width": 1440,
         "height": 900,
         "minWidth": 960,
