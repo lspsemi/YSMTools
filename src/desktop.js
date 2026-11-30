@@ -14,7 +14,7 @@ export async function setupDesktop(){
 }
 
 // The main window has no native frame (tauri.conf.json "decorations": false,
-// 第 62 节): like the 独立窗口 and Molang 监视器 windows, the top bar carries
+// 第 62 节): like the Molang 监视器 and 轮盘搜索 windows, the top bar carries
 // M3 minimize / maximize / close buttons, its empty area drags the window and
 // a double-click maximizes. Edge resizing is Tauri's own (undecorated resizing).
 function setupWindowControls(){

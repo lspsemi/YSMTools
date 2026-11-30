@@ -127,9 +127,6 @@ export class ModelViewer {
     this.lighting={...DEFAULT_LIGHTING};this.applyLighting();
     this.resizeObserver=new ResizeObserver(()=>this.resize()); this.resizeObserver.observe(viewport);
     this.lastTime=0; this.tick=this.tick.bind(this); this.frame=0; this.frameToken=0; this.uncapped=false; this.cardRenderedAt=0;
-    // 独立窗口 (第 62 节): while this page is hidden (main window minimized) a
-    // popped-out card keeps animating on its own window's frames.
-    document.addEventListener('visibilitychange',()=>{if(this.frame>0&&this.frameWindow!==this.loopWindow){this.cancelFrame();this.ensureLoop();}});
     // 设置 → 预览光照: light multipliers for normal and ysmGlow parts, shared
     // by both materials' shaders.
     // ysmBloomMask is 1 only while the glow-only bloom pass renders.
@@ -380,7 +377,13 @@ export class ModelViewer {
   resize() {
     const {width,height}=this.viewport.getBoundingClientRect();
     if(!width||!height)return;
-    this.camera.aspect=width/height; this.camera.updateProjectionMatrix();
+    // 第 121 节: the toolbar floats over the bottom of the view; shift the image up by half the space it
+    // takes (--toolbar-clear minus the usual 16px edge) so the framed model stays centred in what is visible.
+    const clear=parseFloat(getComputedStyle(this.viewport).getPropertyValue('--toolbar-clear'))||16;
+    const shift=Math.max(0,(clear-16)/2);
+    this.camera.aspect=width/height;
+    if(shift)this.camera.setViewOffset(width,height,0,shift,width,height);else this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
     this.armCamera.aspect=width/height; this.armCamera.updateProjectionMatrix();
     this.renderer.setSize(width,height,false);
     if(this.bloomPipeline)this.resizeBloom();
@@ -727,15 +730,12 @@ export class ModelViewer {
       gui:{hovered:false,focused:false,hoverAt:-Infinity}};
     // Clips on the card's GUI controllers (hover / focus) play their sound keyframes.
     this.card.state.context.guiAudio=this.audio;
-    // Observers come from the canvas's own window: the card may live in a
-    // 独立窗口 popup (第 62 节), whose layout this window's observers never see.
-    const cardWindow=canvas.ownerDocument.defaultView||window;
-    this.card.observer=new cardWindow.ResizeObserver(()=>this.resizeCard());this.card.observer.observe(canvas);
+    this.card.observer=new ResizeObserver(()=>this.resizeCard());this.card.observer.observe(canvas);
     // The card pauses while it is off screen (the model library page hides the
     // viewer, or the sidebar is scrolled away), like it does during a drag:
     // its time does not run on, so it resumes where it was.
     const card=this.card;
-    card.visibility=new cardWindow.IntersectionObserver(entries=>{card.visible=entries.at(-1).isIntersecting;if(card.visible){card.dirty=true;this.ensureLoop();}});
+    card.visibility=new IntersectionObserver(entries=>{card.visible=entries.at(-1).isIntersecting;if(card.visible){card.dirty=true;this.ensureLoop();}});
     card.visibility.observe(canvas);
     this.resizeCard();this.ensureLoop();
     return true;
@@ -924,12 +924,9 @@ export class ModelViewer {
     if(this.uncapped&&this.active&&!document.hidden){
       if(!this.frameChannel){this.frameChannel=new MessageChannel();this.frameChannel.port1.onmessage=event=>{if(event.data===this.frameToken)this.tick(performance.now());};}
       this.frame=-1;this.frameChannel.port2.postMessage(token);
-    }else{this.frameWindow=this.loopWindow;this.frame=this.frameWindow.requestAnimationFrame(this.tick);}
+    }else this.frame=requestAnimationFrame(this.tick);
   }
-  cancelFrame(){if(this.frame>0)(this.frameWindow||window).cancelAnimationFrame(this.frame);this.frame=0;this.frameToken++;}
-  /** The card's window when the card is popped out and only that window is visible, else this one. */
-  get cardWindow(){const view=this.card?.canvas.ownerDocument.defaultView;return view&&view!==window&&!view.closed?view:null;}
-  get loopWindow(){const view=this.cardWindow;return document.hidden&&view&&!view.document.hidden?view:window;}
+  cancelFrame(){if(this.frame>0)cancelAnimationFrame(this.frame);this.frame=0;this.frameToken++;}
   setUncapped(uncapped){
     uncapped=Boolean(uncapped);if(this.uncapped===uncapped)return;
     this.uncapped=uncapped;if(this.frame){this.cancelFrame();this.scheduleFrame();}
@@ -938,10 +935,9 @@ export class ModelViewer {
     this.frame=0;
     if(!this.active&&!this.cardLive)return;
     const delta=Math.max(0,Math.min((now-this.lastTime)/1000,0.1));this.lastTime=now;
-    const cardWindow=this.cardWindow,cardShown=cardWindow?!cardWindow.document.hidden:!document.hidden;
-    if((!document.hidden||cardShown)&&!this.renderSuspended){
+    if(!document.hidden&&!this.renderSuspended){
       const interacting=this.active&&(this.dragging||now<this.interactUntil);
-      if(this.cardLive&&cardShown&&!interacting){if(this.card.playing){this.advanceCard(delta);this.card.dirty=true;}if(this.card.dirty&&(!this.uncapped||now-this.cardRenderedAt>=15)){this.renderCard();this.cardRenderedAt=now;}}
+      if(this.cardLive&&!interacting){if(this.card.playing){this.advanceCard(delta);this.card.dirty=true;}if(this.card.dirty&&(!this.uncapped||now-this.cardRenderedAt>=15)){this.renderCard();this.cardRenderedAt=now;}}
       if(this.active&&!document.hidden){
         const benchmark=this.onBenchmark,start=benchmark?performance.now():0;
         if(benchmark)this.renderer.info.reset();

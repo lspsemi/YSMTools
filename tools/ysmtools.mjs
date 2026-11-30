@@ -38,6 +38,8 @@ import { fileURLToPath } from 'node:url';
 const REPO_URL = 'https://github.com/lspsemi/YSMTools.git';
 const GH_REPO = 'lspsemi/YSMTools';
 const CHANGELOG = 'site/changelog.json';
+/** How many released versions the published changelog keeps (newest first). */
+const PUBLIC_CHANGELOG_LIMIT = 5;
 const SITE_HTML = 'site/index.html';
 const EXCLUDE = ['AGENTS.md', 'CLAUDE.md', 'docs', '.claude', 'output', '介绍视频', '打包软件.bat', '发布到GitHub.bat', 'tools/ysmtools-menu.mjs', 'public/__test__'];
 const SITE_PATHS = ['site', '.github/workflows/pages.yml', 'tools/update-site-icons.mjs', 'tools/ysmtools.mjs', 'tools/publish-site-changelog.mjs'];
@@ -113,7 +115,9 @@ function publicChangelogText(data = readChangelog()) {
   const pub = { ...data, entries: data.entries
     .map(e => ({ ...e, ...('date' in e ? { date: dayOnly(e.date) } : {}), items: (e.items || []).filter(isPublic).map(({ publish, ...i }) => i) }))
     // Development cards are NEVER published: the site only shows versions that have been released.
-    .filter(e => e.status !== 'dev') };
+    .filter(e => e.status !== 'dev')
+    // The site keeps only the newest released versions; the local file keeps every card.
+    .slice(0, PUBLIC_CHANGELOG_LIMIT) };
   return JSON.stringify(pub, null, 2) + '\n';
 }
 /** Puts the public changelog into the temporary index, replacing whatever `git add` took from the working tree. */

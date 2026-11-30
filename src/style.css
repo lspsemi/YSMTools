@@ -127,6 +127,7 @@
 *{box-sizing:border-box}
 html{background:var(--md-sys-color-surface);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* 第 99 节：界面文字不能被选中，只有输入框可以选中和复制。 */
+dialog{-webkit-user-select:none;user-select:none}
 input,textarea,[contenteditable]:not([contenteditable="false"]){-webkit-user-select:text;user-select:text}
 body{margin:0;background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface);font-size:14px;line-height:20px;letter-spacing:.25px}
 [hidden]{display:none!important}
@@ -169,15 +170,21 @@ input:focus-visible{outline:none}
 .md-button.outlined:disabled{background:none;border-color:color-mix(in srgb,var(--md-sys-color-on-surface) 12%,transparent)}
 
 /* ---------- Slider (4px track, 20px handle) ---------- */
-.md-range{--fill:0%;min-width:0;height:40px;margin:0;background:transparent;appearance:none;cursor:pointer}
-.md-range::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--md-sys-color-primary) var(--fill),var(--md-sys-color-secondary-container) var(--fill))}
-.md-range::-moz-range-track{height:4px;border-radius:2px;background:var(--md-sys-color-secondary-container)}
-.md-range::-moz-range-progress{height:4px;border-radius:2px;background:var(--md-sys-color-primary-fill)}
-.md-range::-webkit-slider-thumb{width:20px;height:20px;margin-top:-8px;border:0;border-radius:50%;background:var(--md-sys-color-primary-fill);box-shadow:var(--md-sys-elevation-1);appearance:none;transition:box-shadow .1s}
-.md-range::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--md-sys-color-primary-fill);box-shadow:var(--md-sys-elevation-1)}
-.md-range:hover::-webkit-slider-thumb,.md-range:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 10px color-mix(in srgb,var(--md-sys-color-primary) 12%,transparent)}
-.md-range:hover::-moz-range-thumb,.md-range:focus-visible::-moz-range-thumb{box-shadow:0 0 0 10px color-mix(in srgb,var(--md-sys-color-primary) 12%,transparent)}
-.md-range:disabled{cursor:default;opacity:.38}
+/* M3 Expressive slider (第 116 节): 16px track with rounded ends, a 4×44 bar handle and a 6px gap on each side of it;
+   active track primary, inactive secondary-container; the handle narrows to 2px while dragged. --fill is set by syncRangeFill. */
+.md-range{--fill:0%;--range-active:var(--md-sys-color-primary);--range-inactive:var(--md-sys-color-secondary-container);--range-handle:var(--md-sys-color-primary);min-width:0;height:44px;margin:0;background:transparent;appearance:none;cursor:pointer}
+.md-range::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:linear-gradient(to right,var(--range-active) 0 max(0px,calc(var(--fill) - 6px)),transparent max(0px,calc(var(--fill) - 6px)) min(100%,calc(var(--fill) + 6px)),var(--range-inactive) min(100%,calc(var(--fill) + 6px)))}
+.md-range::-moz-range-track{height:16px;border-radius:8px;background:var(--range-inactive)}
+.md-range::-moz-range-progress{height:16px;border-radius:8px;background:var(--range-active)}
+.md-range::-webkit-slider-thumb{width:4px;height:44px;margin-top:-14px;border:0;border-radius:2px;background:var(--range-handle);box-shadow:none;appearance:none;transition:width .15s var(--md-sys-motion-easing-standard)}
+.md-range::-moz-range-thumb{width:4px;height:44px;border:0;border-radius:2px;background:var(--range-handle);box-shadow:none;transition:width .15s var(--md-sys-motion-easing-standard)}
+.md-range:active::-webkit-slider-thumb{width:2px}
+.md-range:active::-moz-range-thumb{width:2px}
+.md-range:focus-visible{outline:none}
+.md-range:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--md-sys-color-surface),0 0 0 4px var(--md-sys-color-secondary)}
+.md-range:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px var(--md-sys-color-surface),0 0 0 4px var(--md-sys-color-secondary)}
+/* 第 123 节: disabled per M3 — on-surface 38% active track and handle, 12% inactive track, no primary tint. */
+.md-range:disabled{cursor:default;--range-active:color-mix(in srgb,var(--md-sys-color-on-surface) 38%,transparent);--range-inactive:color-mix(in srgb,var(--md-sys-color-on-surface) 12%,transparent);--range-handle:color-mix(in srgb,var(--md-sys-color-on-surface) 38%,transparent)}
 
 /* ---------- Top app bar (small, 64px) ---------- */
 .site-header{position:sticky;top:0;z-index:20;height:64px;background:var(--md-sys-color-surface);transition:box-shadow .2s}
@@ -227,22 +234,47 @@ html.has-window-controls .header-inner{padding-right:132px}
 .cover-card>.cover-caption{position:absolute;z-index:3;left:0;right:0;bottom:0;height:22.2222%;padding:8px 16px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;line-height:28px;font-weight:500;color:#fff;overflow-wrap:anywhere;text-shadow:0 1px 3px #0008}
 .cover-caption .minecraft-title-text{white-space:pre-wrap}
 .cover-card.is-empty{background:var(--md-sys-color-surface-container-highest);box-shadow:none}
-.cover-card.is-empty>.cover-caption{color:var(--md-sys-color-on-surface-variant);text-shadow:none;font-size:16px}
+/* 第 123 节: M3 empty state — icon, headline, supporting text and the import / library actions, centred; the caption is hidden. */
+.cover-card>.cover-empty{display:none}
+.cover-card.is-empty>.cover-caption{display:none}
+.cover-card.is-empty>.cover-empty{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;color:var(--md-sys-color-on-surface-variant)}
+.cover-empty-icon{display:grid;place-items:center;width:64px;height:64px;margin-bottom:8px;border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.cover-empty-icon>.material-symbol-icon{font-size:32px}
+.cover-empty>strong{font-size:22px;line-height:28px;font-weight:400;color:var(--md-sys-color-on-surface)}
+.cover-empty>span:not(.cover-empty-icon){max-width:22em;font-size:14px;line-height:20px;letter-spacing:.25px}
+.cover-empty-actions{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:16px}
+/* While files are dragged over the window the empty card reads as the drop target. */
+:root:has(#drop-overlay:not([hidden])) .cover-card.is-empty{outline:2px dashed var(--md-sys-color-primary);outline-offset:-2px;background:color-mix(in srgb,var(--md-sys-color-primary) 8%,var(--md-sys-color-surface-container-highest))}
 
-/* Card controls under the character card. */
-.cover-actions{width:min(100%,300px);margin:16px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-/* Playback spans the row; save and export sit side by side below it. */
-.cover-actions>.card-playback-setting{grid-column:1/-1}
-.cover-actions>.md-button{width:100%;min-width:0;padding:0 12px;overflow:hidden;text-overflow:ellipsis}
-.cover-actions>.md-button:has(.material-symbol-icon){padding-left:12px}
-.card-playback-setting{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:8px 16px 8px 8px;border-radius:var(--md-sys-shape-corner-medium);background:var(--md-sys-color-surface-container-low)}
-.card-playback-setting>.md-button{padding:0 16px 0 12px}
-.card-playback-setting>label{min-width:0;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px}
-.card-playback-setting>label>span,.card-playback-setting output{font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant);font-variant-numeric:tabular-nums}
-.card-playback-setting input{grid-column:1/-1;width:100%;height:28px}
-/* The frame readout changes ~30 times a second: a fixed box keeps those
-   updates from relaying out the card controls. */
-.card-playback-setting output{display:block;width:7.5em;height:16px;text-align:right;white-space:nowrap;contain:strict}
+/* Card controls under the character card: two groups (playback, save/export), 8dp inside a group, 16dp between groups. */
+.cover-actions{width:min(100%,300px);margin:16px auto 0;display:flex;flex-direction:column;gap:16px}
+/* Nothing to play or export without a model (progressive disclosure); fades in once one is loaded. */
+.model-sidebar:has(>.cover-card.is-empty)>.cover-actions{display:none}
+.cover-actions{animation:cover-actions-in var(--md-sys-motion-duration-medium2,300ms) var(--md-sys-motion-easing-standard,cubic-bezier(.2,0,0,1))}
+@keyframes cover-actions-in{from{opacity:0;transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.cover-actions{animation:none}}
+.cover-export-group{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cover-export-group>.md-button{width:100%;min-width:0;padding:0 12px;overflow:hidden;text-overflow:ellipsis}
+.cover-export-group>.md-button:has(.material-symbol-icon){padding-left:12px}
+.card-playback-setting{display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px;border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-surface-container-low)}
+/* M3e icon toggle button (48dp): round while playing; when paused (selected) it fills and morphs to a rounded square. */
+.card-play-toggle{position:relative;flex:0 0 auto;width:48px;height:48px;display:grid;place-items:center;border-radius:24px;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);overflow:hidden;transition:border-radius 350ms cubic-bezier(.42,1.67,.21,.9),background-color .2s var(--md-sys-motion-easing-standard),color .2s var(--md-sys-motion-easing-standard)}
+.card-play-toggle[aria-pressed=true]{border-radius:12px;background:var(--md-sys-color-primary-fill);color:var(--md-sys-color-on-primary-fill)}
+.card-play-toggle::before{content:'';position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity .15s linear}
+.card-play-toggle:hover:not(:disabled)::before{opacity:.08}
+.card-play-toggle:active:not(:disabled)::before{opacity:.1}
+.card-play-toggle:active:not(:disabled){border-radius:8px}
+.card-play-toggle:focus-visible{outline:2px solid var(--md-sys-color-secondary);outline-offset:2px}
+.card-play-toggle:disabled{background:color-mix(in srgb,var(--md-sys-color-on-surface) 12%,transparent);color:color-mix(in srgb,var(--md-sys-color-on-surface) 38%,transparent)}
+@media(prefers-reduced-motion:reduce){.card-play-toggle{transition:none}}
+/* Label and readout on their own row above the slider, so the 44px handle never touches the text. */
+.card-frame{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.card-frame-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card-frame-head>label,.card-frame-head>output{font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant);font-variant-numeric:tabular-nums}
+.card-frame>.md-range{width:100%;height:44px}
+/* The readout changes ~30 times a second: a fixed box keeps those updates from relaying out the card controls. */
+.card-frame-head>label{flex:none;white-space:nowrap}
+.card-frame-head>output{display:block;flex:1;min-width:0;height:16px;text-align:right;white-space:nowrap;contain:strict}
 
 /* ---------- Primary tabs ---------- */
 .tabs{position:relative;display:flex;height:48px;border-bottom:1px solid var(--md-sys-color-surface-container-highest)}
@@ -307,11 +339,13 @@ html.has-window-controls .header-inner{padding-right:132px}
 /* ---------- 3D preview surface ---------- */
 .viewer-shell{position:relative;border-radius:var(--md-sys-shape-corner-large)}
 .viewer-shell>#viewport{border-radius:inherit}
-/* Toolbar in its own window (第 62 节): the view takes its place too. */
-.viewer-shell:not(:has(.viewer-tools)) #viewport{height:max(320px,calc(100dvh - 88px - var(--nav-rail-bottom,0px)))}
+/* --toolbar-clear (第 121 节): space the floating toolbar takes at the bottom of the view; overlays anchored to the
+   bottom (light/status panel, play hints) sit above it. No toolbar (own window, 第 62 节) or fullscreen: 16px. */
+.viewer-shell{--toolbar-clear:96px}
+.viewer-shell:not(:has(.viewer-tools)),.viewer-shell:fullscreen,.viewer-shell.is-fullscreen{--toolbar-clear:16px}
 /* --viewport-dim (设置 → 背景压暗, 0–1) lays black over the themed gradient. */
-/* Fills the window height: header 64 + top 8 + toolbar 56 and its 16 margin + bottom 16 (第 86 节). */
-#viewport{position:relative;height:max(320px,calc(100dvh - 160px - var(--nav-rail-bottom,0px)));overflow:hidden;background:linear-gradient(rgb(0 0 0/var(--viewport-dim,0)),rgb(0 0 0/var(--viewport-dim,0))),radial-gradient(ellipse at 50% 38%,var(--md-sys-color-surface-container-lowest) 0%,var(--md-sys-color-surface-container) 75%)}
+/* Fills the window height: header 64 + top 8 + bottom 16 (第 86、121 节; the toolbar floats inside the view). */
+#viewport{position:relative;height:max(320px,calc(100dvh - 88px - var(--nav-rail-bottom,0px)));overflow:hidden;background:linear-gradient(rgb(0 0 0/var(--viewport-dim,0)),rgb(0 0 0/var(--viewport-dim,0))),radial-gradient(ellipse at 50% 38%,var(--md-sys-color-surface-container-lowest) 0%,var(--md-sys-color-surface-container) 75%)}
 #scene{display:block;width:100%;height:100%;touch-action:none}
 .viewer-shell:fullscreen,.viewer-shell.is-fullscreen{display:flex;flex-direction:column;border-radius:0;overflow:hidden;background:var(--md-sys-color-surface-container-low)}
 .viewer-shell:fullscreen #viewport,.viewer-shell.is-fullscreen #viewport{flex:1;height:auto}
@@ -389,26 +423,70 @@ html.has-window-controls.app-fullscreen .header-inner{padding-right:16px}
    wrap to the left (rtl) when the view is too short for all the buttons. */
 /* Toolbar (第 86 节): a horizontal bar outside the 3D view, under its bottom-right corner;
    not shown in the view's fullscreen (leave it with Esc / F11). */
-.viewer-tools{position:relative;z-index:5;width:max-content;max-width:100%;margin:16px 0 0 auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;padding:8px;border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-surface-container);box-shadow:none}
+/* 第 121 节: floats inside the view, bottom centre (centred on the view, not the window), 16px from the bottom edge. */
+.viewer-tools{position:absolute;left:16px;right:16px;bottom:16px;z-index:5;width:max-content;max-width:calc(100% - 32px);margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:12px 8px;border-radius:32px;background:var(--md-sys-color-surface-container);color:var(--md-sys-color-on-surface-variant);box-shadow:var(--md-sys-elevation-3)}
+/* M3 Expressive standard floating toolbar (第 115 节): 64px tall pill, surface-container, level 3 even with 3D 视图浮层无阴影 (it sits outside the view). 32px, not corner-full, so a wrapped bar keeps sane corners. */
+html.flat-viewer #viewer-shell .viewer-tools{box-shadow:var(--md-sys-elevation-3)!important}
 :is(.viewer-shell:fullscreen,.viewer-shell.is-fullscreen) .viewer-tools{display:none}
-.viewer-tools .icon-button.active,.viewer-tools .icon-button[aria-expanded=true]{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
-.viewer-tools .icon-button.active .material-symbol-icon,.viewer-tools .icon-button[aria-expanded=true] .material-symbol-icon{font-variation-settings:"FILL" 1,"wght" 400,"GRAD" 0,"opsz" 24}
-#pose-run .material-symbol-icon{transform:scaleX(-1)}
+/* Toolbar buttons (第 115 节), M3 Expressive icon buttons, small (40px):
+   - toggles (.active / aria-pressed / an open menu or panel) are selected: secondary-container with a filled
+     icon, and the round shape morphs to a square (corner-medium); pressing any button squeezes it to corner-small.
+   - one primary action, 动作轮盘: a wide (52px) filled button in primary; selected it stays primary and turns square.
+   - mute is a toggle by its icon only (volume_up / volume_off), so it gets no selected container. */
+.viewer-tools :is(.icon-button,.texture-picker-trigger){border-radius:20px;transition:border-radius .35s cubic-bezier(.42,1.67,.21,.9),background-color .2s var(--md-sys-motion-easing-standard),color .2s var(--md-sys-motion-easing-standard)}
+.viewer-tools :is(.icon-button,.texture-picker-trigger) .material-symbol-icon{transition:font-variation-settings .2s var(--md-sys-motion-easing-standard)}
+.viewer-tools :is(.icon-button:not([id=mute-button]):is(.active,[aria-pressed=true],[aria-expanded=true]),.texture-picker-trigger[aria-expanded=true]){border-radius:var(--md-sys-shape-corner-medium);background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.viewer-tools :is(.icon-button:not([id=mute-button]):is(.active,[aria-pressed=true],[aria-expanded=true]),.texture-picker-trigger[aria-expanded=true]) .material-symbol-icon{font-variation-settings:"FILL" 1,"wght" 400,"GRAD" 0,"opsz" 24}
+.viewer-tools :is(.icon-button,.texture-picker-trigger):not(:disabled):active{border-radius:var(--md-sys-shape-corner-small)}
+.viewer-tools .icon-button.is-primary{width:52px;flex-basis:52px;background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
+.viewer-tools .icon-button.is-primary[aria-expanded=true]{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
+.viewer-tools .icon-button.is-primary:disabled{background:color-mix(in srgb,var(--md-sys-color-on-surface) 10%,transparent);color:color-mix(in srgb,var(--md-sys-color-on-surface) 38%,transparent)}
+/* Groups 姿势 / 交互 / 视图 / 更多, split by a 24px outline-variant divider; the overflow (⋮) sits apart at the trailing end. */
+.viewer-tools-group{display:flex;align-items:center;gap:4px}
+.viewer-tools-group+.viewer-tools-group::before{content:"";flex:none;width:1px;height:24px;margin:0 4px;background:var(--md-sys-color-outline-variant)}
+/* Narrow 3D view (cover column beside it): dividers lose their side margins so the bar stays one row. */
+#viewer-shell{container:viewer-shell/inline-size}
+@container viewer-shell (max-width:680px){.viewer-tools-group+.viewer-tools-group::before{margin:0}}
+/* 第 121 节: inside the view the bar has 32px less room; narrow views drop the button gaps and use 36px-wide buttons so it stays one row. */
+@container viewer-shell (max-width:720px){.viewer-tools,.viewer-tools-group{gap:0}.viewer-tools{padding-inline:4px}.viewer-tools :is(.icon-button:not(.is-primary),.texture-picker-trigger){width:36px;flex-basis:36px}}
+/* Overflow menu: M3 menu opening upward, right-aligned to the toolbar (like the texture menu). */
+.toolbar-overflow{position:static}
+.toolbar-overflow-menu{position:absolute;right:0;bottom:calc(100% + 8px);z-index:10;min-width:200px;width:max-content;max-width:min(320px,80vw);padding:8px 0;border-radius:var(--md-sys-shape-corner-extra-small);background:var(--md-sys-color-surface-container);color:var(--md-sys-color-on-surface);box-shadow:var(--md-sys-elevation-2);transform-origin:bottom right;animation:md-menu-in .15s var(--md-sys-motion-easing-emphasized-decelerate) both}
+.toolbar-overflow-menu[hidden]{display:none}
+.toolbar-overflow-menu.is-closing{animation:md-menu-out .1s var(--md-sys-motion-easing-emphasized-accelerate) both}
+.motion-overshoot .toolbar-overflow-menu:not(.is-closing){animation:md-menu-in-overshoot .3s linear both}
+.motion-overshoot .toolbar-overflow-menu.is-closing{animation:md-menu-out-overshoot .18s linear both}
+.toolbar-menu-item{position:relative;isolation:isolate;width:100%;min-height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;text-align:left;color:var(--md-sys-color-on-surface);font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px}
+.toolbar-menu-item[hidden]{display:none}
+.toolbar-menu-item .material-symbol-icon{color:var(--md-sys-color-on-surface-variant)}
+.toolbar-menu-item::before{content:"";position:absolute;inset:0;z-index:-1;background:currentColor;opacity:0;pointer-events:none;transition:opacity 15ms linear}
+.toolbar-menu-item:not(:disabled):hover::before{opacity:.08}
+.toolbar-menu-item:not(:disabled):is(:focus-visible,:active)::before{opacity:.1}
+.toolbar-menu-item:focus-visible{outline:none}
+.toolbar-menu-item:disabled,.toolbar-menu-item:disabled .material-symbol-icon{color:color-mix(in srgb,var(--md-sys-color-on-surface) 38%,transparent);cursor:default}
+/* The divider only separates 卸载模型 from the output items when one of them is shown. */
+.toolbar-menu-divider{display:none;margin:8px 0;border:0;border-top:1px solid var(--md-sys-color-outline-variant)}
+.toolbar-menu-item:not([hidden])~.toolbar-menu-divider{display:block}
+@media (prefers-reduced-motion:reduce){.viewer-tools :is(.icon-button,.texture-picker-trigger){transition:none}.toolbar-overflow-menu,.motion-overshoot .toolbar-overflow-menu:is(*,.is-closing){animation:none}}
 .viewer-tools .wheel-close-button{position:absolute;top:-6px;z-index:3;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--md-sys-color-primary-fill);color:var(--md-sys-color-on-primary-fill);box-shadow:var(--md-sys-elevation-1)}
 /* 操控模式: key hint chip at the bottom of the view (an M3 plain tooltip/snackbar surface). */
-.play-hint{position:absolute;left:50%;bottom:16px;z-index:4;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 16px;border-radius:var(--md-sys-shape-corner-extra-small);background:var(--ysm-snackbar-surface);color:var(--ysm-snackbar-on-surface);box-shadow:var(--md-sys-elevation-2);font-size:12px;line-height:16px;letter-spacing:.4px;text-align:center;pointer-events:none}
+.play-hint{position:absolute;left:50%;bottom:var(--toolbar-clear,16px);z-index:4;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 16px;border-radius:var(--md-sys-shape-corner-extra-small);background:var(--ysm-snackbar-surface);color:var(--ysm-snackbar-on-surface);box-shadow:var(--md-sys-elevation-2);font-size:12px;line-height:16px;letter-spacing:.4px;text-align:center;pointer-events:none}
 #viewport.is-playing #scene{cursor:pointer}
 /* 操控模式 keymap (第 114 节): a compact M3 surface card of key columns while shown, a pill chip otherwise. */
 .play-hint.play-keymap,.play-hint.play-hint-chip{background:color-mix(in srgb,var(--md-sys-color-surface-container-high) 94%,transparent);color:var(--md-sys-color-on-surface);box-shadow:var(--md-sys-elevation-2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.play-hint.play-keymap{display:grid;grid-template-columns:repeat(4,max-content);gap:10px 20px;padding:10px 16px 12px;border-radius:var(--md-sys-shape-corner-large);text-align:left;animation:play-hint-in .15s var(--md-sys-motion-easing-emphasized-decelerate) both}
-.play-keymap>div{display:flex;flex-direction:column;gap:8px}
-.play-keymap section{display:grid;grid-template-columns:max-content max-content;align-items:center;gap:2px 8px}
-.play-keymap strong{grid-column:1/-1;margin-bottom:2px;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.1px;color:var(--md-sys-color-primary)}
+.play-hint.play-keymap{display:grid;grid-template-columns:repeat(4,max-content);gap:12px 24px;padding:16px 20px;border-radius:var(--md-sys-shape-corner-large);text-align:left;animation:play-hint-in .15s var(--md-sys-motion-easing-emphasized-decelerate) both}
+.play-keymap>div{display:flex;flex-direction:column;gap:12px}
+.play-keymap section{display:grid;grid-template-columns:max-content max-content;align-items:center;gap:4px 12px}
+/* M3 type roles (第 122 节): group title = title-small in primary, action = body-medium, note = label-small. */
+.play-keymap strong{grid-column:1/-1;margin-bottom:2px;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;color:var(--md-sys-color-primary)}
 .play-keymap p{display:contents}
-.play-keymap p>span{white-space:nowrap}
-.play-keymap-keys{display:flex;align-items:center;gap:2px;white-space:nowrap}
-.play-keymap-keys i{padding:0 1px;font-style:normal;font-size:11px;color:var(--md-sys-color-on-surface-variant)}
-.play-hint kbd,.play-view kbd{display:inline-block;box-sizing:border-box;min-width:20px;padding:0 5px;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-extra-small);background:var(--md-sys-color-surface-container-lowest);font-family:inherit;font-size:11px;line-height:16px;font-weight:500;letter-spacing:0;text-align:center;color:var(--md-sys-color-on-surface)}
+.play-keymap p>span{white-space:nowrap;font-size:14px;line-height:20px;letter-spacing:.25px;color:var(--md-sys-color-on-surface)}
+.play-keymap-keys{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.play-keymap-keys i{font-style:normal;font-size:11px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant)}
+/* Keycap (第 122 节): an M3 Expressive tonal container — secondary-container fill, no outline, corner-small, label-medium. */
+.play-hint kbd,.play-view kbd{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:24px;height:24px;padding:0 8px;border:0;border-radius:var(--md-sys-shape-corner-small);background:var(--md-sys-color-secondary-container);font-family:inherit;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-secondary-container);vertical-align:middle}
+/* On the inverse snackbar line (mouse not locked) a keycap is a translucent layer of the inverse text color. */
+.play-hint:not(.play-keymap,.play-hint-chip) kbd{height:20px;min-width:20px;padding:0 6px;border-radius:var(--md-sys-shape-corner-extra-small);background:color-mix(in srgb,currentColor 16%,transparent);color:inherit}
 .play-hint.play-hint-chip{left:16px;transform:none;height:32px;display:flex;align-items:center;gap:6px;padding:0 12px 0 10px;border-radius:var(--md-sys-shape-corner-full);animation:play-hint-in .2s var(--md-sys-motion-easing-emphasized-decelerate) both}
 .play-hint-chip .material-symbol-icon{font-size:18px;color:var(--md-sys-color-primary)}
 @keyframes play-hint-in{from{opacity:0}}
@@ -479,19 +557,25 @@ html.flat-viewer #viewer-shell .play-keys{background:color-mix(in srgb,var(--md-
 /* 光照调节: non-modal popover with M3 sliders, a colour well and a switch. */
 .light-picker{position:relative;display:flex}
 /* Docked in the 3D view's top-left corner so the model in the middle stays visible. */
-.light-panel{position:absolute;left:16px;top:16px;z-index:6;width:280px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);overflow:auto;display:grid;gap:0;padding:8px 16px 8px;border-radius:var(--md-sys-shape-corner-large);background:color-mix(in srgb,var(--md-sys-color-surface-container) 92%,transparent);box-shadow:var(--md-sys-elevation-2);transform-origin:top left;animation:md-menu-in .15s var(--md-sys-motion-easing-emphasized-decelerate) both}
+/* 光照调节 / 角色状态 (第 116 节): M3e floating panel, surface-container-high, corner extra-large, level 3; anchored to the
+   bottom-right of the view, just above the toolbar button that opens it, and growing upward from there. */
+.light-panel{position:absolute;right:16px;bottom:var(--toolbar-clear,16px);z-index:6;width:320px;max-width:calc(100% - 32px);max-height:calc(100% - 72px - var(--toolbar-clear,16px));overflow:auto;display:grid;gap:0;padding:12px 20px 16px;border-radius:var(--md-sys-shape-corner-extra-large);background:var(--md-sys-color-surface-container-high);box-shadow:var(--md-sys-elevation-3);transform-origin:bottom right;animation:md-menu-in .15s var(--md-sys-motion-easing-emphasized-decelerate) both}
 .light-panel.is-closing{animation:md-menu-out .1s var(--md-sys-motion-easing-emphasized-accelerate) both}
-.light-panel>header{display:flex;align-items:center;gap:4px;margin-right:-8px}
+.light-panel>header{min-height:48px;display:flex;align-items:center;gap:4px;margin-right:-8px}
 .light-panel>header strong{margin-right:auto}
-.light-marker-toggle[aria-pressed=true]{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.light-marker-toggle{border-radius:20px;transition:border-radius .35s cubic-bezier(.42,1.67,.21,.9),background-color .2s var(--md-sys-motion-easing-standard),color .2s var(--md-sys-motion-easing-standard)}
+.light-marker-toggle:active{border-radius:var(--md-sys-shape-corner-small)}
+.light-marker-toggle[aria-pressed=true]{border-radius:var(--md-sys-shape-corner-medium);background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
 .light-marker-toggle[aria-pressed=true] .material-symbol-icon{font-variation-settings:"FILL" 1,"wght" 400,"GRAD" 0,"opsz" 24}
-.light-panel>header strong{font-size:16px;line-height:24px;font-weight:500;color:var(--md-sys-color-on-surface)}
-.light-row{min-height:32px;display:grid;grid-template-columns:72px minmax(0,1fr) 40px;align-items:center;column-gap:8px;font-size:14px;line-height:20px;color:var(--md-sys-color-on-surface)}
-.light-row output{order:3;text-align:right;font-size:13px;font-weight:500;color:var(--md-sys-color-on-surface-variant);font-variant-numeric:tabular-nums}
-.light-row>.md-range{order:2;width:100%;height:32px}
+.light-panel>header strong{font-size:22px;line-height:28px;font-weight:400;color:var(--md-sys-color-on-surface)}
+.light-row{min-height:48px;display:grid;grid-template-columns:72px minmax(0,1fr) 44px;align-items:center;column-gap:8px;font-size:14px;line-height:20px;color:var(--md-sys-color-on-surface)}
+.light-row output{order:3;text-align:right;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant);font-variant-numeric:tabular-nums}
+.light-row>.md-range{order:2;width:100%;height:44px}
 .light-color-row,.light-switch-row{grid-template-columns:1fr auto;cursor:pointer}
-.light-subheader{padding:6px 0 0;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-primary)}
-.light-note{margin:4px 0 0;font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-sys-color-on-surface-variant)}
+.light-color-row .md-color{width:48px;height:48px;flex-basis:48px;margin-right:-4px}
+.light-subheader{padding:16px 0 4px;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;color:var(--md-sys-color-primary)}
+.light-panel>header+.light-subheader{padding-top:4px}
+.light-note{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--md-sys-color-outline-variant);font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-sys-color-on-surface-variant)}
 /* 角色状态 panel: reuses the 光照调节 popover surface and rows. */
 .status-panel{width:300px}
 .light-subheader small,.status-effect small{margin-left:8px;font-size:11px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant)}
@@ -535,7 +619,7 @@ html.flat-viewer #viewer-shell .play-keys{background:color-mix(in srgb,var(--md-
 .status-chip:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface-variant) 8%,transparent)}
 .status-chip:has(input:checked){border-color:transparent;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
 .status-chip:has(input:focus-visible){outline:2px solid var(--md-sys-color-secondary);outline-offset:1px}
-@media(max-width:540px){.light-panel{left:8px;top:104px;max-width:calc(100% - 16px);max-height:calc(100% - 112px)}}
+@media(max-width:540px){.light-panel{right:8px;max-width:calc(100% - 16px);max-height:calc(100% - 56px - var(--toolbar-clear,8px))}}
 
 /* Held items: M3 menu with a main/off-hand segmented button and radio items. */
 .hand-item-picker{position:relative;display:flex}
@@ -580,7 +664,7 @@ html.flat-viewer #viewer-shell .play-keys{background:color-mix(in srgb,var(--md-
 
 .md-switch>input:focus-visible+.md-switch-track{outline:3px solid var(--md-sys-color-secondary);outline-offset:2px}
 .md-color{flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;cursor:pointer;color:var(--md-sys-color-on-surface)}
-.md-color>input{width:24px;height:24px;padding:0;border:1px solid var(--md-sys-color-outline-variant);border-radius:50%;background:none;cursor:pointer;appearance:none}
+.md-color>input{width:24px;height:24px;padding:0;border:1px solid var(--md-sys-color-outline);border-radius:50%;background:none;cursor:pointer;appearance:none}
 .md-color>input::-webkit-color-swatch-wrapper{padding:0}
 .md-color>input::-webkit-color-swatch{border:0;border-radius:50%}
 .md-color>input::-moz-color-swatch{border:0;border-radius:50%}
@@ -613,9 +697,9 @@ html.flat-viewer #viewer-shell .play-keys{background:color-mix(in srgb,var(--md-
 .action-wheel-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 12px #0000001f)}
 html.flat-viewer #viewer-shell :is(*,*:before,*:after){box-shadow:none!important}
 html.flat-viewer #viewer-shell .action-wheel-svg{filter:none!important}
-html.flat-viewer #viewer-shell :is(.light-panel,.texture-picker-options,.hand-item-menu,.model-status,.play-view,.play-hint.play-keymap,.play-hint.play-hint-chip,.wheel-settings,.play-item-panel,.benchmark-hud,.action-wheel-controls){background:color-mix(in srgb,var(--md-sys-color-surface-container-highest) 90%,var(--md-sys-color-on-surface))}
-.viewer-tools{background:color-mix(in srgb,var(--md-sys-color-surface-container-highest) 90%,var(--md-sys-color-on-surface))}
-html[data-dynamic-color] .viewer-tools{background:linear-gradient(90deg,color-mix(in srgb,var(--md-sys-color-primary-container) 25%,var(--md-sys-color-surface-container-highest)),color-mix(in srgb,var(--md-sys-color-tertiary-container) 25%,var(--md-sys-color-surface-container-highest)))}
+html.flat-viewer #viewer-shell :is(.play-view,.play-hint.play-keymap,.play-hint.play-hint-chip,.play-item-panel,.benchmark-hud){background:color-mix(in srgb,var(--md-sys-color-surface-container-highest) 90%,var(--md-sys-color-on-surface))}
+/* 第 116 节: the left panels and the status chip keep an M3 surface token in flat mode (no shadow, one tone deeper). */
+html.flat-viewer #viewer-shell :is(.light-panel,.model-status){background:var(--md-sys-color-surface-container-highest)}
 
 .wheel-sector{cursor:pointer;outline:none}
 .wheel-sector>path,.wheel-sector-empty>path{fill:color-mix(in srgb,var(--md-sys-color-surface-container-high) 82%,transparent);stroke:color-mix(in srgb,var(--md-sys-color-surface) 60%,transparent);stroke-width:1.4;transition:fill .18s,stroke .18s}
@@ -777,6 +861,8 @@ button.model-config-crumb:hover{background:color-mix(in srgb,var(--md-sys-color-
 
 /* ---------- Snackbar ---------- */
 .toast{position:fixed;left:50%;bottom:24px;z-index:30;min-width:min(344px,calc(100vw - 32px));max-width:min(600px,calc(100vw - 32px));min-height:48px;display:flex;align-items:center;padding:14px 16px;border-radius:var(--md-sys-shape-corner-extra-small);background:var(--ysm-snackbar-surface);color:var(--ysm-snackbar-on-surface);box-shadow:var(--md-sys-elevation-3);font-size:14px;line-height:20px;letter-spacing:.25px;opacity:0;transform:translate(-50%,8px) scale(.96);transition:opacity .15s linear,transform .25s var(--md-sys-motion-easing-emphasized-decelerate)}
+/* 第 121 节: on the viewer page the floating toolbar sits at the window's bottom centre; the snackbar goes above it (16 page + 16 + 64 bar + 8). */
+@media(min-width:541px){body:has(.page-shell:not([hidden]) .viewer-shell:not(.is-fullscreen,:fullscreen)>.viewer-tools) .toast{bottom:104px}}
 
 .toast.is-visible{opacity:1;transform:translate(-50%,0) scale(1)}
 
@@ -789,7 +875,7 @@ button.model-config-crumb:hover{background:color-mix(in srgb,var(--md-sys-color-
 
 @media(max-width:1100px){.model-layout{grid-template-columns:260px minmax(0,1fr);gap:24px}.mod-grid,.link-grid{grid-template-columns:1fr}.role-tag{display:none}}
 @media(max-width:760px){.header-inner{padding:0 8px 0 16px}.brand{font-size:20px;gap:8px}.page-shell{padding:0 16px 24px}.model-layout{grid-template-columns:210px minmax(0,1fr);gap:16px}.author-grid{grid-template-columns:1fr}.section-title>span{display:none}.tabs button{padding:0 12px}}
-@media(max-width:540px){.model-layout{grid-template-columns:1fr}.cover-card>.cover-caption{font-size:18px}#viewport{height:400px}.viewer-tools{margin-top:8px;padding:4px;gap:0}.viewer-tools .icon-button{width:36px;height:36px;flex-basis:36px}.author-contacts{padding-left:0}.wheel-settings{width:min(300px,85%)}}
+@media(max-width:540px){.model-layout{grid-template-columns:1fr}.cover-card>.cover-caption{font-size:18px}#viewport{height:400px}.viewer-shell{--toolbar-clear:68px}.viewer-shell:not(:has(.viewer-tools)),.viewer-shell:fullscreen,.viewer-shell.is-fullscreen{--toolbar-clear:8px}.viewer-tools{left:8px;right:8px;bottom:8px;max-width:calc(100% - 16px);padding:8px 4px;gap:0}.viewer-tools .icon-button{width:36px;height:36px;flex-basis:36px}.author-contacts{padding-left:0}.wheel-settings{width:min(300px,85%)}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
@@ -808,8 +894,11 @@ button.model-config-crumb:hover{background:color-mix(in srgb,var(--md-sys-color-
 .settings-range output{font-size:14px;line-height:20px;font-weight:500;color:var(--md-sys-color-on-surface-variant);font-variant-numeric:tabular-nums}
 .settings-range .md-range{width:100%}
 .settings-choice>div{display:flex;flex-wrap:wrap;gap:0 8px}
+.settings-choice>.md-segmented{flex-wrap:nowrap;gap:2px;width:min(100%,280px)}
 .settings-item[aria-disabled=true]{opacity:.38}
 .settings-item[aria-disabled=true] input{cursor:default}
+.settings-item[aria-disabled=true] .md-segmented>label{cursor:default}
+.settings-item[aria-disabled=true] .md-segmented>label::before{display:none}
 /* Status line under a setting (e.g. 自动取色), an M3 tonal container. */
 .settings-status{display:flex;align-items:center;gap:12px;margin:0 16px 16px;padding:12px 16px;border-radius:var(--md-sys-shape-corner-medium);background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font-size:14px;line-height:20px;letter-spacing:.25px}
 .settings-status .material-symbol-icon{font-size:20px}
@@ -888,7 +977,7 @@ button.model-config-crumb:hover{background:color-mix(in srgb,var(--md-sys-color-
 @media(max-width:600px){#app{padding-left:0;padding-bottom:80px}.nav-rail{top:auto;right:0;width:auto;height:80px;flex-direction:row;justify-content:center;padding:12px 0 0;box-shadow:var(--md-sys-elevation-2);background:var(--md-sys-color-surface-container)}}
 
 /* ---------- Viewer page: sidebar and content scroll independently ---------- */
-@media(min-width:541px){.page-shell{height:calc(100dvh - 64px - var(--nav-rail-bottom,0px));display:flex;flex-direction:column;padding-bottom:0}.model-layout{flex:1;min-height:0;margin-top:0;align-items:stretch}.model-sidebar,.model-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 0 32px}.model-content{padding-top:8px;padding-bottom:16px}.model-sidebar{padding-inline:8px;margin-inline:-8px}}
+@media(min-width:541px){.page-shell{height:calc(100dvh - 64px - var(--nav-rail-bottom,0px));display:flex;flex-direction:column;padding-bottom:0}.model-layout{flex:1;min-height:0;margin-top:0;align-items:stretch}.model-sidebar,.model-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 0 32px}.model-content{padding-top:8px;padding-bottom:16px;padding-inline:16px;margin-inline:-16px}/* 第 115 节: the scroller reaches into the page gutters so the toolbar shadow is not clipped at the right edge. */.model-sidebar{padding-inline:8px;margin-inline:-8px}}
 
 @media(max-width:600px){:root{--nav-rail-bottom:80px}}
 
@@ -923,23 +1012,30 @@ button.model-config-crumb:hover{background:color-mix(in srgb,var(--md-sys-color-
 .export-hint{margin:0;font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-sys-color-on-surface-variant)}
 .export-hint:empty{display:none}
 /* M3 segmented button: outlined segments, selected one tonal with a check. */
-.md-segmented{display:flex;height:40px;border:1px solid var(--md-sys-color-outline);border-radius:var(--md-sys-shape-corner-full);overflow:hidden}
-.md-segmented>label{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;color:var(--md-sys-color-on-surface);cursor:pointer;white-space:nowrap}
-.md-segmented>label+label{border-left:1px solid var(--md-sys-color-outline)}
+/* M3 Expressive connected button group (第 118 节; replaces the M3 segmented button everywhere): tonal buttons
+   (secondary-container) 2px apart, inner corners 8px and outer ends fully round; the selected one is secondary and
+   fully round, morphing with a spring. No check icon. */
+.md-segmented{display:flex;gap:2px;height:40px}
+.md-segmented>label{position:relative;isolation:isolate;flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border-radius:var(--md-sys-shape-corner-small);background:var(--md-sys-color-secondary-container);font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;color:var(--md-sys-color-on-secondary-container);cursor:pointer;white-space:nowrap;transition:border-radius .35s cubic-bezier(.42,1.67,.21,.9),background-color .2s var(--md-sys-motion-easing-standard),color .2s var(--md-sys-motion-easing-standard)}
+.md-segmented>label:first-child{border-top-left-radius:var(--md-sys-shape-corner-full);border-bottom-left-radius:var(--md-sys-shape-corner-full)}
+.md-segmented>label:last-child{border-top-right-radius:var(--md-sys-shape-corner-full);border-bottom-right-radius:var(--md-sys-shape-corner-full)}
 .md-segmented input{position:absolute;opacity:0;pointer-events:none}
-.md-segmented .material-symbol-icon{display:none;font-size:18px}
-.md-segmented>label:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface) 8%,transparent)}
-.md-segmented>label:has(input:checked){background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
-.md-segmented>label:has(input:checked) .material-symbol-icon{display:inline-block}
-.md-segmented>label:has(input:focus-visible){outline:2px solid var(--md-sys-color-secondary);outline-offset:-3px}
-fieldset:disabled .md-segmented{border-color:color-mix(in srgb,var(--md-sys-color-on-surface) 12%,transparent)}
-fieldset:disabled .md-segmented>label{color:color-mix(in srgb,var(--md-sys-color-on-surface) 38%,transparent);cursor:default;background:none}
+.md-segmented .material-symbol-icon{display:none}
+.md-segmented>label::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:currentColor;opacity:0;pointer-events:none;transition:opacity 15ms linear}
+.md-segmented>label:hover::before{opacity:.08}
+.md-segmented>label:active::before{opacity:.1}
+.md-segmented>label:active:not(:has(input:checked)){border-radius:var(--md-sys-shape-corner-extra-small)}
+.md-segmented>label:has(input:checked){border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-secondary);color:var(--md-sys-color-on-secondary)}
+.md-segmented>label:has(input:focus-visible){outline:2px solid var(--md-sys-color-secondary);outline-offset:2px}
+fieldset:disabled .md-segmented>label{background:color-mix(in srgb,var(--md-sys-color-on-surface) 10%,transparent);color:color-mix(in srgb,var(--md-sys-color-on-surface) 38%,transparent);cursor:default}
+fieldset:disabled .md-segmented>label::before{display:none}
+@media (prefers-reduced-motion:reduce){.md-segmented>label{transition:none}}
 .export-progress{display:grid;gap:8px;font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-sys-color-on-surface-variant);font-variant-numeric:tabular-nums}
 .export-progress[hidden]{display:none}
 .md-linear-progress{height:4px;border-radius:2px;background:var(--md-sys-color-secondary-container);overflow:hidden}
 .md-linear-progress>span{display:block;width:var(--progress,0%);height:100%;border-radius:2px;background:var(--md-sys-color-primary-fill);transition:width .15s linear}
 
-@media (max-width:480px){.md-segmented>label{padding:0 6px;gap:4px}.md-segmented .material-symbol-icon{font-size:16px}}
+@media (max-width:480px){.md-segmented>label{padding:0 6px;gap:4px}}
 .export-range{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px}
 .export-range>input{width:100%;height:28px}
 .export-range>output{min-width:52px;text-align:right;font-size:14px;line-height:20px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--md-sys-color-on-surface-variant)}
@@ -999,7 +1095,7 @@ fieldset:disabled .md-segmented>label{color:color-mix(in srgb,var(--md-sys-color
 .language-menu-divider{height:1px;margin:8px 0;background:var(--md-sys-color-outline-variant)}
 .language-menu-note{margin:4px 12px;max-width:240px;font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-sys-color-on-surface-variant)}
 /* ---------- 模型状态 panel (第 60 节): M3 pill at the top of the 3D view ---------- */
-.model-status{position:absolute;left:50%;top:16px;z-index:4;display:flex;align-items:center;gap:8px;max-width:calc(100% - 200px);height:40px;padding:0 12px;transform:translateX(-50%);border-radius:var(--md-sys-shape-corner-full);background:color-mix(in srgb,var(--md-sys-color-surface-container-high) 90%,transparent);box-shadow:var(--md-sys-elevation-1);color:var(--md-sys-color-on-surface);font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;pointer-events:none;user-select:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:model-status-in .2s var(--md-sys-motion-easing-standard) both}
+.model-status{position:absolute;left:50%;top:16px;z-index:4;display:flex;align-items:center;gap:8px;max-width:calc(100% - 200px);height:40px;padding:0 12px;transform:translateX(-50%);border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-high);box-shadow:var(--md-sys-elevation-2);color:var(--md-sys-color-on-surface);font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;pointer-events:none;user-select:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:model-status-in .2s var(--md-sys-motion-easing-standard) both}
 .model-status[hidden],.model-status [hidden]{display:none!important}
 @keyframes model-status-in{from{opacity:0;transform:translate(-50%,-6px)}}
 .model-status-kind{display:grid;place-items:center;color:var(--md-sys-color-on-surface-variant)}
@@ -1038,128 +1134,208 @@ fieldset:disabled .md-segmented>label{color:color-mix(in srgb,var(--md-sys-color
 @keyframes status-swim{0%,100%{transform:translateX(-1.5px) rotate(-5deg)}50%{transform:translateX(1.5px) rotate(5deg)}}
 @media (prefers-reduced-motion:reduce){.model-status,.model-status *{animation:none!important}.model-status-speaker .speaker-wave{opacity:1}}
 
-/* Molang 监视器 (第 61 节): molang-inspector.html fills its own OS window. Desktop: the
-   window is transparent and undecorated, so the page draws the rounded card and the
-   opacity slider (inline opacity on .molang-inspector) fades the whole window. */
+/* Molang 监视器 (第 61 节) and 轮盘搜索 (第 81 节) windows, M3e shell and lists (第 125 节).
+   molang-inspector.html / wheel-search.html fill their own OS window. Desktop: the window is
+   transparent and undecorated, so the page draws the rounded card and the opacity slider
+   (inline opacity on .molang-inspector) fades the whole window. */
 html.molang-inspector-page,html.molang-inspector-page body{height:100%;margin:0;overflow:hidden;background:transparent}
 html.molang-inspector-page.is-browser body{background:var(--md-sys-color-surface-dim,var(--md-sys-color-surface))}
-.molang-inspector{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);font-size:14px;line-height:20px}
-.is-desktop .molang-inspector{border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-large)}
-.molang-inspector-header{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 4px 4px 16px;user-select:none;color:var(--md-sys-color-on-surface-variant)}
-.is-desktop .molang-inspector-header{cursor:grab}
-.is-desktop.is-maximized .molang-inspector{border-radius:0;border:0}
-.is-maximized .molang-inspector-grip{display:none}
-.molang-inspector-header .icon-button{width:36px;height:36px;flex:0 0 36px}
-.molang-inspector-header .window-close:hover{background:var(--md-sys-color-error);color:var(--md-sys-color-on-error)}
-.molang-inspector-header .window-close:hover::before{opacity:0}
-.molang-inspector-header>.material-symbol-icon{color:var(--md-sys-color-primary)}
-.molang-inspector-header h1{flex:1;margin:0;color:var(--md-sys-color-on-surface);font-size:16px;font-weight:500;line-height:24px;letter-spacing:.15px}
-.molang-inspector-input{display:flex;align-items:center;gap:4px;margin:0 12px 8px;padding:0 4px 0 12px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-highest)}
-.molang-inspector-input:focus-within{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px}
-.molang-inspector-input>input{flex:1;min-width:0;height:40px;border:0;outline:none;background:transparent;color:var(--md-sys-color-on-surface);font:14px/20px ui-monospace,Consolas,monospace}
-.molang-inspector-input>input::placeholder,.molang-inspector-filter>input::placeholder{color:var(--md-sys-color-on-surface-variant)}
-.molang-inspector-message{margin:0 16px 8px;color:var(--md-sys-color-on-surface-variant);font-size:12px;line-height:16px}
-.molang-inspector-message.is-error{color:var(--md-sys-color-error)}
-.molang-inspector-message[hidden]{display:none}
-.molang-inspector-body{flex:1;min-height:0;overflow:auto;padding:0 8px 8px}
-.molang-inspector-body h2{margin:8px 8px 4px;color:var(--md-sys-color-primary);font-size:14px;font-weight:500;line-height:20px;letter-spacing:.1px}
+.molang-inspector{
+  /* M3 type roles used in these windows; code = the same sizes in a monospace face. */
+  --tw-title-medium:500 16px/24px var(--md-ref-typeface);
+  --tw-title-small:500 14px/20px var(--md-ref-typeface);
+  --tw-body-large:400 16px/24px var(--md-ref-typeface);
+  --tw-body-medium:400 14px/20px var(--md-ref-typeface);
+  --tw-body-small:400 12px/16px var(--md-ref-typeface);
+  --tw-label-small:500 11px/16px var(--md-ref-typeface);
+  --tw-code-medium:400 14px/20px ui-monospace,Consolas,monospace;
+  --tw-code-small:400 12px/16px ui-monospace,Consolas,monospace;
+  --tw-code-label:500 12px/20px ui-monospace,Consolas,monospace;
+  --tw-spring:350ms cubic-bezier(.42,1.67,.21,.9);
+  --tw-hover:color-mix(in srgb,var(--md-sys-color-on-surface) 8%,transparent);
+  --tw-press:color-mix(in srgb,var(--md-sys-color-on-surface) 10%,transparent);
+  --tw-disabled:color-mix(in srgb,var(--md-sys-color-on-surface) 38%,transparent);
+  position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);font:var(--tw-body-medium);letter-spacing:.25px}
+.is-desktop .molang-inspector{border-radius:var(--md-sys-shape-corner-extra-large)}
+.is-desktop.is-maximized .molang-inspector{border-radius:0}
+@keyframes molang-value-changed{from{background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container)}}
+
+/* Title bar: 40px (S) icon buttons, title-medium; plain state layers on every button (no red close). */
+.molang-inspector-header{display:flex;align-items:center;gap:4px;min-height:56px;padding:8px 8px 8px 20px;user-select:none;color:var(--md-sys-color-on-surface-variant)}
+.molang-inspector-header .icon-button{width:40px;height:40px;flex:0 0 40px}
+.molang-inspector-header .icon-button[hidden]{display:none}
+.molang-inspector-header>.material-symbol-icon{margin-right:8px;color:var(--md-sys-color-primary)}
+.molang-inspector-header h1{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--md-sys-color-on-surface);font:var(--tw-title-medium);letter-spacing:.15px}
+
+/* M3e toggle icon buttons (图钉, 曲线): round → square when selected, filled icon, squeeze while pressed. */
+.molang-inspector :is(.window-pin,.molang-inspector-graph){border-radius:var(--md-sys-shape-corner-full);transition:border-radius var(--tw-spring),background-color .2s var(--md-sys-motion-easing-standard),color .2s var(--md-sys-motion-easing-standard)}
+.molang-inspector :is(.window-pin,.molang-inspector-graph)[aria-pressed=true]{border-radius:12px;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.molang-inspector :is(.window-pin,.molang-inspector-graph)[aria-pressed=true] .material-symbol-icon{font-variation-settings:"FILL" 1,"wght" 400,"GRAD" 0,"opsz" 24}
+.molang-inspector :is(.window-pin,.molang-inspector-graph):active:not(:disabled){border-radius:8px}
+
+/* Extra-small (32px) common buttons: the 监视 / 执行 / 锁定 row. */
+.md-button.is-xs{height:32px;gap:4px;padding:0 12px;transition:border-radius var(--tw-spring),box-shadow .2s var(--md-sys-motion-easing-standard)}
+.md-button.is-xs:has(.material-symbol-icon){padding-left:10px}
+.md-button.is-xs .material-symbol-icon{font-size:20px}
+.md-button.is-xs:active:not(:disabled){border-radius:8px}
+
+/* Expression input: M3 filled text field (floated label, active indicator) + action row. */
+.molang-inspector-input{display:flex;flex-direction:column;gap:8px;margin:0 16px 12px}
+.tool-text-field{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:56px;padding:6px 16px;border-radius:var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small) 0 0;background:var(--md-sys-color-surface-container-highest);box-shadow:inset 0 -1px var(--md-sys-color-on-surface-variant);cursor:text;transition:box-shadow .15s var(--md-sys-motion-easing-standard)}
+.tool-text-field:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface) 8%,var(--md-sys-color-surface-container-highest));box-shadow:inset 0 -1px var(--md-sys-color-on-surface)}
+.tool-text-field:focus-within{box-shadow:inset 0 -2px var(--md-sys-color-primary)}
+.tool-text-field-label{color:var(--md-sys-color-on-surface-variant);font:var(--tw-body-small)}
+.tool-text-field:focus-within .tool-text-field-label{color:var(--md-sys-color-primary)}
+.tool-text-field>input{min-width:0;height:24px;padding:0;border:0;outline:none;background:transparent;color:var(--md-sys-color-on-surface);font:var(--tw-code-medium);caret-color:var(--md-sys-color-primary)}
+.tool-text-field>input::placeholder,.molang-inspector-filter>input::placeholder,.wheel-search-input>input::placeholder{color:var(--md-sys-color-on-surface-variant)}
+.molang-inspector-actions{display:flex;flex-wrap:wrap;gap:8px}
+.molang-inspector-settings[hidden],.molang-inspector-body[hidden],.molang-inspector-input[hidden],.molang-inspector section[hidden]{display:none}
+
+/* Snackbar (M3): transient feedback floating above the opacity bar. */
+.tool-snackbar{position:absolute;left:12px;right:12px;bottom:60px;z-index:4;display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 16px;border-radius:var(--md-sys-shape-corner-extra-small);background:var(--ysm-snackbar-surface);color:var(--ysm-snackbar-on-surface);box-shadow:var(--md-sys-elevation-3);font:var(--tw-body-medium);opacity:0;transform:translateY(8px) scale(.96);transition:opacity .15s linear,transform .25s var(--md-sys-motion-easing-emphasized-decelerate);pointer-events:none}
+.tool-snackbar.is-visible{opacity:1;transform:none}
+.tool-snackbar>.material-symbol-icon{flex:none;font-size:20px;color:var(--ysm-snackbar-accent)}
+.tool-snackbar-text{min-width:0;overflow-wrap:anywhere}
+
+/* Centred state block: M3e loading indicator while connecting, icon + text when empty. */
+.tool-window-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:160px;padding:32px 24px;text-align:center;color:var(--md-sys-color-on-surface-variant)}
+.tool-window-state[hidden]{display:none}
+.tool-window-state .m3-loading{margin:0}
+.tool-window-state-icon{display:grid;place-items:center;width:64px;height:64px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-highest)}
+.tool-window-state-icon .material-symbol-icon{font-size:32px}
+.tool-window-state-text{max-width:280px;margin:0;font:var(--tw-body-medium)}
+
+/* Resize zones of the undecorated desktop window (all edges and corners, invisible). */
+.tool-resize{position:absolute;z-index:6}
+.tool-resize-n,.tool-resize-s{left:16px;right:16px;height:6px;cursor:ns-resize}
+.tool-resize-n{top:0}.tool-resize-s{bottom:0}
+.tool-resize-e,.tool-resize-w{top:16px;bottom:16px;width:6px;cursor:ew-resize}
+.tool-resize-e{right:0}.tool-resize-w{left:0}
+.tool-resize-ne,.tool-resize-nw,.tool-resize-se,.tool-resize-sw{width:16px;height:16px}
+.tool-resize-ne{top:0;right:0;cursor:nesw-resize}.tool-resize-sw{bottom:0;left:0;cursor:nesw-resize}
+.tool-resize-nw{top:0;left:0;cursor:nwse-resize}.tool-resize-se{bottom:0;right:0;cursor:nwse-resize}
+.is-maximized .tool-resize{display:none}
+
+/* Body, sections, lists */
+.molang-inspector-body{position:relative;flex:1;min-height:0;overflow:auto;padding:0 8px 8px}
+.molang-inspector-body h2{margin:12px 8px 4px;color:var(--md-sys-color-primary);font:var(--tw-title-small);letter-spacing:.1px}
 .molang-inspector-vars-head{display:flex;align-items:center;gap:8px}
 .molang-inspector-vars-head h2{flex:1}
-.molang-inspector-filter{display:flex;align-items:center;gap:4px;width:150px;height:32px;margin-top:4px;padding:0 8px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface-variant)}
-.molang-inspector-filter .material-symbol-icon{font-size:18px}
-.molang-inspector-filter>input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--md-sys-color-on-surface);font:12px/16px ui-monospace,Consolas,monospace}
+.molang-inspector-filter{display:flex;align-items:center;gap:4px;width:160px;height:40px;margin-top:8px;padding:0 12px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface-variant);cursor:text}
+.molang-inspector-filter:focus-within{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px}
+.molang-inspector-filter .material-symbol-icon{font-size:20px}
+.molang-inspector-filter>input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--md-sys-color-on-surface);font:var(--tw-code-small)}
 .molang-inspector-list{margin:0;padding:0;list-style:none}
-.molang-inspector-row{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 8px;border-radius:var(--md-sys-shape-corner-small);cursor:pointer}
-.molang-inspector-row:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface) 8%,transparent)}
-.molang-inspector-watch-list .molang-inspector-row{padding-right:0}
-.molang-inspector-key{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--md-sys-color-on-surface);font:12px/16px ui-monospace,Consolas,monospace}
-.molang-inspector-value{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px;border-radius:var(--md-sys-shape-corner-extra-small);color:var(--md-sys-color-on-surface-variant);font:500 12px/20px ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;text-align:right}
+.molang-inspector-row{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 8px;border-radius:var(--md-sys-shape-corner-small);cursor:pointer}
+.molang-inspector-row:hover{background:var(--tw-hover)}
+.molang-inspector-row:has(.molang-inspector-fill:active){background:var(--tw-press)}
+.molang-inspector-row:has(.molang-inspector-fill:focus-visible){outline:3px solid var(--md-sys-color-secondary);outline-offset:-3px}
+/* The clickable part of a row (fills the input): a real button for Tab / Enter / Space. */
+.molang-inspector-fill{flex:1;min-width:0;min-height:40px;display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.molang-inspector-fill:focus-visible{outline:none}
+.molang-inspector-watch-list .molang-inspector-row{padding-right:4px}
+.molang-inspector-key{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--md-sys-color-on-surface);font:var(--tw-code-small)}
+.molang-inspector-value{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px;border-radius:var(--md-sys-shape-corner-extra-small);color:var(--md-sys-color-on-surface-variant);font:var(--tw-code-label);font-variant-numeric:tabular-nums;text-align:right}
 .molang-inspector-watch-list .molang-inspector-value{color:var(--md-sys-color-primary)}
 .molang-inspector-value.is-changed{animation:molang-value-changed .6s var(--md-sys-motion-easing-standard,ease)}
-@keyframes molang-value-changed{from{background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container)}}
-.molang-inspector-remove{width:32px;height:32px;flex-basis:32px}
-.molang-inspector-remove .material-symbol-icon{font-size:18px}
-.molang-inspector-empty{margin:4px 8px;color:var(--md-sys-color-on-surface-variant);font-size:12px;line-height:16px}
+@media (prefers-reduced-motion:reduce){.molang-inspector-value.is-changed{animation:none}}
+.molang-inspector-empty{margin:4px 8px 8px;color:var(--md-sys-color-on-surface-variant);font:var(--tw-body-small)}
 .molang-inspector-empty[hidden]{display:none}
-.molang-inspector-group>summary{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 8px;border-radius:var(--md-sys-shape-corner-small);cursor:pointer;list-style:none;color:var(--md-sys-color-on-surface-variant);font-weight:500}
+/* Expandable groups: chevron at the end (M3 lists), spring turn. */
+.molang-inspector-group>summary{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 8px 0 12px;border-radius:var(--md-sys-shape-corner-small);cursor:pointer;list-style:none;color:var(--md-sys-color-on-surface-variant);font:var(--tw-title-small)}
 .molang-inspector-group>summary::-webkit-details-marker{display:none}
-.molang-inspector-group>summary::before{content:"chevron_right";font:normal 400 18px/1 "Material Symbols Outlined";font-feature-settings:"liga";-webkit-font-feature-settings:"liga";transition:transform .15s}
-.molang-inspector-group[open]>summary::before{transform:rotate(90deg)}
-.molang-inspector-group>summary:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface) 8%,transparent)}
-.molang-inspector-count{margin-left:auto;padding:0 6px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font-size:11px;line-height:16px}
-.molang-inspector-group .molang-inspector-row{padding-left:34px}
-.molang-inspector-footer{position:relative;display:flex;align-items:center;gap:8px;padding:0 24px 0 16px;border-top:1px solid var(--md-sys-color-outline-variant);color:var(--md-sys-color-on-surface-variant);font-size:12px}
+.molang-inspector-group>summary::after{content:"expand_more";flex:none;color:var(--md-sys-color-on-surface-variant);font:normal 400 24px/1 "Material Symbols Outlined";font-feature-settings:"liga";-webkit-font-feature-settings:"liga";transition:transform var(--tw-spring)}
+.molang-inspector-group[open]>summary::after{transform:rotate(180deg)}
+.molang-inspector-group>summary:hover{background:var(--tw-hover)}
+.molang-inspector-group>summary:active{background:var(--tw-press)}
+.molang-inspector-group>summary:focus-visible{outline:3px solid var(--md-sys-color-secondary);outline-offset:-3px}
+.molang-inspector-count{margin-left:auto;min-width:16px;padding:0 6px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font:var(--tw-label-small);text-align:center}
+.molang-inspector-group .molang-inspector-row{padding-left:20px}
+
+/* Opacity bar */
+.molang-inspector-footer{position:relative;display:flex;align-items:center;gap:8px;padding:0 20px 0 16px;border-top:1px solid var(--md-sys-color-outline-variant);color:var(--md-sys-color-on-surface-variant);font:var(--tw-body-small)}
 .molang-inspector-footer .material-symbol-icon{font-size:20px}
 .molang-inspector-footer>.md-range{flex:1}
 .molang-inspector-footer>output{min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion:reduce){.molang-inspector-value.is-changed{animation:none}}
-.molang-inspector-grip{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,var(--md-sys-color-outline) 55%,var(--md-sys-color-outline) 62%,transparent 62%,transparent 72%,var(--md-sys-color-outline) 72%,var(--md-sys-color-outline) 79%,transparent 79%);border-bottom-right-radius:var(--md-sys-shape-corner-large)}
-.is-browser .molang-inspector-grip{display:none}
+
 /* 第 66 节: 锁定, 曲线, 控制器 */
-.molang-inspector-locks[hidden]{display:none}
 .molang-inspector-remove,.molang-inspector-graph,.molang-inspector-var-lock{width:32px;height:32px;flex:0 0 32px}
-.molang-inspector-graph .material-symbol-icon,.molang-inspector-var-lock .material-symbol-icon{font-size:18px}
-.molang-inspector-graph[aria-pressed=true]{color:var(--md-sys-color-primary)}
+.molang-inspector-remove .material-symbol-icon,.molang-inspector-graph .material-symbol-icon,.molang-inspector-var-lock .material-symbol-icon{font-size:20px}
 .molang-inspector-chart{position:relative;height:64px;margin:0 8px 6px;border-radius:var(--md-sys-shape-corner-small);background:var(--md-sys-color-surface-container-lowest);--chart-line:var(--md-sys-color-primary);--chart-zero:var(--md-sys-color-outline-variant)}
 .molang-inspector-chart canvas{display:block;width:100%;height:100%}
 .molang-inspector-chart>span{position:absolute;left:6px;color:var(--md-sys-color-on-surface-variant);font:11px/14px ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;pointer-events:none}
 .molang-inspector-chart-max{top:2px}
 .molang-inspector-chart-min{bottom:2px}
-.molang-inspector-lock-list .molang-inspector-row{padding-right:0;cursor:default}
-.molang-inspector-lock-list .molang-inspector-row>.material-symbol-icon{font-size:18px;color:var(--md-sys-color-primary);font-variation-settings:"FILL" 1,"wght" 400,"GRAD" 0,"opsz" 24}
-.molang-inspector-lock-value{width:88px;height:28px;padding:0 8px;border:1px solid var(--md-sys-color-outline);border-radius:var(--md-sys-shape-corner-extra-small);background:transparent;color:var(--md-sys-color-on-surface);font:12px/16px ui-monospace,Consolas,monospace;text-align:right}
+.molang-inspector-lock-list .molang-inspector-row{padding-right:4px;cursor:default}
+.molang-inspector-lock-list .molang-inspector-row:hover{background:none}
+.molang-inspector-lock-list .molang-inspector-row>.material-symbol-icon{font-size:20px;color:var(--md-sys-color-primary);font-variation-settings:"FILL" 1,"wght" 400,"GRAD" 0,"opsz" 24}
+.molang-inspector-lock-value{width:96px;height:32px;padding:0 8px;border:1px solid var(--md-sys-color-outline);border-radius:var(--md-sys-shape-corner-extra-small);background:transparent;color:var(--md-sys-color-on-surface);font:var(--tw-code-small);text-align:right}
+.molang-inspector-lock-value:hover{border-color:var(--md-sys-color-on-surface)}
 .molang-inspector-lock-value:focus{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px;border-color:transparent}
-.molang-inspector-var-groups .molang-inspector-row{padding-right:0}
-.molang-inspector-var-lock{visibility:hidden}
-.molang-inspector-row:hover>.molang-inspector-var-lock,.molang-inspector-var-lock:focus-visible,.is-locked>.molang-inspector-var-lock{visibility:visible}
+.molang-inspector-var-groups .molang-inspector-row{padding-right:4px}
+/* Hidden lock button stays focusable (opacity, not visibility), so Tab reaches it. */
+.molang-inspector-var-lock{opacity:0;transition:opacity .15s linear}
+.molang-inspector-row:is(:hover,:focus-within)>.molang-inspector-var-lock,.is-locked>.molang-inspector-var-lock{opacity:1}
 .is-locked>.molang-inspector-var-lock{color:var(--md-sys-color-primary)}
 .is-locked>.molang-inspector-var-lock .material-symbol-icon{font-variation-settings:"FILL" 1,"wght" 400,"GRAD" 0,"opsz" 24}
 .molang-inspector-controller>summary{gap:6px}
 .molang-inspector-controller>summary .molang-inspector-key{flex:1 1 auto;font-weight:400}
-.molang-inspector-state{flex:0 1 auto;min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px;border-radius:var(--md-sys-shape-corner-small);background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font:500 12px/20px ui-monospace,Consolas,monospace}
-.molang-inspector-state-time{flex:0 0 auto;min-width:52px;color:var(--md-sys-color-on-surface-variant);font:12px/20px ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;text-align:right}
-.molang-inspector-controller-body{padding:0 0 6px 26px}
-.molang-inspector-clips{display:flex;flex-wrap:wrap;gap:4px;margin:2px 8px 4px}
-.molang-inspector-clip{padding:0 6px;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-small);color:var(--md-sys-color-on-surface);font:11px/18px ui-monospace,Consolas,monospace}
-.molang-inspector-clip.is-inactive{color:var(--md-sys-color-on-surface-variant);opacity:.6;text-decoration:line-through}
+.molang-inspector-state{flex:0 1 auto;min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px;border-radius:var(--md-sys-shape-corner-small);background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font:var(--tw-code-label)}
+.molang-inspector-state-time{flex:0 0 auto;min-width:52px;color:var(--md-sys-color-on-surface-variant);font:400 12px/20px ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;text-align:right}
+.molang-inspector-controller-body{padding:0 0 6px 8px}
+/* Animation clips as M3 outlined chips; an inactive clip uses the disabled colors (38% / 12%). */
+.molang-inspector-clips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 8px 8px}
+.molang-inspector-clip{display:inline-flex;align-items:center;height:32px;padding:0 12px;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-small);color:var(--md-sys-color-on-surface);font:var(--tw-code-small)}
+.molang-inspector-clip.is-inactive{border-color:color-mix(in srgb,var(--md-sys-color-on-surface) 12%,transparent);color:var(--tw-disabled)}
 .molang-inspector-clip.is-missing{border-color:var(--md-sys-color-error);color:var(--md-sys-color-error)}
-.molang-inspector-finished{margin:0 8px 2px;color:var(--md-sys-color-on-surface-variant);font:11px/16px ui-monospace,Consolas,monospace}
+.molang-inspector-finished{margin:0 8px 4px;color:var(--md-sys-color-on-surface-variant);font:var(--tw-code-small)}
 .molang-inspector-finished:empty{display:none}
 .molang-inspector-group .molang-inspector-transition{padding-left:8px}
-.molang-inspector-transition>.material-symbol-icon{font-size:16px;color:var(--md-sys-color-on-surface-variant)}
+.molang-inspector-transition .material-symbol-icon{font-size:18px;color:var(--md-sys-color-on-surface-variant)}
 .molang-inspector-target{flex:0 1 auto;max-width:35%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12px/16px ui-monospace,Consolas,monospace}
 .molang-inspector-transition .molang-inspector-key{color:var(--md-sys-color-on-surface-variant)}
 .molang-inspector-transition.is-true>.molang-inspector-value{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}
-.molang-inspector-transition.is-unchecked{opacity:.6}
+.molang-inspector-transition.is-unchecked>*{opacity:.38}
 /* 第 67 节: 监视器设置 */
 .molang-inspector-settings{flex:1;min-height:0;overflow:auto;padding:0 8px 8px}
-.molang-inspector-settings[hidden],.molang-inspector-body[hidden],.molang-inspector-input[hidden]{display:none}
-.molang-inspector-settings-head{display:flex;align-items:center;gap:4px;min-height:40px}
-.molang-inspector-settings-head h2{margin:0;color:var(--md-sys-color-on-surface);font-size:16px;font-weight:500;line-height:24px}
+.molang-inspector-settings-head{display:flex;align-items:center;gap:4px;min-height:48px}
+.molang-inspector-settings-head h2{margin:0;color:var(--md-sys-color-on-surface);font:var(--tw-title-medium)}
 .molang-inspector-settings .settings-item{padding:12px 8px;border-radius:var(--md-sys-shape-corner-medium)}
-.molang-inspector-settings-button[aria-pressed=true]{color:var(--md-sys-color-primary)}
 .molang-inspector-lock-list .is-driving .molang-inspector-key{color:var(--md-sys-color-primary);font-weight:500}
-.molang-inspector-lock-list .is-driving::after{content:"directions_run";order:-1;font:normal 400 18px/1 "Material Symbols Outlined";font-feature-settings:"liga";-webkit-font-feature-settings:"liga";color:var(--md-sys-color-primary)}
-/* 轮盘搜索 (第 81 节): wheel-search.html reuses the Molang 监视器 window styles. */
-.wheel-search-input>.material-symbol-icon{font-size:20px;color:var(--md-sys-color-on-surface-variant)}
-.wheel-search-input{padding-right:12px}
-.wheel-search-input>input{font-family:var(--md-ref-typeface)}
-.wheel-search-input>input::-webkit-search-cancel-button{cursor:pointer}
-.wheel-search-count{margin:4px 8px;color:var(--md-sys-color-on-surface-variant);font-size:12px;line-height:16px}
+.molang-inspector-lock-list .is-driving::after{content:"directions_run";order:-1;font:normal 400 20px/1 "Material Symbols Outlined";font-feature-settings:"liga";-webkit-font-feature-settings:"liga";color:var(--md-sys-color-primary)}
+
+/* 轮盘搜索 (第 81 节): 56px M3 search bar, segmented result list (combobox + listbox). */
+.wheel-search-input{display:flex;align-items:center;gap:12px;height:56px;margin:0 16px 8px;padding:0 4px 0 16px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface-variant);cursor:text}
+.wheel-search-input:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface) 8%,var(--md-sys-color-surface-container-highest))}
+.wheel-search-input>.material-symbol-icon{flex:none;font-size:24px}
+.wheel-search-input>input{flex:1;min-width:0;height:56px;padding:0;border:0;outline:none;background:transparent;color:var(--md-sys-color-on-surface);font:var(--tw-body-large);caret-color:var(--md-sys-color-primary)}
+.wheel-search-input:not(:has(.wheel-search-clear:not([hidden]))){padding-right:16px}
+.wheel-search-clear{width:40px;height:40px;flex:0 0 40px}
+.wheel-search-clear[hidden]{display:none}
+.wheel-search-count{margin:4px 12px 8px;color:var(--md-sys-color-on-surface-variant);font:var(--tw-body-small)}
 .wheel-search-count:empty{display:none}
-.wheel-search-result{align-items:flex-start;gap:12px;padding:6px 8px;outline:none}
-.wheel-search-result:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px}
-.wheel-search-result.is-selected{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
-.wheel-search-kind{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-primary)}
-.wheel-search-kind .material-symbol-icon{font-size:18px}
-.wheel-search-result.is-missing .wheel-search-kind{color:var(--md-sys-color-on-surface-variant)}
+.wheel-search-results{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
+.wheel-search-result{display:flex;align-items:flex-start;gap:16px;min-height:56px;padding:10px 16px;border-radius:var(--md-sys-shape-corner-extra-small);background:var(--md-sys-color-surface);cursor:pointer;transition:border-radius var(--tw-spring)}
+.wheel-search-result:first-child{border-top-left-radius:var(--md-sys-shape-corner-large);border-top-right-radius:var(--md-sys-shape-corner-large)}
+.wheel-search-result:last-child{border-bottom-left-radius:var(--md-sys-shape-corner-large);border-bottom-right-radius:var(--md-sys-shape-corner-large)}
+.wheel-search-result:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface) 8%,var(--md-sys-color-surface))}
+.wheel-search-result:active{background:color-mix(in srgb,var(--md-sys-color-on-surface) 10%,var(--md-sys-color-surface))}
+/* Highlighted result (aria-activedescendant of the search box): what Enter opens. */
+.wheel-search-result[aria-selected=true]{border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.wheel-search-input:has(input:focus-visible)+.molang-inspector-body .wheel-search-result[aria-selected=true]{outline:3px solid var(--md-sys-color-secondary);outline-offset:-3px}
+.wheel-search-result[aria-selected=true] :is(.wheel-search-label,.wheel-search-id,.wheel-search-path){color:var(--md-sys-color-on-secondary-container)}
+.wheel-search-kind{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}
+.wheel-search-kind .material-symbol-icon{font-size:20px}
+.wheel-search-result.is-missing .wheel-search-kind{background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container)}
 .wheel-search-text{display:flex;flex-direction:column;flex:1;min-width:0}
-.wheel-search-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--md-sys-color-on-surface);font-weight:500}
-.wheel-search-result.is-missing .wheel-search-label{opacity:.6}
-.wheel-search-id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--md-sys-color-on-surface-variant);font:11px/16px ui-monospace,Consolas,monospace}
-.wheel-search-path{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;color:var(--md-sys-color-on-surface-variant);font-size:12px;line-height:16px}
+.wheel-search-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--md-sys-color-on-surface);font:var(--tw-body-large)}
+.wheel-search-id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--md-sys-color-on-surface-variant);font:var(--tw-code-small)}
+.wheel-search-warning{color:var(--md-sys-color-error);font:var(--tw-label-small)}
+.wheel-search-result[aria-selected=true] .wheel-search-warning{color:var(--md-sys-color-on-secondary-container)}
+.wheel-search-path{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;color:var(--md-sys-color-on-surface-variant);font:var(--tw-body-small)}
 .wheel-search-path .wheel-crumb-separator{opacity:.6}
-.wheel-search-page{margin-left:4px;padding:0 6px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-highest);font-size:11px;font-variant-numeric:tabular-nums}
+.wheel-search-page{margin-left:4px;padding:0 6px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-highest);font:var(--tw-label-small);font-variant-numeric:tabular-nums}
+.wheel-search-result mark{border-radius:2px;background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container)}
 /* The clicked result's sector on the action wheel blinks (main page). */
 /* Outranks .wheel-sector>path and the !important fill of .is-playing>path. */
 .wheel-sector>path.wheel-sector-flash{fill:var(--wheel-flash,var(--md-sys-color-primary))!important;stroke:var(--wheel-flash,var(--md-sys-color-primary))!important;stroke-width:2.4;opacity:0;pointer-events:none;animation:wheel-sector-flash .14s ease-in-out 4 alternate}
@@ -1233,41 +1409,38 @@ html.molang-inspector-page.is-browser body{background:var(--md-sys-color-surface
 .about-license img{display:block;height:72px;width:auto}
 .about-license p{margin:0;font:500 14px/20px var(--md-ref-typeface);color:var(--md-sys-color-on-surface-variant)}
 
-/* 独立窗口 (第 62 节): popout.html showing a moved part of the page. */
-html.popout-page,html.popout-page body{margin:0;min-height:100%}
-html.popout-page body{background:var(--md-sys-color-surface)}
-/* Toolbar window: one horizontal row; drop-down menus open below it and the window grows to fit. */
-html.popout-toolbar,html.popout-toolbar body{overflow:hidden;background:var(--md-sys-color-surface-container)}
-html.popout-toolbar .viewer-tools{position:relative!important;inset:auto!important;margin:0!important;width:max-content;max-height:none!important;display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:4px!important;padding:8px 12px!important;direction:ltr!important;transform:none!important;border-radius:0!important;box-shadow:none!important;visibility:visible!important;transition:none!important}
-html.popout-toolbar .viewer-tools .icon-button{width:40px!important;height:40px!important;flex:0 0 40px!important}
-html.popout-toolbar .viewer-tools :is(.hand-item-picker,.texture-picker,.light-picker){position:static!important}
-html.popout-toolbar .texture-picker-trigger{width:40px!important;max-width:none!important;padding:0!important;justify-content:center!important}
-html.popout-toolbar .texture-picker-trigger>.material-symbol-icon:first-child{display:block!important}
-html.popout-toolbar .texture-picker-trigger>#texture-current,html.popout-toolbar .texture-picker-trigger>.material-symbol-icon:not(:first-child),html.popout-toolbar .texture-picker-trigger>svg{display:none!important}
-html.popout-toolbar .viewer-tools :is(.texture-picker-options,.hand-item-menu){left:12px!important;right:auto!important;top:calc(100% + 4px)!important;transform:none!important;transform-origin:top left!important;animation-name:md-menu-in!important;max-width:none!important}
-html.popout-toolbar .viewer-tools .hand-item-menu{max-height:400px}
-html.popout-toolbar .viewer-tools .hand-item-options{flex:1 1 auto;min-height:0}
-/* Cover window: the sidebar fills the window; the card is as large as the height allows. */
-html.popout-cover body{box-sizing:border-box;min-height:100vh;padding:16px;overflow:auto}
-html.popout-cover .model-sidebar{display:block!important;margin:0!important;padding:0!important}
-html.popout-cover .model-sidebar>.cover-card{width:min(100%,calc((100vh - 136px) * 52 / 90))}
-html.popout-cover .cover-actions{width:min(100%,max(300px,calc((100vh - 136px) * 52 / 90)))}
-/* Desktop pop-outs are undecorated: an M3 title bar (drag, minimize, maximize, close) on top. */
-html.popout-framed body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
-.window-titlebar{flex:none;display:flex;align-items:center;gap:2px;height:40px;padding:0 4px 0 12px;user-select:none;background:var(--md-sys-color-surface-container);color:var(--md-sys-color-on-surface-variant)}
-.window-titlebar>.material-symbol-icon{font-size:20px;color:var(--md-sys-color-primary)}
-.window-titlebar h1{flex:1;min-width:0;margin:0 0 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--md-sys-color-on-surface);font:500 14px/20px var(--md-ref-typeface);letter-spacing:.1px}
-.window-titlebar .icon-button{width:36px;height:36px;flex:0 0 36px}
-.window-titlebar .icon-button .material-symbol-icon{font-size:20px}
-.window-titlebar .window-close:hover{background:var(--md-sys-color-error);color:var(--md-sys-color-on-error)}
-.window-titlebar .window-close:hover::before{opacity:0}
-.window-resize-grip{position:fixed;right:0;bottom:0;z-index:50;width:16px;height:16px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,var(--md-sys-color-outline) 55%,var(--md-sys-color-outline) 62%,transparent 62%,transparent 72%,var(--md-sys-color-outline) 72%,var(--md-sys-color-outline) 79%,transparent 79%)}
-html.is-maximized .window-resize-grip{display:none}
-/* 置顶 (图钉) toggle in the 独立窗口 / Molang 监视器 title bars: selected = filled primary pin. */
-.window-pin[aria-pressed=true]{color:var(--md-sys-color-primary)}
-.window-pin[aria-pressed=true] .material-symbol-icon{font-variation-settings:"FILL" 1,"wght" 400,"GRAD" 0,"opsz" 24}
-html.popout-cover.popout-framed body{padding:0}
-html.popout-cover.popout-framed .model-sidebar{flex:1;min-height:0;overflow:auto;padding:16px!important}
-html.popout-cover.popout-framed .model-sidebar>.cover-card{width:min(100%,calc((100vh - 176px) * 52 / 90))}
-html.popout-cover.popout-framed .cover-actions{width:min(100%,max(300px,calc((100vh - 176px) * 52 / 90)))}
-html.popout-toolbar.popout-framed .viewer-tools{flex:none}
+
+/* ---------- 第 117 节: toolbar pop-ups in M3 Expressive ----------
+   Menus (材质 / 手持物品 / ⋮): corner-large container on surface-container-low with 4px padding; items are inset
+   with corner-small state layers; the selected item is tertiary-container with corner-medium.
+   手持物品 / 角色状态 hand choice: the global connected button group (第 118 节).
+   Wheel / model config side sheets: title-large headline. Wheel page bar: a 40px pill.
+   In 3D 视图浮层无阴影 they use the surface-container-highest token instead of a mix with on-surface. */
+:is(.texture-picker-options,.hand-item-menu,.toolbar-overflow-menu){padding:4px;border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface)}
+.hand-item-menu{padding-top:12px;gap:8px}
+:is(.texture-picker-option,.hand-item-option,.toolbar-menu-item){border-radius:var(--md-sys-shape-corner-small);transition:border-radius .2s var(--md-sys-motion-easing-standard),background-color .2s var(--md-sys-motion-easing-standard)}
+:is(.hand-item-option,.toolbar-menu-item)::before{border-radius:inherit}
+:is(.texture-picker-option[aria-selected=true],.hand-item-option[aria-checked=true]){border-radius:var(--md-sys-shape-corner-medium);background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container)}
+.texture-picker-option+.texture-picker-option,.hand-item-option+.hand-item-option,.toolbar-menu-item+.toolbar-menu-item{margin-top:2px}
+.hand-item-hands{margin:0 8px}
+.hand-item-subheader{padding:12px 12px 4px}
+.hand-item-note{margin:4px 12px 8px}
+.toolbar-menu-divider{margin:4px 12px}
+.wheel-settings>header strong{font-size:22px;line-height:28px;font-weight:400;letter-spacing:0}
+.action-wheel-controls{height:40px;padding:0 4px;border-radius:var(--md-sys-shape-corner-full)}
+.action-wheel-controls>button{width:32px;height:32px;flex-basis:32px}
+.wheel-crumb{height:32px;padding:0 10px;line-height:32px;border-radius:var(--md-sys-shape-corner-full)}
+html.flat-viewer #viewer-shell :is(.texture-picker-options,.hand-item-menu,.toolbar-overflow-menu,.wheel-settings,.action-wheel-controls){background:var(--md-sys-color-surface-container-highest)}
+@media (prefers-reduced-motion:reduce){:is(.texture-picker-option,.hand-item-option,.toolbar-menu-item){transition:none}}
+/* 第 117 节: wheel / model config sliders (.material-slider) match the M3e .md-range (第 116 节): 16px track, 4×44 bar
+   handle with 6px gaps, narrowing to 2px while dragged; the value bubble becomes the M3e pill value indicator. */
+.material-slider-track{height:16px}
+.material-slider-inactive{inset:0 0 0 min(100%,calc(var(--thumb-position) + 6px));border-radius:8px}
+.material-slider-active{width:max(0px,calc(var(--range-fill) - 6px));height:16px;border-radius:8px;background:var(--md-sys-color-primary)}
+.material-slider-thumb-knob{width:4px;height:44px;border-radius:2px;background:var(--md-sys-color-primary);box-shadow:none;transition:width .15s var(--md-sys-motion-easing-standard)}
+.material-slider-thumb-knob:before{display:none}
+.material-slider.is-adjusting .material-slider-thumb-knob{width:2px}
+.material-slider:has(.material-slider-input:focus-visible) .material-slider-thumb-knob{outline:2px solid var(--md-sys-color-secondary);outline-offset:2px}
+.range-value-indicator-container{bottom:46px;transform:translateX(-50%)}
+.range-value-bubble{width:auto;min-width:40px;height:32px;padding:0 12px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface);transform-origin:50% 100%;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px}
+.range-value-bubble-text{width:auto;transform:none}

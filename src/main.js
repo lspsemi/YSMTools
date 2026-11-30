@@ -1,6 +1,5 @@
 import './style.css';
-// Must stay the first module import: it patches document listeners/lookups for 独立窗口 (第 62 节).
-import { popOut, isPoppedOut } from './popout.js';
+import './native-feel.js';
 import { setupDesktop } from './desktop.js';
 import { fullscreenState, isAnyFullscreen, onFullscreenChange, setAppFullscreen, setViewerFullscreen } from './fullscreen.js';
 import { setupOpenFiles } from './open-file.js';
@@ -17,6 +16,7 @@ import { logoBadge, setupLogoFavicon } from './app-logo.js';
 import { setupAboutEasterEgg } from './about-easter-egg.js';
 import gplLogoUrl from '../assets/gplv3-logo.svg?url';
 import { CARD_EXPORT_FORMATS, createCardEncoder, mp4Bitrate } from './card-export.js';
+import { setupToolbarOverflow } from './toolbar-overflow.js';
 import { HANDS, collectActionTriggers, collectHoldTriggers, handItemMenu, itemActionClips } from './hand-items.js';
 import { DEFAULT_LIGHTING, LIGHTING_LIMITS, normalizeLighting } from './lighting.js';
 import { PLAY_VIEWS, PlayControl } from './play-control.js';
@@ -48,7 +48,7 @@ const external = 'target="_blank" rel="noopener noreferrer"';
 const source = 'https://alltheysm.st/models';
 // 关于 page (第 72 节).
 const APP_VERSION = __APP_VERSION__;
-const SOURCE_REPOS = [['Codeberg','https://codeberg.org/MioNext/YesSteveModelTestTools']];
+const SOURCE_REPOS = [['GitHub','https://github.com/lspsemi/YSMTools']];
 const minecraftColors={0:'#000000',1:'#0000aa',2:'#00aa00',3:'#00aaaa',4:'#aa0000',5:'#aa00aa',6:'#ffaa00',7:'#aaaaaa',8:'#555555',9:'#5555ff',a:'#55ff55',b:'#55ffff',c:'#ff5555',d:'#ff55ff',e:'#ffff55',f:'#ffffff'};
 function minecraftTextRuns(value){
   const format={color:null,bold:false,italic:false,underline:false,strike:false},runs=[];let buffer='';
@@ -85,8 +85,8 @@ document.querySelector('#app').innerHTML = `
     <div class="breadcrumb"><a href="https://alltheysm.st/models" ${external}>${icon('arrow-left')} ${tr('模型库')}</a><span>/</span><span>${tr('模型详情')}</span><span>/</span><strong id="breadcrumb-model-name"></strong></div>
     <div class="model-layout">
       <aside class="model-sidebar">
-        <div class="cover-card"><img class="cover-layer cover-background" alt="" aria-hidden="true" hidden><div class="cover-wrap"><canvas class="cover" role="img" aria-label="${tr('游戏内封面预览')}" hidden></canvas><span class="cover-badge">${icon('box')} YSM MODEL</span><button class="cover-preview" id="cover-preview">${icon('scan')} ${tr('查看 3D 预览')} ${icon('arrow-up-right')}</button></div><img class="cover-layer cover-foreground" alt="" aria-hidden="true" hidden><h2 class="cover-caption"><span id="cover-title"></span></h2></div>
-        <div class="cover-actions"><div class="card-playback-setting"><button class="md-button tonal" id="card-playback-toggle" type="button" aria-pressed="false" disabled>${icon('pause')} ${tr('暂停')}</button><label for="card-frame-time"><span>${tr('当前帧')}</span><output id="card-frame-time-value" for="card-frame-time">${tr('0.00 秒')}</output><input id="card-frame-time" class="md-range" type="range" min="0" max="5" step="0.01" value="0" aria-label="${tr('封面当前帧')}"></label></div><button class="md-button filled save-card-button" id="save-card-button" type="button" disabled>${icon('download')} ${tr('保存封面')}</button><button class="md-button tonal" id="export-card-button" type="button" disabled>${materialIcon('animation')} ${tr('导出动图')}</button></div>
+        <div class="cover-card"><img class="cover-layer cover-background" alt="" aria-hidden="true" hidden><div class="cover-wrap"><canvas class="cover" role="img" aria-label="${tr('游戏内封面预览')}" hidden></canvas><span class="cover-badge">${icon('box')} YSM MODEL</span><button class="cover-preview" id="cover-preview">${icon('scan')} ${tr('查看 3D 预览')} ${icon('arrow-up-right')}</button></div><img class="cover-layer cover-foreground" alt="" aria-hidden="true" hidden><h2 class="cover-caption"><span id="cover-title"></span></h2><div class="cover-empty"><span class="cover-empty-icon">${materialIcon('accessibility_new')}</span><strong>${tr('未加载模型')}</strong><span>${tr('把模型文件拖到窗口里，或从模型库中选择')}</span><div class="cover-empty-actions"><button class="md-button filled" id="cover-import-button" type="button">${materialIcon('upload_file')} ${tr('导入模型')}</button><button class="md-button text" id="cover-library-button" type="button">${tr('模型库')}</button></div></div></div>
+        <div class="cover-actions"><div class="card-playback-setting" role="group" aria-label="${tr('封面播放')}"><button class="card-play-toggle" id="card-playback-toggle" type="button" aria-pressed="false" disabled>${icon('pause')}</button><div class="card-frame"><div class="card-frame-head"><label for="card-frame-time">${tr('时间')}</label><output id="card-frame-time-value" for="card-frame-time">—</output></div><input id="card-frame-time" class="md-range" type="range" min="0" max="5" step="0.01" value="0" aria-label="${tr('封面动画时间')}"></div></div><div class="cover-export-group" role="group" aria-label="${tr('保存与导出')}"><button class="md-button filled save-card-button" id="save-card-button" type="button" disabled>${icon('download')} ${tr('保存封面')}</button><button class="md-button outlined" id="export-card-button" type="button" disabled>${materialIcon('gif_box')} ${tr('导出动图')}</button></div></div>
         <div class="sidebar-meta"><span>${tr('适用模组')}</span><strong>Yes Steve Model</strong></div>
         <p class="sidebar-note">${icon('info')} ${tr('模型及作者信息来自导入的模型包')}</p>
       </aside>
@@ -103,87 +103,86 @@ document.querySelector('#app').innerHTML = `
         <div id="settings-panel" class="settings-panel sheet-page" hidden>
           <section class="detail-section"><div class="section-title"><h2>${materialIcon('palette')} ${tr('外观')}</h2><span>${tr('界面配色与动效')}</span></div>
             <div class="settings-list">
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('自动取色')}</strong><span>${tr('根据所加载模型贴图的颜色动态调整整个界面的配色，增强沉浸感。取色在后台进行，不影响模型加载和浏览。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-dynamic-color" aria-label="${tr('自动取色')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('自动取色')}</strong><span>${tr('按模型贴图的颜色给界面换配色。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-dynamic-color" aria-label="${tr('自动取色')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <div class="settings-status" id="dynamic-color-status" role="status">${materialIcon('colorize')}<span class="settings-status-text"></span></div>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘按钮动效')}</strong><span>${tr('点击动作轮盘的扇区时，扇区快速按下并回位。系统开启“减少动画”时不播放。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-bounce" aria-label="${tr('轮盘按钮动效')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘拖动手柄')}</strong><span>${tr('在动作轮盘左上角显示手柄，拖动可移动轮盘在 3D 视图中的位置，双击手柄回到中间。关闭后轮盘回到中间。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-drag" aria-label="${tr('轮盘拖动手柄')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('配置界面动效')}</strong><span>${tr('点击动作轮盘扇区的齿轮时，配置界面从右侧滑入，先快后慢。系统开启“减少动画”时不播放。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-settings-motion" aria-label="${tr('配置界面动效')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('弹出窗口过冲')}</strong><span>${tr('详情、设置面板、轮盘配置界面、工具栏菜单和对话框弹出时略微冲过头再回弹，关闭前先向反方向蓄力。系统开启“减少动画”时不播放。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-panel-overshoot" aria-label="${tr('弹出窗口过冲')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <div class="settings-item settings-range" data-overshoot-option><span class="settings-item-text"><strong id="setting-overshoot-in-label">${tr('滑入过冲量')}</strong><span>${tr('打开时冲过停靠位置的距离（菜单按比例缩放），0 为不过冲。')}</span></span><div><output id="setting-overshoot-in-value" for="setting-overshoot-in">14 px</output><input id="setting-overshoot-in" class="md-range" type="range" min="0" max="48" step="1" value="14" aria-labelledby="setting-overshoot-in-label"></div></div>
-              <div class="settings-item settings-range" data-overshoot-option><span class="settings-item-text"><strong id="setting-overshoot-out-label">${tr('滑出过冲量')}</strong><span>${tr('关闭时先向反方向移动的距离（菜单按比例缩放），0 为不过冲。')}</span></span><div><output id="setting-overshoot-out-value" for="setting-overshoot-out">10 px</output><input id="setting-overshoot-out" class="md-range" type="range" min="0" max="48" step="1" value="10" aria-labelledby="setting-overshoot-out-label"></div></div>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('3D 视图浮层无阴影')}</strong><span>${tr('关闭 3D 视图中状态标签、菜单、面板、轮盘等弹出内容的阴影，改用更深的底色区分前景和背景，看起来更扁平。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-flat-viewer" aria-label="${tr('3D 视图浮层无阴影')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘声音图标')}</strong><span>${tr('在会播放声音的轮盘扇区上显示一个扬声器图标。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-sound-icon" aria-label="${tr('轮盘声音图标')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘按钮动效')}</strong><span>${tr('点扇区时会有按下回弹的效果。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-bounce" aria-label="${tr('轮盘按钮动效')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘拖动手柄')}</strong><span>${tr('拖动手柄移动轮盘，双击回到中间。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-drag" aria-label="${tr('轮盘拖动手柄')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('配置界面动效')}</strong><span>${tr('点齿轮时，配置界面从右边滑进来。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-settings-motion" aria-label="${tr('配置界面动效')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('弹出窗口过冲')}</strong><span>${tr('面板和菜单弹出时稍微冲过头再弹回来。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-panel-overshoot" aria-label="${tr('弹出窗口过冲')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <div class="settings-item settings-range" data-overshoot-option><span class="settings-item-text"><strong id="setting-overshoot-in-label">${tr('滑入过冲量')}</strong><span>${tr('打开时冲过头多少，0 为不冲。')}</span></span><div><output id="setting-overshoot-in-value" for="setting-overshoot-in">14 px</output><input id="setting-overshoot-in" class="md-range" type="range" min="0" max="48" step="1" value="14" aria-labelledby="setting-overshoot-in-label"></div></div>
+              <div class="settings-item settings-range" data-overshoot-option><span class="settings-item-text"><strong id="setting-overshoot-out-label">${tr('滑出过冲量')}</strong><span>${tr('关闭前先往回退多少，0 为不退。')}</span></span><div><output id="setting-overshoot-out-value" for="setting-overshoot-out">10 px</output><input id="setting-overshoot-out" class="md-range" type="range" min="0" max="48" step="1" value="10" aria-labelledby="setting-overshoot-out-label"></div></div>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('3D 视图浮层无阴影')}</strong><span>${tr('去掉浮层阴影，换成深一点的底色，更扁平。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-flat-viewer" aria-label="${tr('3D 视图浮层无阴影')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘声音图标')}</strong></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-sound-icon" aria-label="${tr('轮盘声音图标')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
             </div>
           </section>
-          <section class="detail-section"><div class="section-title"><h2>${materialIcon('light_mode')} ${tr('预览光照')}</h2><span>${tr('模拟游戏的光照等级，只影响“预览 3D”视图；灯光方向、曝光等在工具栏“光照调节”中')}</span></div>
+          <section class="detail-section"><div class="section-title"><h2>${materialIcon('light_mode')} ${tr('预览光照')}</h2><span>${tr('只影响“预览 3D”，灯光方向等在工具栏“光照调节”里改')}</span></div>
             <div class="settings-list">
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('发光图层')}</strong><span>${tr('名称以 ysmGlow 开头的部件按游戏规则始终以最高亮度显示，不受环境亮度影响。环境亮度为 15 时与其他部件看起来相同，调低环境亮度即可看到发光效果。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-glow" aria-label="${tr('发光图层')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <div class="settings-item settings-range"><span class="settings-item-text"><strong id="setting-light-level-label">${tr('环境亮度')}</strong><span>${tr('模拟游戏中的光照等级（0 ~ 15）：15 为白天露天，0 为无光的洞穴。按原版光照贴图曲线压暗普通部件。')}</span></span><div><output id="setting-light-level-value" for="setting-light-level">${tr('15 级')}</output><input id="setting-light-level" class="md-range" type="range" min="0" max="15" step="1" value="15" aria-labelledby="setting-light-level-label"></div></div><div class="settings-item settings-range"><span class="settings-item-text"><strong id="setting-background-dim-label">${tr('背景压暗')}</strong><span>${tr('把 3D 视图的背景逐渐压暗，100% 为纯黑。深色场景下可衬托发光部件和泛光；截图背景始终透明，不受影响。')}</span></span><div><output id="setting-background-dim-value" for="setting-background-dim">0%</output><input id="setting-background-dim" class="md-range" type="range" min="0" max="100" step="1" value="0" aria-labelledby="setting-background-dim-label"></div></div><label class="settings-item"><span class="settings-item-text"><strong>${tr('显示网格')}</strong><span>${tr('在 3D 视图中显示地面网格。关闭后视野更干净；截图和封面始终不含网格。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-grid" aria-label="${tr('显示网格')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('发光图层')}</strong><span>${tr('ysmGlow 开头的部件始终最亮，调低环境亮度才看得出来。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-glow" aria-label="${tr('发光图层')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <div class="settings-item settings-range"><span class="settings-item-text"><strong id="setting-light-level-label">${tr('环境亮度')}</strong><span>${tr('15 是白天露天，0 是漆黑的洞穴。')}</span></span><div><output id="setting-light-level-value" for="setting-light-level">${tr('15 级')}</output><input id="setting-light-level" class="md-range" type="range" min="0" max="15" step="1" value="15" aria-labelledby="setting-light-level-label"></div></div><div class="settings-item settings-range"><span class="settings-item-text"><strong id="setting-background-dim-label">${tr('背景压暗')}</strong><span>${tr('100% 为纯黑，截图背景不受影响。')}</span></span><div><output id="setting-background-dim-value" for="setting-background-dim">0%</output><input id="setting-background-dim" class="md-range" type="range" min="0" max="100" step="1" value="0" aria-labelledby="setting-background-dim-label"></div></div><label class="settings-item"><span class="settings-item-text"><strong>${tr('显示网格')}</strong><span>${tr('截图和封面里不会有网格。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-grid" aria-label="${tr('显示网格')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
             </div>
           </section>
-          <section class="detail-section"><div class="section-title"><h2>${materialIcon('build')} ${tr('工具栏')}</h2><span>${tr('选择“预览 3D”工具栏中显示的按钮，关闭不常用的按钮可让界面更简洁')}</span></div>
+          <section class="detail-section"><div class="section-title"><h2>${materialIcon('build')} ${tr('工具栏')}</h2><span>${tr('关掉不常用的按钮，界面更清爽')}</span></div>
             <div class="settings-list">
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('导出轮盘图片')}</strong><span>${tr('在工具栏显示“导出轮盘图片”按钮，把模型的动作轮盘和设置面板导出为一张总览图或多页文件（导出格式见下方“轮盘导出”）。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-wheel-export" aria-label="${tr('导出轮盘图片')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('模型配置')}</strong><span>${tr('在工具栏显示“模型配置”按钮：按轮盘路径查看所有设置面板的当前值，保存、导入、导出、重置整个模型的配置，并可把每个设置面板导出为图片。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-model-config" aria-label="${tr('模型配置')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('手持物品')}</strong><span>${tr('在工具栏显示“手持物品”按钮，为主手和副手选择物品，以触发模型的手持动画（剑、盾、弓、TaCZ 枪械等）。关闭后两手恢复为空手。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-hand-items" aria-label="${tr('手持物品')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('截图按钮')}</strong><span>${tr('在 3D 视图右侧的工具栏显示截图按钮。关闭后全屏时仍可按 F2 截图。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-screenshot" aria-label="${tr('截图按钮')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('静音按钮')}</strong><span>${tr('在工具栏显示静音按钮，点击后模型的声音全部静音（默认不静音）。静音时模型播放声音，模型状态面板显示带 × 的扬声器。关闭按钮会取消静音。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-mute" aria-label="${tr('静音按钮')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('光照调节')}</strong><span>${tr('在工具栏显示“光照调节”按钮，调整主光方向、强度、颜色、环境光、曝光、电影色调与泛光，并可显示光源位置标记。关闭按钮不会重置已调好的光照。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-lighting" aria-label="${tr('光照调节')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('角色状态')}</strong><span>${tr('在工具栏显示“角色状态”按钮，设置生命值、饥饿值、盔甲、药水效果、天气和群系，触发模型脚本中对应的效果（如低血量姿势、雨天雨伞、穿戴盔甲时隐藏衣物）。关闭后恢复为默认状态。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-status" aria-label="${tr('角色状态')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('模型状态面板')}</strong><span>${tr('在 3D 视图顶部显示模型当前的动作；播放声音时显示扬声器，操控模式下另外显示跑、跳、飞行、鞘翅滑翔和游泳的指示器。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-model-status" aria-label="${tr('模型状态面板')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('导出轮盘图片')}</strong><span>${tr('把轮盘和设置面板导出成图片。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-wheel-export" aria-label="${tr('导出轮盘图片')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('模型配置')}</strong><span>${tr('查看、保存、导入或重置模型的全部配置。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-model-config" aria-label="${tr('模型配置')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('手持物品')}</strong><span>${tr('给模型手上拿东西，看手持动画。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-hand-items" aria-label="${tr('手持物品')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('截图按钮')}</strong><span>${tr('关掉后全屏时仍能按 F2 截图。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-screenshot" aria-label="${tr('截图按钮')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('静音按钮')}</strong><span>${tr('关掉按钮会取消静音。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-mute" aria-label="${tr('静音按钮')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('光照调节')}</strong><span>${tr('调灯光、曝光和泛光。关掉按钮不会重置光照。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-lighting" aria-label="${tr('光照调节')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('角色状态')}</strong><span>${tr('改血量、盔甲、天气等，看模型对应的反应。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-status" aria-label="${tr('角色状态')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('模型状态面板')}</strong><span>${tr('在 3D 视图顶部显示当前动作和状态。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-model-status" aria-label="${tr('模型状态面板')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
             </div>
           </section>
-          <section class="detail-section"><div class="section-title"><h2>${materialIcon('select_window')} ${tr('窗口')}</h2><span>${tr('独立窗口与启动窗口')}</span></div>
+          <section class="detail-section"><div class="section-title"><h2>${materialIcon('select_window')} ${tr('窗口')}</h2><span>${tr('启动窗口')}</span></div>
             <div class="settings-list">
-              <button class="settings-item settings-nav" id="settings-popout-open" type="button" aria-haspopup="true" data-subpage="settings-popout-page"><span class="settings-item-text"><strong>${tr('独立窗口')}</strong><span id="settings-popout-summary"></span></span>${materialIcon('chevron_right')}</button>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('启动窗口')}</strong><span>${tr('启动软件时先播放一个小窗口：Logo 垫在不断变形的 Expressive 形状上，下方显示版本号和进度条。播放时长结束后才启动主窗口，启动窗口随之淡出。关闭后主窗口直接启动。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-splash-window" aria-label="${tr('启动窗口')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <div class="settings-item settings-range" data-splash-option><span class="settings-item-text"><strong id="setting-splash-seconds-label">${tr('播放时长')}</strong><span>${tr('启动窗口播放多久后启动主窗口，最长 20 秒。')}</span></span><div><output id="setting-splash-seconds-value" for="setting-splash-seconds">${tr('{0} 秒', '3')}</output><input id="setting-splash-seconds" class="md-range" type="range" min="1" max="20" step="1" value="3" aria-labelledby="setting-splash-seconds-label"></div></div>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('启动窗口')}</strong><span>${tr('启动时先放一段开场动画。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-splash-window" aria-label="${tr('启动窗口')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <div class="settings-item settings-range" data-splash-option><span class="settings-item-text"><strong id="setting-splash-seconds-label">${tr('播放时长')}</strong><span>${tr('最长 20 秒。')}</span></span><div><output id="setting-splash-seconds-value" for="setting-splash-seconds">${tr('{0} 秒', '3')}</output><input id="setting-splash-seconds" class="md-range" type="range" min="1" max="20" step="1" value="3" aria-labelledby="setting-splash-seconds-label"></div></div>
               <div class="settings-status" id="splash-window-status" role="status">${materialIcon('rocket_launch')}<span class="settings-status-text">${'__TAURI_INTERNALS__' in window?tr('更改在下次启动软件时生效。'):tr('网页版没有启动窗口，可以预览效果。')}</span><button class="md-button text" id="splash-window-preview" type="button">${tr('预览')}</button></div>
             </div>
           </section>
-          <section class="detail-section"><div class="section-title"><h2>${materialIcon('arrow_selector_tool')} ${tr('操控')}</h2><span>${tr('操控模式：在“预览 3D”中用鼠标和键盘像游戏里一样控制模型（WASD 移动、空格跳跃、双击 W 疾跑、双击空格飞行、Z 轮盘）')}</span></div>
+          <section class="detail-section"><div class="section-title"><h2>${materialIcon('sports_esports')} ${tr('操控')}</h2><span>${tr('像在游戏里一样用键鼠操控模型')}</span></div>
             <div class="settings-list">
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('操控按钮')}</strong><span>${tr('在工具栏显示“操控模式”按钮。点击后画面捕获鼠标和键盘，按 Esc 释放鼠标，再按一次按钮退出。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-play-control" aria-label="${tr('操控按钮')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('按键显示')}</strong><span>${tr('操控模式下在 3D 视图左边缘中间显示键盘和鼠标，按下的键会点亮，适合录屏演示。按 F1 隐藏界面时仍然显示。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-play-keys" aria-label="${tr('按键显示')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <div class="settings-item settings-range"><span class="settings-item-text"><strong id="setting-mouse-sensitivity-label">${tr('光标灵敏度')}</strong><span>${tr('操控模式下鼠标移动时视角转动的快慢，100% 为默认值。')}</span></span><div><output id="setting-mouse-sensitivity-value" for="setting-mouse-sensitivity">100%</output><input id="setting-mouse-sensitivity" class="md-range" type="range" min="10" max="300" step="10" value="100" aria-labelledby="setting-mouse-sensitivity-label"></div></div>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('操控按钮')}</strong><span>${tr('按 Esc 放开鼠标，再点一次按钮退出。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-play-control" aria-label="${tr('操控按钮')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('按键显示')}</strong><span>${tr('在画面左边显示按下的键，适合录屏。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-play-keys" aria-label="${tr('按键显示')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <div class="settings-item settings-range"><span class="settings-item-text"><strong id="setting-mouse-sensitivity-label">${tr('光标灵敏度')}</strong></span><div><output id="setting-mouse-sensitivity-value" for="setting-mouse-sensitivity">100%</output><input id="setting-mouse-sensitivity" class="md-range" type="range" min="10" max="300" step="10" value="100" aria-labelledby="setting-mouse-sensitivity-label"></div></div>
             </div>
           </section>
-          <section class="detail-section"><div class="section-title"><h2>${materialIcon('speed')} ${tr('性能')}</h2><span>${tr('排查卡顿或比较不同模型、光照设置的渲染开销')}</span></div>
+          <section class="detail-section"><div class="section-title"><h2>${materialIcon('speed')} ${tr('性能')}</h2><span>${tr('看看渲染卡不卡')}</span></div>
             <div class="settings-list">
-              <label class="settings-item"><span class="settings-item-text"><strong>Benchmark</strong><span>${tr('在“预览 3D”视图左上角叠加实时帧率与帧率波动折线图（虚线为 60 / 30 FPS），并显示平均、1% 低帧、最低 / 最高帧率、CPU 帧耗时、绘制调用次数、三角面数、内存、渲染分辨率与显卡。只显示在画面上，不会出现在截图中。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-benchmark" aria-label="Benchmark"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('解除帧率上限')}</strong><span>${tr('默认情况下 3D 视图的帧率不超过显示器刷新率（垂直同步）。开启后立即改为尽可能快地连续渲染，可配合 Benchmark 测出真实渲染能力（屏幕上能看到的帧数仍受刷新率限制）；显卡和处理器会满负荷运行，耗电与风扇噪音明显增加。桌面版重启后还会关闭垂直同步以进一步提高帧率，此时画面可能出现撕裂。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-uncapped-fps" aria-label="${tr('解除帧率上限')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>Benchmark</strong><span>${tr('在画面左上角显示帧率等性能数据，不会出现在截图里。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-benchmark" aria-label="Benchmark"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('解除帧率上限')}</strong><span>${tr('用来测极限性能。显卡会满负荷跑，更费电、风扇更响。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-uncapped-fps" aria-label="${tr('解除帧率上限')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
               <div class="settings-status" id="uncapped-fps-status" role="status" hidden>${materialIcon('restart_alt')}<span class="settings-status-text"></span><button class="md-button text" id="uncapped-fps-restart" type="button">${tr('立即重启')}</button></div>
             </div>
           </section>
           <section class="detail-section"><div class="section-title"><h2>${materialIcon('search')} ${tr('搜索')}</h2><span>${tr('在独立窗口中查找模型内容')}</span></div>
             <div class="settings-list">
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘搜索')}</strong><span>${tr('打开一个独立的系统窗口（可拖出主窗口、调整大小），按名称搜索动作轮盘中的动作、子分类和设置面板，并显示它所在的轮盘路径和页码。点击搜索结果会自动打开轮盘、翻到对应页面并闪烁该分区。窗口底部的滑条可调节整个窗口的透明度。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-search" aria-label="${tr('轮盘搜索')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('轮盘搜索')}</strong><span>${tr('按名字搜轮盘里的动作和设置，点结果直接跳过去。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-search" aria-label="${tr('轮盘搜索')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
             </div>
           </section>
           <section class="detail-section"><div class="section-title"><h2>${materialIcon('function')} ${tr('模型调试')}</h2><span>${tr('不进游戏也能检查模型的 Molang 逻辑')}</span></div>
             <div class="settings-list">
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('Molang 监视器')}</strong><span>${tr('打开一个独立的系统窗口（可拖出主窗口、调整大小），实时显示“预览 3D”中模型的 Molang 变量（v. / ctrl. / ysm. / q.）和自定义表达式的值，也可以执行赋值语句（例如 v.mode = 2）。窗口底部的滑条可调节整个窗口的透明度。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-molang-inspector" aria-label="${tr('Molang 监视器')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('Molang 监视器')}</strong><span>${tr('实时查看和修改模型的 Molang 变量。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-molang-inspector" aria-label="${tr('Molang 监视器')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
             </div>
           </section>
-          <section class="detail-section"><div class="section-title"><h2>${materialIcon('branding_watermark')} ${tr('截图水印')}</h2><span>${tr('截图时在画面上平铺文字水印，封面与轮盘导出不受影响')}</span></div>
+          <section class="detail-section"><div class="section-title"><h2>${materialIcon('branding_watermark')} ${tr('截图水印')}</h2><span>${tr('只加在截图上，封面和轮盘导出不受影响')}</span></div>
             <div class="settings-list" id="watermark-settings">
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('添加水印')}</strong><span>${tr('开启后截图会铺满斜向重复的水印文字；文字为空时不添加。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-watermark" aria-label="${tr('添加水印')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item settings-field" data-watermark-option><span class="settings-item-text"><strong>${tr('水印文字')}</strong><span>${tr('最多 40 个字符。')}</span></span><span class="md-outlined-field"><input id="watermark-text" type="text" maxlength="40" placeholder=" " autocomplete="off"><span>${tr('水印文字')}</span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('添加水印')}</strong></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-watermark" aria-label="${tr('添加水印')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item settings-field" data-watermark-option><span class="settings-item-text"><strong>${tr('水印文字')}</strong></span><span class="md-outlined-field"><input id="watermark-text" type="text" maxlength="40" placeholder=" " autocomplete="off"><span>${tr('水印文字')}</span></span></label>
               <label class="settings-item" data-watermark-option><span class="settings-item-text"><strong>${tr('文字颜色')}</strong><span>${tr('浅色背景下建议改用深色。')}</span></span><span class="md-color"><input id="watermark-color" type="color" value="#ffffff" aria-label="${tr('水印文字颜色')}"></span></label>
-              <div class="settings-item settings-range" data-watermark-option><span class="settings-item-text"><strong id="watermark-opacity-label">${tr('不透明度')}</strong><span>${tr('数值越小水印越淡。')}</span></span><div><output id="watermark-opacity-value" for="watermark-opacity">20%</output><input id="watermark-opacity" class="md-range" type="range" min="0" max="100" value="20" aria-labelledby="watermark-opacity-label"></div></div>
+              <div class="settings-item settings-range" data-watermark-option><span class="settings-item-text"><strong id="watermark-opacity-label">${tr('不透明度')}</strong></span><div><output id="watermark-opacity-value" for="watermark-opacity">20%</output><input id="watermark-opacity" class="md-range" type="range" min="0" max="100" value="20" aria-labelledby="watermark-opacity-label"></div></div>
             </div>
           </section>
-          <section class="detail-section"><div class="section-title"><h2>${materialIcon('badge')} ${tr('封面')}</h2><span>${tr('左侧实时封面与“保存封面”使用以下设置')}</span></div>
+          <section class="detail-section"><div class="section-title"><h2>${materialIcon('badge')} ${tr('封面')}</h2><span>${tr('左侧封面和“保存封面”用的设置')}</span></div>
             <div class="settings-list">
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('显示左侧封面')}</strong><span>${tr('关闭后隐藏左侧整栏（封面、播放控制、保存封面、导出动图），封面完全不渲染，节省性能。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-cover" aria-label="${tr('显示左侧封面')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('选中与悬停边框')}</strong><span>${tr('在左侧封面外侧画一圈边框：选中封面时显示主题主色边框，鼠标经过时显示另一种颜色的边框。关闭后只在用键盘切换焦点时显示焦点框。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-cover-outline" aria-label="${tr('选中与悬停边框')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <div class="settings-item settings-range"><span class="settings-item-text"><strong id="setting-card-warmup-label">${tr('预热时间')}</strong><span>${tr('封面开始播放前，先在第一帧运行物理与动画控制器的时间。设为 0 与游戏刚打开模型界面时一致（飘带等物理部件会从无到有地出现）；部件出现较慢的模型可以调大。修改后封面从头播放（暂停时停留在当前帧）。')}</span></span><div><output id="setting-card-warmup-value" for="setting-card-warmup">${tr('1.0 秒')}</output><input id="setting-card-warmup" class="md-range" type="range" min="0" max="5" step="0.5" value="1" aria-labelledby="setting-card-warmup-label"></div></div>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('显示左侧封面')}</strong><span>${tr('关掉后隐藏整个左栏，更省性能。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-show-cover" aria-label="${tr('显示左侧封面')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('选中与悬停边框')}</strong><span>${tr('选中或鼠标经过封面时显示边框。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-cover-outline" aria-label="${tr('选中与悬停边框')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <div class="settings-item settings-range"><span class="settings-item-text"><strong id="setting-card-warmup-label">${tr('预热时间')}</strong><span>${tr('封面播放前先让物理和动画跑一会儿。部件出现慢的模型可以调大。')}</span></span><div><output id="setting-card-warmup-value" for="setting-card-warmup">${tr('1.0 秒')}</output><input id="setting-card-warmup" class="md-range" type="range" min="0" max="5" step="0.5" value="1" aria-labelledby="setting-card-warmup-label"></div></div>
             </div>
           </section>
-          <section class="detail-section"><div class="section-title"><h2>${materialIcon('account_tree')} ${tr('轮盘导出')}</h2><span>${tr('工具栏“导出轮盘图片”按钮使用以下设置')}</span></div>
+          <section class="detail-section"><div class="section-title"><h2>${materialIcon('account_tree')} ${tr('轮盘导出')}</h2><span>${tr('“导出轮盘图片”用的设置')}</span></div>
             <div class="settings-list">
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('分页导出')}</strong><span>${tr('轮盘很多时按 A4 竖版分成多页，卡片不会被切开；跨页的连线用编号和“→ 第 N 页”“来自第 N 页”标出。关闭时导出为一张长图。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-paged" aria-label="${tr('分页导出')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <div class="settings-item radio-setting settings-choice" id="setting-wheel-format" role="radiogroup" aria-labelledby="setting-wheel-format-label"><span class="settings-item-text"><strong id="setting-wheel-format-label">${tr('分页格式')}</strong><span>${tr('多页 PDF 保存为一个文件；多张 PNG 保存到所选文件夹，文件名按页码编号。')}</span></span><div><label><input type="radio" name="setting-wheel-format" value="pdf"><span>${tr('多页 PDF')}</span></label><label><input type="radio" name="setting-wheel-format" value="png"><span>${tr('多张 PNG')}</span></label></div></div>
+              <label class="settings-item"><span class="settings-item-text"><strong>${tr('分页导出')}</strong><span>${tr('按 A4 分页导出，关掉则导出一张长图。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-wheel-paged" aria-label="${tr('分页导出')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
+              <div class="settings-item settings-choice" id="setting-wheel-format" role="radiogroup" aria-labelledby="setting-wheel-format-label"><span class="settings-item-text"><strong id="setting-wheel-format-label">${tr('分页格式')}</strong></span><div class="md-segmented"><label><input type="radio" name="setting-wheel-format" value="pdf"><span>${tr('多页 PDF')}</span></label><label><input type="radio" name="setting-wheel-format" value="png"><span>${tr('多张 PNG')}</span></label></div></div>
             </div>
           </section>
           <section class="detail-section"><div class="section-title"><h2>${materialIcon('info')} ${tr('关于')}</h2><span>${tr('版本、开源地址与许可证')}</span></div>
@@ -207,18 +206,10 @@ document.querySelector('#app').innerHTML = `
               <p>${tr('自豪的使用 GPL v3开源')}</p>
             </div>
           </section>
-          <section class="settings-subpage" id="settings-popout-page" aria-labelledby="settings-popout-title" hidden>
-            <header class="settings-subpage-header"><button class="icon-button" id="settings-popout-back" type="button" title="${tr('返回')}" aria-label="${tr('返回')}">${materialIcon('arrow_back')}</button><h2 id="settings-popout-title">${tr('独立窗口')}</h2></header>
-            <p class="settings-subpage-intro">${tr('开启后对应的界面会移到一个单独的系统窗口中，可以拖到主窗口外面；关闭该窗口或关闭开关即放回原处。')}</p>
-            <div class="settings-list">
-              <label class="settings-item"><span class="settings-item-text"><strong>${tr('工具栏独立窗口')}</strong><span>${tr('把“预览 3D”右侧的工具栏放进一个横向的小窗口。手持物品、材质等菜单在小窗口下方展开，窗口会随之变高。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-popout-toolbar" aria-label="${tr('工具栏独立窗口')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-              <label class="settings-item" id="setting-popout-cover-row"><span class="settings-item-text"><strong>${tr('封面独立窗口')}</strong><span>${tr('把左侧的封面、播放控制、保存封面与导出动图放进单独的窗口，主界面的 3D 视图随之加宽。需要先在“封面”中打开“显示左侧封面”。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" id="setting-popout-cover" aria-label="${tr('封面独立窗口')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
-            </div>
-          </section>
         </div>
         </div></dialog>
         <div id="preview-panel">
-          <div class="viewer-shell" id="viewer-shell"><div id="viewport"><canvas id="scene" aria-label="${tr('三维模型预览，拖动旋转，滚轮缩放')}"></canvas><div class="loading-state" id="loading-state">${loadingIndicatorHtml()}<strong>${tr('正在准备模型')}</strong><span>${tr('加载几何、贴图与动画…')}</span></div><div class="light-panel" id="light-panel" role="dialog" aria-label="${tr('光照调节')}" hidden><header><strong>${tr('光照调节')}</strong><button class="icon-button light-marker-toggle" id="light-marker" type="button" aria-pressed="false" title="${tr('显示光源标记')}" aria-label="${tr('显示光源标记')}">${materialIcon('lightbulb')}</button><button class="md-button text" id="light-reset" type="button">${tr('恢复默认')}</button></header><div class="light-subheader">${tr('主光')}</div><label class="light-row" for="light-azimuth"><span>${tr('水平方向')}</span><output id="light-azimuth-value" for="light-azimuth"></output><input id="light-azimuth" class="md-range" type="range" data-light="azimuth"></label><label class="light-row" for="light-elevation"><span>${tr('高度角')}</span><output id="light-elevation-value" for="light-elevation"></output><input id="light-elevation" class="md-range" type="range" data-light="elevation"></label><label class="light-row" for="light-intensity"><span>${tr('强度')}</span><output id="light-intensity-value" for="light-intensity"></output><input id="light-intensity" class="md-range" type="range" data-light="intensity"></label><label class="light-row light-color-row"><span>${tr('颜色')}</span><span class="md-color"><input id="light-color" type="color" aria-label="${tr('主光颜色')}"></span></label><div class="light-subheader">${tr('环境光')}</div><label class="light-row" for="light-ambient"><span>${tr('强度')}</span><output id="light-ambient-value" for="light-ambient"></output><input id="light-ambient" class="md-range" type="range" data-light="ambient"></label><div class="light-subheader">${tr('画面')}</div><label class="light-row light-switch-row"><span>${tr('电影色调')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-filmic" aria-label="${tr('电影色调')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" for="light-exposure"><span>${tr('曝光')}</span><output id="light-exposure-value" for="light-exposure"></output><input id="light-exposure" class="md-range" type="range" data-light="exposure"></label><div class="light-subheader">${tr('泛光')}</div><label class="light-row light-switch-row"><span>${tr('开启泛光')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-bloom" aria-label="${tr('开启泛光')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" data-bloom-option for="light-bloomStrength"><span>${tr('强度')}</span><output id="light-bloomStrength-value" for="light-bloomStrength"></output><input id="light-bloomStrength" class="md-range" type="range" data-light="bloomStrength"></label><label class="light-row" data-bloom-option for="light-bloomRadius"><span>${tr('范围')}</span><output id="light-bloomRadius-value" for="light-bloomRadius"></output><input id="light-bloomRadius" class="md-range" type="range" data-light="bloomRadius"></label><label class="light-row light-switch-row" data-bloom-option><span>${tr('仅发光部件')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-bloom-glow" aria-label="${tr('仅发光部件')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" data-bloom-option data-bloom-highlight for="light-bloomThreshold" title="${tr('数值越大，越亮的地方才会发光')}"><span>${tr('阈值')}</span><output id="light-bloomThreshold-value" for="light-bloomThreshold"></output><input id="light-bloomThreshold" class="md-range" type="range" data-light="bloomThreshold"></label><p class="light-note">${tr('只影响“预览 3D”视图（截图含色调、曝光与泛光，不含标记），封面保持游戏光照。光照等级与发光图层见 设置 → 预览光照。')}</p></div><div class="light-panel status-panel" id="status-panel" role="dialog" aria-label="${tr('角色状态')}" hidden></div><div class="action-wheel" id="action-wheel" role="menu" aria-label="${tr('选择模型动作')}" hidden></div><div class="model-config-host" id="model-config-host" hidden></div><div class="play-item-panel" id="play-item-panel" role="dialog" aria-label="${tr('选择物品')}" hidden></div><div class="play-hint" id="play-hint" role="status" hidden></div><div class="play-view" id="play-view" role="status" aria-live="polite" hidden></div><div class="viewer-notice" id="viewer-notice" role="status" aria-live="assertive" hidden></div><div class="view-presets"><button class="selected" data-view="front">${tr('正面')}</button><button data-view="side">${tr('侧面')}</button><button data-view="back">${tr('背面')}</button></div><div class="axis-widget" aria-hidden="true"><span>Y</span><span>Z</span><span>X</span></div><div class="viewport-hint">${icon('mouse-pointer-2')} ${tr('拖动旋转')} <span>·</span> ${tr('滚轮缩放')} <span>·</span> ${tr('右键平移')}</div></div><div class="viewer-tools"><button class="icon-button" id="pose-walk" title="${tr('走')}" aria-label="${tr('走')}">${materialIcon('directions_walk')}</button><button class="icon-button" id="pose-run" title="${tr('跑')}" aria-label="${tr('跑')}">${materialIcon('directions_run')}</button><button class="icon-button" id="pose-jump" title="${tr('跳')}" aria-label="${tr('跳')}">${materialIcon('arrow_upward')}</button><button class="icon-button" id="play-control-button" title="${tr('操控模式')}" aria-label="${tr('操控模式')}" aria-pressed="false">${materialIcon('arrow_selector_tool')}</button><div class="hand-item-picker" id="hand-item-picker"><button class="icon-button" id="hand-item-button" title="${tr('手持物品')}" aria-label="${tr('手持物品')}" aria-haspopup="menu" aria-expanded="false">${materialIcon('back_hand')}</button><div class="hand-item-menu" id="hand-item-menu" role="menu" aria-label="${tr('手持物品')}" hidden><div class="md-segmented hand-item-hands" role="radiogroup" aria-label="${tr('选择手')}"><label><input type="radio" name="hand-item-hand" value="mainhand" checked>${materialIcon('check')}<span>${tr('主手')}</span></label><label><input type="radio" name="hand-item-hand" value="offhand">${materialIcon('check')}<span>${tr('副手')}</span></label></div><div class="hand-item-options" id="hand-item-options"></div></div></div><div class="light-picker" id="status-picker"><button class="icon-button" id="status-button" title="${tr('角色状态')}" aria-label="${tr('角色状态')}" aria-haspopup="dialog" aria-expanded="false">${materialIcon('monitor_heart')}</button></div><button class="icon-button" id="action-wheel-button" title="${tr('动作轮盘')}" aria-label="${tr('动作轮盘')}" aria-haspopup="menu" aria-expanded="false">${materialIcon('donut_large')}</button><button class="wheel-close-button" id="action-wheel-close" type="button" aria-label="${tr('关闭动作轮盘')}" title="${tr('关闭轮盘')}" hidden>${materialIcon('close')}</button><button class="icon-button" id="wheel-export-button" title="${tr('导出轮盘图片')}" aria-label="${tr('导出轮盘图片')}">${materialIcon('account_tree')}</button><button class="icon-button" id="model-config-button" title="${tr('模型配置')}" aria-label="${tr('模型配置')}" aria-haspopup="dialog" aria-expanded="false">${materialIcon('tune')}</button><div class="light-picker" id="light-picker"><button class="icon-button" id="light-button" title="${tr('光照调节')}" aria-label="${tr('光照调节')}" aria-haspopup="dialog" aria-expanded="false">${materialIcon('wb_sunny')}</button></div><button class="icon-button" id="center-view-button" title="${tr('居中视角')}" aria-label="${tr('居中视角')}">${materialIcon('filter_center_focus')}</button><button class="icon-button" id="reset-pose-button" title="${tr('重置姿势')}" aria-label="${tr('重置姿势')}">${materialIcon('restart_alt')}</button><button class="icon-button" id="mute-button" type="button" title="${tr('静音')}" aria-label="${tr('静音')}" aria-pressed="false">${materialIcon('volume_up')}</button><button class="icon-button" id="fullscreen-button" title="${tr('全屏（F11）')}" aria-label="${tr('全屏')}">${materialIcon('fullscreen')}</button><button class="icon-button" id="take-screenshot-button" type="button" title="${tr('截图（全屏时可按 F2）')}" aria-label="${tr('截图')}" hidden>${materialIcon('photo_camera')}</button><button class="icon-button" id="unload-model" type="button" title="${tr('卸载模型')}" aria-label="${tr('卸载模型')}" disabled>${materialIcon('eject')}</button><div class="texture-picker" id="texture-picker" hidden><button class="texture-picker-trigger" id="texture-picker-trigger" type="button" aria-label="${tr('选择材质')}" title="${tr('选择材质')}" aria-haspopup="listbox" aria-expanded="false">${materialIcon('texture')}<span id="texture-current">texture</span>${icon('chevron-down')}</button><div class="texture-picker-options" id="texture-picker-options" role="listbox" aria-label="${tr('模型材质')}" hidden></div></div></div>
+          <div class="viewer-shell" id="viewer-shell"><div id="viewport"><canvas id="scene" aria-label="${tr('三维模型预览，拖动旋转，滚轮缩放')}"></canvas><div class="loading-state" id="loading-state">${loadingIndicatorHtml()}<strong>${tr('正在准备模型')}</strong><span>${tr('加载几何、贴图与动画…')}</span></div><div class="light-panel" id="light-panel" role="dialog" aria-label="${tr('光照调节')}" hidden><header><strong>${tr('光照调节')}</strong><button class="icon-button light-marker-toggle" id="light-marker" type="button" aria-pressed="false" title="${tr('显示光源标记')}" aria-label="${tr('显示光源标记')}">${materialIcon('lightbulb')}</button><button class="md-button text" id="light-reset" type="button">${tr('恢复默认')}</button></header><div class="light-subheader">${tr('主光')}</div><label class="light-row" for="light-azimuth"><span>${tr('水平方向')}</span><output id="light-azimuth-value" for="light-azimuth"></output><input id="light-azimuth" class="md-range" type="range" data-light="azimuth"></label><label class="light-row" for="light-elevation"><span>${tr('高度角')}</span><output id="light-elevation-value" for="light-elevation"></output><input id="light-elevation" class="md-range" type="range" data-light="elevation"></label><label class="light-row" for="light-intensity"><span>${tr('强度')}</span><output id="light-intensity-value" for="light-intensity"></output><input id="light-intensity" class="md-range" type="range" data-light="intensity"></label><label class="light-row light-color-row"><span>${tr('颜色')}</span><span class="md-color"><input id="light-color" type="color" aria-label="${tr('主光颜色')}"></span></label><div class="light-subheader">${tr('环境光')}</div><label class="light-row" for="light-ambient"><span>${tr('强度')}</span><output id="light-ambient-value" for="light-ambient"></output><input id="light-ambient" class="md-range" type="range" data-light="ambient"></label><div class="light-subheader">${tr('画面')}</div><label class="light-row light-switch-row"><span>${tr('电影色调')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-filmic" aria-label="${tr('电影色调')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" for="light-exposure"><span>${tr('曝光')}</span><output id="light-exposure-value" for="light-exposure"></output><input id="light-exposure" class="md-range" type="range" data-light="exposure"></label><div class="light-subheader">${tr('泛光')}</div><label class="light-row light-switch-row"><span>${tr('开启泛光')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-bloom" aria-label="${tr('开启泛光')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" data-bloom-option for="light-bloomStrength"><span>${tr('强度')}</span><output id="light-bloomStrength-value" for="light-bloomStrength"></output><input id="light-bloomStrength" class="md-range" type="range" data-light="bloomStrength"></label><label class="light-row" data-bloom-option for="light-bloomRadius"><span>${tr('范围')}</span><output id="light-bloomRadius-value" for="light-bloomRadius"></output><input id="light-bloomRadius" class="md-range" type="range" data-light="bloomRadius"></label><label class="light-row light-switch-row" data-bloom-option><span>${tr('仅发光部件')}</span><span class="md-switch"><input type="checkbox" role="switch" id="light-bloom-glow" aria-label="${tr('仅发光部件')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label><label class="light-row" data-bloom-option data-bloom-highlight for="light-bloomThreshold" title="${tr('数值越大，越亮的地方才会发光')}"><span>${tr('阈值')}</span><output id="light-bloomThreshold-value" for="light-bloomThreshold"></output><input id="light-bloomThreshold" class="md-range" type="range" data-light="bloomThreshold"></label><p class="light-note">${tr('只影响“预览 3D”视图（截图含色调、曝光与泛光，不含标记），封面保持游戏光照。光照等级与发光图层见 设置 → 预览光照。')}</p></div><div class="light-panel status-panel" id="status-panel" role="dialog" aria-label="${tr('角色状态')}" hidden></div><div class="action-wheel" id="action-wheel" role="menu" aria-label="${tr('选择模型动作')}" hidden></div><div class="model-config-host" id="model-config-host" hidden></div><div class="play-item-panel" id="play-item-panel" role="dialog" aria-label="${tr('选择物品')}" hidden></div><div class="play-hint" id="play-hint" role="status" hidden></div><div class="play-view" id="play-view" role="status" aria-live="polite" hidden></div><div class="viewer-notice" id="viewer-notice" role="status" aria-live="assertive" hidden></div><div class="view-presets"><button class="selected" data-view="front">${tr('正面')}</button><button data-view="side">${tr('侧面')}</button><button data-view="back">${tr('背面')}</button></div><div class="axis-widget" aria-hidden="true"><span>Y</span><span>Z</span><span>X</span></div><div class="viewport-hint">${icon('mouse-pointer-2')} ${tr('拖动旋转')} <span>·</span> ${tr('滚轮缩放')} <span>·</span> ${tr('右键平移')}</div></div><div class="viewer-tools" role="toolbar" aria-label="${tr('3D 视图工具')}"><div class="viewer-tools-group" role="group" aria-label="${tr('姿势')}"><button class="icon-button" aria-pressed="false" id="pose-walk" title="${tr('走')}" aria-label="${tr('走')}">${materialIcon('directions_walk')}</button><button class="icon-button" aria-pressed="false" id="pose-run" title="${tr('跑')}" aria-label="${tr('跑')}">${materialIcon('directions_run')}</button><button class="icon-button" aria-pressed="false" id="pose-jump" title="${tr('跳')}" aria-label="${tr('跳')}">${materialIcon('sports_handball')}</button></div><div class="viewer-tools-group" role="group" aria-label="${tr('交互')}"><button class="icon-button is-primary" id="action-wheel-button" title="${tr('动作轮盘')}" aria-label="${tr('动作轮盘')}" aria-haspopup="menu" aria-expanded="false">${materialIcon('pie_chart')}</button><button class="wheel-close-button" id="action-wheel-close" type="button" aria-label="${tr('关闭动作轮盘')}" title="${tr('关闭轮盘')}" hidden>${materialIcon('close')}</button><button class="icon-button" id="play-control-button" title="${tr('操控模式')}" aria-label="${tr('操控模式')}" aria-pressed="false">${materialIcon('sports_esports')}</button><div class="hand-item-picker" id="hand-item-picker"><button class="icon-button" id="hand-item-button" title="${tr('手持物品')}" aria-label="${tr('手持物品')}" aria-haspopup="menu" aria-expanded="false">${materialIcon('back_hand')}</button><div class="hand-item-menu" id="hand-item-menu" role="menu" aria-label="${tr('手持物品')}" hidden><div class="md-segmented hand-item-hands" role="radiogroup" aria-label="${tr('选择手')}"><label><input type="radio" name="hand-item-hand" value="mainhand" checked>${materialIcon('check')}<span>${tr('主手')}</span></label><label><input type="radio" name="hand-item-hand" value="offhand">${materialIcon('check')}<span>${tr('副手')}</span></label></div><div class="hand-item-options" id="hand-item-options"></div></div></div><div class="light-picker" id="status-picker"><button class="icon-button" id="status-button" title="${tr('角色状态')}" aria-label="${tr('角色状态')}" aria-haspopup="dialog" aria-expanded="false">${materialIcon('monitor_heart')}</button></div><button class="icon-button" id="model-config-button" title="${tr('模型配置')}" aria-label="${tr('模型配置')}" aria-haspopup="dialog" aria-expanded="false">${materialIcon('tune')}</button></div><div class="viewer-tools-group" role="group" aria-label="${tr('视图')}"><div class="light-picker" id="light-picker"><button class="icon-button" id="light-button" title="${tr('光照调节')}" aria-label="${tr('光照调节')}" aria-haspopup="dialog" aria-expanded="false">${materialIcon('light_mode')}</button></div><button class="icon-button" id="center-view-button" title="${tr('居中视角')}" aria-label="${tr('居中视角')}">${materialIcon('filter_center_focus')}</button><button class="icon-button" id="reset-pose-button" title="${tr('重置姿势')}" aria-label="${tr('重置姿势')}">${materialIcon('restart_alt')}</button><button class="icon-button" id="mute-button" type="button" title="${tr('静音')}" aria-label="${tr('静音')}" aria-pressed="false">${materialIcon('volume_up')}</button><button class="icon-button" id="fullscreen-button" title="${tr('全屏（F11）')}" aria-label="${tr('全屏')}">${materialIcon('fullscreen')}</button><div class="texture-picker" id="texture-picker" hidden><button class="texture-picker-trigger" id="texture-picker-trigger" type="button" aria-label="${tr('选择材质')}" title="${tr('选择材质')}" aria-haspopup="listbox" aria-expanded="false">${materialIcon('texture')}<span id="texture-current">texture</span>${icon('chevron-down')}</button><div class="texture-picker-options" id="texture-picker-options" role="listbox" aria-label="${tr('模型材质')}" hidden></div></div></div><div class="viewer-tools-group viewer-tools-trailing" role="group" aria-label="${tr('更多')}"><div class="toolbar-overflow" id="toolbar-overflow"><button class="icon-button" id="toolbar-more-button" type="button" title="${tr('更多')}" aria-label="${tr('更多')}" aria-haspopup="menu" aria-expanded="false" aria-controls="toolbar-overflow-menu">${materialIcon('more_vert')}</button><div class="toolbar-overflow-menu" id="toolbar-overflow-menu" role="menu" aria-label="${tr('更多')}" hidden><button type="button" class="toolbar-menu-item" role="menuitem" id="take-screenshot-button" hidden>${materialIcon('photo_camera')}<span>${tr('截图')}</span></button><button type="button" class="toolbar-menu-item" role="menuitem" id="wheel-export-button" hidden>${materialIcon('account_tree')}<span>${tr('导出轮盘图片')}</span></button><hr class="toolbar-menu-divider" role="separator"><button type="button" class="toolbar-menu-item" role="menuitem" id="unload-model" disabled>${materialIcon('eject')}<span>${tr('卸载模型')}</span></button></div></div></div></div>
           <div class="animation-panel"><div class="animation-top"><div class="animation-title">${icon('sparkles')} ${tr('动画')} <span id="animation-name">${tr('待机')}</span></div><div class="animation-choices"><button data-animation="idle" class="selected">${icon('person-standing')} ${tr('待机')}</button><button data-animation="walk">${icon('footprints')} ${tr('行走')}</button><button data-animation="run">${icon('footprints')} ${tr('奔跑')}</button><button data-animation="jump">${icon('move-up')} ${tr('跳跃')}</button></div></div><div class="timeline-row"><button id="play-button" class="play-button" aria-label="${tr('暂停动画')}">${icon('pause')}</button><span id="time-current">0.00</span><input id="timeline" type="range" min="0" max="3" step="0.001" value="0" aria-label="${tr('动画播放进度')}"><span id="time-duration">3.00 s</span><select id="speed" aria-label="${tr('动画播放速度')}"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div></div></div>
           <div class="preview-note">${icon('info')} ${tr('动画为基础关键帧预览，游戏内的交互效果以实际表现为准。')}</div>
         </div>
@@ -244,12 +235,12 @@ const MAX_CARD_DURATION=30;
 const DEFAULT_CARD_DURATION=5;
 let cardDurationValue=DEFAULT_CARD_DURATION,cardPlaybackPaused=false,cardFrameTime=0,cardFrameTimer;
 function cardDuration(){return cardDurationValue;}
-function syncCardPlaybackUi(){const button=document.querySelector('#card-playback-toggle'),save=document.querySelector('#save-card-button');if(button){button.innerHTML=`${icon(cardPlaybackPaused?'play':'pause')} ${cardPlaybackPaused?tr('开始'):tr('暂停')}`;button.setAttribute('aria-pressed',String(cardPlaybackPaused));}if(save)save.innerHTML=tr('{0} 保存封面', icon('download'));}
+function syncCardPlaybackUi(){const button=document.querySelector('#card-playback-toggle'),save=document.querySelector('#save-card-button');if(button){const label=cardPlaybackPaused?tr('播放封面动画'):tr('暂停封面动画');button.innerHTML=icon(cardPlaybackPaused?'play':'pause');button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(cardPlaybackPaused));}if(save)save.innerHTML=tr('{0} 保存封面', icon('download'));}
 let cardFrameInput,cardFrameOutput;
 function updateCardFrameSlider(){
   cardFrameInput??=document.querySelector('#card-frame-time');cardFrameOutput??=document.querySelector('#card-frame-time-value');
   const duration=cardDuration();writeUi(cardFrameInput,'max',String(duration));cardFrameTime=Math.min(duration,Math.max(0,cardFrameTime));
-  writeUi(cardFrameInput,'value',String(cardFrameTime));syncRangeFill(cardFrameInput);writeUi(cardFrameOutput,'value',tr('{0} 秒', cardFrameTime.toFixed(2)));
+  writeUi(cardFrameInput,'value',String(cardFrameTime));syncRangeFill(cardFrameInput);writeUi(cardFrameOutput,'value',!document.querySelector('.cover-card')?.classList.contains('is-empty')?tr('{0} / {1} 秒', cardFrameTime.toFixed(2), duration.toFixed(2)):'—');
 }
 // Keep the readout on the same requestAnimationFrame cadence as the card.
 const updateCardFrameSliderLive=updateCardFrameSlider;
@@ -349,7 +340,7 @@ function setModelBusy(busy){
   document.querySelector('#take-screenshot-button').disabled=busy||!viewer?.root;
 }
 function showEmptyModel(){
-  document.querySelector('.cover-card').classList.add('is-empty');
+  setCoverEmpty(true);
   renderModelMetadata({metadata:{name:tr('未加载模型'),tips:tr('请导入模型文件夹、ZIP 压缩包或 YSM 模型')}},new Map(),true);
   document.title=tr('YSM工具');
   document.querySelector('#author-count').textContent=tr('等待导入模型');
@@ -368,7 +359,7 @@ function showEmptyModel(){
   if(!importProgress.active)loading.innerHTML=`<strong>${tr('未加载模型')}</strong><span>${tr('请导入模型文件夹、ZIP 压缩包或 YSM 模型')}</span>`;
   document.querySelector('#animation-name').textContent=tr('未加载');updateTime(0,0);
   document.querySelector('#speed').value='1';
-  document.querySelectorAll('[data-animation],#pose-walk,#pose-run,#pose-jump').forEach(button=>button.classList.remove('selected','active'));syncMainStateButtons();
+  document.querySelectorAll('[data-animation],#pose-walk,#pose-run,#pose-jump').forEach(button=>{button.classList.remove('selected','active');if(button.id)button.setAttribute('aria-pressed','false');});syncMainStateButtons();
   document.querySelector('#play-button').innerHTML=icon('play');
   document.querySelector('#play-button').setAttribute('aria-label',tr('播放动画'));
   setModelBusy(modelBusy);
@@ -516,7 +507,11 @@ function startCardPreview(instance){
 // it focus (`focus` clip) and switches the player to the model again, so the
 // sounds the model plays when it is picked are heard (replayModelSelection).
 const coverCard=document.querySelector('.cover-card');
-coverCard.tabIndex=0;coverCard.title=tr('点击选中封面（与游戏中选择模型相同）');
+// 第 123 节: the empty card is an empty state (import / library buttons), not a focusable 'select model' target.
+function setCoverEmpty(empty){const card=document.querySelector('.cover-card');card.classList.toggle('is-empty',empty);card.tabIndex=empty?-1:0;if(empty)card.removeAttribute('title');else card.title=tr('点击选中封面（与游戏中选择模型相同）');}
+setCoverEmpty(coverCard.classList.contains('is-empty'));
+document.querySelector('#cover-import-button').onclick=()=>document.querySelector('#model-zip').click();
+document.querySelector('#cover-library-button').onclick=()=>showView('library');
 function syncCardInteraction(){viewer?.setCardInteraction({hovered:coverCard.matches(':hover'),focused:coverCard.contains(document.activeElement)});}
 let coverFocusedBeforePress=false;
 coverCard.addEventListener('pointerenter',()=>viewer?.setCardInteraction({hovered:true}));
@@ -764,7 +759,7 @@ async function loadImportedModel(byPath,sourceName,packName=''){
     // 第 106 节: the build tail (~0.3 s) is split so the progress can paint between chunks.
     await nextPaint();
     for(const [selector,url] of [['.cover-background',viewer.cardBackgroundUrl],['.cover-foreground',viewer.cardForegroundUrl]]){const layer=document.querySelector(selector);if(url){layer.src=url;layer.hidden=false;}else{layer.hidden=true;layer.removeAttribute('src');}}
-    document.querySelector('.cover-card').classList.remove('is-empty');
+    setCoverEmpty(false);
     document.querySelector('#save-card-button').disabled=!viewer.root;document.querySelector('#export-card-button').disabled=!viewer.root;
     const previewDuration=Number(viewer.animations?.[viewer.previewAnimationName]?.animation_length)||DEFAULT_CARD_DURATION;
     resetCardDuration(previewDuration);
@@ -926,7 +921,7 @@ function updateModelStatus(){
   if(appSettings.showModelStatus===false||!viewer?.root){modelStatus.update({visible:false});return;}
   const action=!!viewer.base,mainState=action?viewer.base.name:viewer.animationName;
   const label=action?wheelActionLabel(viewer.animationName):Object.hasOwn(MAIN_STATE_LABELS,mainState)?MAIN_STATE_LABELS[mainState]:String(mainState||tr('无动作'));
-  modelStatus.update({visible:true,action,labelHtml:minecraftTextHtml(label),labelText:wheelText(label),sound:!!viewer.audio?.playing,muted:YsmAudio.muted,play:!!viewer.play,movement:viewer.play?movementIndicator(mainState):null});
+  modelStatus.update({visible:true,action,mainState,labelHtml:minecraftTextHtml(label),labelText:wheelText(label),sound:!!viewer.audio?.playing,muted:YsmAudio.muted,play:!!viewer.play,movement:viewer.play?movementIndicator(mainState):null});
 }
 function needViewer() { if(modelBusy||!viewer?.root){toast(modelBusy?tr('模型正在处理，请稍候'):tr('请先导入模型'));return false;}return true; }
 // AnimationRegister: the main slot plays each state's clip by its fixed name
@@ -951,7 +946,7 @@ function syncMainStateButtons(){
 }
 function activateAnimation(name,label,{once=false}={}){if(!name){toast(tr('当前模型没有{0}动画', label));return false;}viewer.setAnimation(name,{once});showAnimation(name,label);return true;}
 // Updates the toolbar for the clip now on the timeline.
-function showAnimation(name,label){document.querySelector('#animation-name').textContent=label;document.querySelectorAll('[data-animation]').forEach(button=>button.classList.toggle('selected',button.dataset.animation===name));document.querySelectorAll('#pose-walk,#pose-run,#pose-jump').forEach(button=>button.classList.toggle('active',button.id===`pose-${label===tr('走')?'walk':label===tr('跑')?'run':label===tr('跳')?'jump':''}`));syncPlay();}
+function showAnimation(name,label){document.querySelector('#animation-name').textContent=label;document.querySelectorAll('[data-animation]').forEach(button=>button.classList.toggle('selected',button.dataset.animation===name));document.querySelectorAll('#pose-walk,#pose-run,#pose-jump').forEach(button=>{const on=button.id===`pose-${label===tr('走')?'walk':label===tr('跑')?'run':label===tr('跳')?'jump':''}`;button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on));});syncPlay();}
 let actionWheelPage=0,actionWheelPath=[],actionWheelSettings=null;
 // 模型配置 panel (第 92 节): the values when the model loaded (for 重置) and where the panel is browsing.
 let modelDefaultConfig=null,modelConfigView={path:[],form:null},modelConfigRefreshTimer=0,modelConfigResetArmed=0;
@@ -1054,13 +1049,13 @@ function collectWheelTree(){
 let playControl=null;
 modelStatus=createModelStatus(document.querySelector('#viewport'));
 const playKeys=createPlayKeys(document.querySelector('#viewport'));
-const appSettings={wheelPaged:false,wheelBounce:false,wheelDragHandle:true,wheelOffset:{x:0,y:0},wheelSettingsMotion:true,panelOvershoot:true,flatViewer:true,panelOvershootIn:14,panelOvershootOut:10,wheelSoundIcon:false,wheelPageFormat:'pdf',dynamicColor:true,showWheelExport:false,showModelConfig:true,showHandItems:false,showScreenshot:false,showMute:true,showLighting:false,showStatus:false,showModelStatus:true,showPlayControl:false,showPlayKeys:false,mouseSensitivity:100,lighting:{...DEFAULT_LIGHTING},watermark:{enabled:false,text:'',color:'#ffffff',opacity:20},cardWarmUp:1,showCover:false,coverOutline:true,glowLayer:true,lightLevel:15,backgroundDim:0,showGrid:true,benchmark:false,uncappedFrameRate:false,splashWindow:true,splashSeconds:3,molangInspector:{...DEFAULT_MOLANG_INSPECTOR},wheelSearch:{...DEFAULT_WHEEL_SEARCH},modelConfigs:{},popout:{toolbar:{enabled:false},cover:{enabled:false}},cardExport:{format:'gif',scale:2,fps:{},loops:1}};
+const appSettings={wheelPaged:false,wheelBounce:false,wheelDragHandle:true,wheelOffset:{x:0,y:0},wheelSettingsMotion:true,panelOvershoot:true,flatViewer:true,panelOvershootIn:14,panelOvershootOut:10,wheelSoundIcon:false,wheelPageFormat:'pdf',dynamicColor:true,showWheelExport:false,showModelConfig:true,showHandItems:false,showScreenshot:false,showMute:true,showLighting:false,showStatus:false,showModelStatus:true,showPlayControl:false,showPlayKeys:false,mouseSensitivity:100,lighting:{...DEFAULT_LIGHTING},watermark:{enabled:false,text:'',color:'#ffffff',opacity:20},cardWarmUp:1,showCover:false,coverOutline:true,glowLayer:true,lightLevel:15,backgroundDim:0,showGrid:true,benchmark:false,uncappedFrameRate:false,splashWindow:true,splashSeconds:3,molangInspector:{...DEFAULT_MOLANG_INSPECTOR},wheelSearch:{...DEFAULT_WHEEL_SEARCH},modelConfigs:{},cardExport:{format:'gif',scale:2,fps:{},loops:1}};
 // Remembered in Config/settings.json (app-config.js, 第 51 节).
 {const saved=readConfig('settings');if(saved&&typeof saved==='object')Object.assign(appSettings,saved);}
 if(!appSettings.modelConfigs||typeof appSettings.modelConfigs!=='object'||Array.isArray(appSettings.modelConfigs))appSettings.modelConfigs={};
 appSettings.molangInspector=normalizeMolangInspector(appSettings.molangInspector);
 appSettings.wheelSearch=normalizeWheelSearch(appSettings.wheelSearch);
-appSettings.popout=normalizePopoutSettings(appSettings.popout);
+delete appSettings.popout;// 独立窗口已删除 (第 124 节).
 delete appSettings.renderMode;// 渲染模式切换已删除 (第 88 节): .ysm is always raw faces.
 function saveAppSettings(){writeConfig('settings',appSettings);}
 function syncSettingsUi(){
@@ -1097,7 +1092,6 @@ function syncSettingsUi(){
   document.querySelector('#setting-uncapped-fps').checked=appSettings.uncappedFrameRate===true;
   document.querySelector('#setting-molang-inspector').checked=appSettings.molangInspector.enabled;applyMolangInspector();
   document.querySelector('#setting-wheel-search').checked=appSettings.wheelSearch.enabled;applyWheelSearch();
-  syncPopoutSettingsUi();
   document.querySelector('#setting-mouse-sensitivity').value=String(mouseSensitivity());syncMouseSensitivityLabel();
   applyToolbarSettings();
   const watermark=watermarkSettings();
@@ -1350,110 +1344,6 @@ function applyWheelSearch(){
   wheelSearch?.setOpen(settings.enabled);
 }
 document.querySelector('#setting-wheel-search').addEventListener('change',event=>{appSettings.wheelSearch.enabled=event.target.checked;saveAppSettings();applyWheelSearch();});
-// 设置 → 窗口 → 独立窗口 (第 62 节): the toolbar and the cover sidebar can each
-// live in their own OS window (popout.js moves the live elements there).
-function normalizePopoutSettings(value){
-  const item=entry=>{
-    const v=entry&&typeof entry==='object'?entry:{};
-    const num=n=>Number.isFinite(n)?Math.round(n):null;
-    return {enabled:v.enabled===true,pinned:v.pinned===true,x:num(v.x),y:num(v.y),width:num(v.width),height:num(v.height)};
-  };
-  return {toolbar:item(value?.toolbar),cover:item(value?.cover)};
-}
-const POPOUTS={
-  toolbar:{
-    element:()=>document.querySelector('.viewer-tools'),
-    title:()=>tr('工具栏'),
-    icon:'build',
-    className:'popout-toolbar',
-    // Its size always follows the content (fit), so no resize grip.
-    resizable:false,
-    available:()=>true,
-    defaultSize:{width:600,height:64},
-    // The window wraps the bar plus any open drop-down menu or listbox; its
-    // size follows the content, so a remembered size is not used.
-    fitsContent:true,
-    fit:doc=>{
-      let right=0,bottom=0;
-      for(const element of doc.querySelectorAll('.viewer-tools, .viewer-tools [role=menu]:not([hidden]), .viewer-tools [role=listbox]:not([hidden])')){
-        const rect=element.getBoundingClientRect();if(!rect.width)continue;
-        right=Math.max(right,rect.right);bottom=Math.max(bottom,rect.bottom);
-      }
-      const menuOpen=bottom>doc.querySelector('.viewer-tools').getBoundingClientRect().bottom+1;
-      // At least as wide as the title bar's icon, title and four buttons (desktop).
-      return right&&bottom?{width:Math.max(right,280),height:bottom+(menuOpen?8:0)}:null;
-    },
-  },
-  cover:{
-    element:()=>document.querySelector('.model-sidebar'),
-    title:()=>tr('封面'),
-    icon:'badge',
-    className:'popout-cover',
-    available:()=>appSettings.showCover===true,
-    defaultSize:{width:340,height:740},
-  },
-};
-const popoutHandles=new Map(),popoutBusy=new Set();
-let pageClosing=false;
-addEventListener('pagehide',()=>{pageClosing=true;});
-async function setPopout(name,open){
-  const config=POPOUTS[name],state=appSettings.popout[name];
-  if(popoutBusy.has(name)||open===isPoppedOut(name))return;
-  if(!open){popoutHandles.get(name)?.close();return;}
-  popoutBusy.add(name);
-  try{
-    const size=config.fitsContent?config.defaultSize:{width:state.width||config.defaultSize.width,height:state.height||config.defaultSize.height};
-    const handle=await popOut(name,{
-      element:config.element(),title:config.title(),icon:config.icon,className:config.className,fit:config.fit,resizable:config.resizable!==false,
-      bounds:{x:state.x,y:state.y,...size},
-      pinned:state.pinned,
-      onBounds:bounds=>{Object.assign(state,bounds);saveAppSettings();},
-      onPinned:value=>{state.pinned=value;saveAppSettings();},
-      onClosed:byUser=>{
-        popoutHandles.delete(name);
-        // Closing the window itself turns the switch off (not when this page unloads).
-        if(byUser&&!pageClosing){state.enabled=false;saveAppSettings();syncPopoutSettingsUi();}
-        afterPopoutMove(name);
-      },
-    });
-    if(!handle){
-      state.enabled=false;saveAppSettings();syncPopoutSettingsUi();
-      toast(tr('浏览器阻止了弹出窗口，请再次打开开关'));return;
-    }
-    popoutHandles.set(name,handle);
-    afterPopoutMove(name);
-  }finally{popoutBusy.delete(name);}
-  // The switch may have changed while the window was opening.
-  const wanted=state.enabled&&config.available();
-  if(wanted!==isPoppedOut(name))setPopout(name,wanted);
-}
-// Things that depend on where the element now is.
-function afterPopoutMove(name){
-  if(name==='cover'){
-    document.querySelector('.model-layout').classList.toggle('cover-hidden',appSettings.showCover!==true||isPoppedOut('cover'));
-    // The card's WebGL renderer is rebuilt on the moved canvas (new size, visibility observer).
-    if(viewer?.root&&appSettings.showCover===true)startCardPreview(viewer);
-  }else if(name==='toolbar'){
-    document.querySelector('#viewport').classList.toggle('toolbar-popped',isPoppedOut('toolbar'));
-    if(!document.querySelector('#action-wheel').hidden)positionWheelClose();
-  }
-}
-function applyPopouts(){
-  for(const name of Object.keys(POPOUTS))setPopout(name,appSettings.popout[name].enabled&&POPOUTS[name].available());
-}
-function syncPopoutSettingsUi(){
-  const toolbar=appSettings.popout.toolbar.enabled,cover=appSettings.popout.cover.enabled,coverAvailable=POPOUTS.cover.available();
-  document.querySelector('#setting-popout-toolbar').checked=toolbar;
-  const coverSwitch=document.querySelector('#setting-popout-cover');
-  coverSwitch.checked=cover;coverSwitch.disabled=!coverAvailable;
-  document.querySelector('#setting-popout-cover-row').setAttribute('aria-disabled',String(!coverAvailable));
-  const on=[toolbar&&tr('工具栏'),cover&&coverAvailable&&tr('封面')].filter(Boolean);
-  document.querySelector('#settings-popout-summary').textContent=on.length===2?tr('已开启：工具栏、封面'):on.length?tr('已开启：{0}',on[0]):tr('工具栏与封面都在主窗口中');
-}
-for(const name of Object.keys(POPOUTS))document.querySelector(`#setting-popout-${name}`).addEventListener('change',event=>{
-  appSettings.popout[name].enabled=event.target.checked;saveAppSettings();syncPopoutSettingsUi();
-  setPopout(name,event.target.checked&&POPOUTS[name].available());
-});
 // Settings sub-pages (二级菜单): the main list is hidden while one is shown.
 // Each opener row names its page in data-subpage. In the 详情/设置 sheet the page's own header is
 // hidden: the sheet header shows its title and the sheet's back button returns here (syncSheetTitle).
@@ -1513,9 +1403,7 @@ document.querySelector('#setting-panel-overshoot').addEventListener('change',eve
 document.querySelector('#setting-wheel-sound-icon').addEventListener('change',event=>{appSettings.wheelSoundIcon=event.target.checked;saveAppSettings();if(!document.querySelector('#action-wheel')?.hidden)renderActionWheel({keepFrame:true});});
 function applyShowCover(){
   const show=appSettings.showCover===true;
-  // A popped-out cover leaves the main layout too (独立窗口, 第 62 节).
-  document.querySelector('.model-layout').classList.toggle('cover-hidden',!show||isPoppedOut('cover'));
-  syncPopoutSettingsUi();applyPopouts();
+  document.querySelector('.model-layout').classList.toggle('cover-hidden',!show);
   if(!viewer?.root)return;
   if(show){if(!viewer.card)startCardPreview(viewer);}
   else startCardPreview(viewer);
@@ -2196,6 +2084,7 @@ document.querySelector('#model-config-button').onclick=()=>{if(modelConfigHost()
 document.querySelector('#center-view-button').onclick=()=>{if(!needViewer())return;if(playControl){viewer.resetPlayZoom();viewer.resetPlayPan();return;}viewer.reset();document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('selected',button.dataset.view==='front'));};
 async function takeScreenshot(){if(!needViewer())return;try{const name=wheelText(activeModelName).replace(/[\\/:*?"<>|]/g,'_').trim()||'ysm-preview',{enabled,text,color,opacity}=watermarkSettings(),watermark={enabled,text,color,opacity:opacity/100};if(await savePng(await viewer.screenshot(watermark),`${name.slice(0,100)}.png`))toast(tr('截图已保存'));}catch(error){console.error(error);toast(tr('截图失败：{0}', error.message));}}
 document.querySelector('#take-screenshot-button').onclick=takeScreenshot;
+setupToolbarOverflow(document.querySelector('#toolbar-overflow'));
 document.addEventListener('keydown',event=>{if(event.key==='F2'&&isAnyFullscreen()){event.preventDefault();takeScreenshot();}});
 document.querySelector('#reset-pose-button').onclick=()=>{if(!needViewer())return;playControl?.reset();const idle=findAnimation('idle');if(idle)activateAnimation(idle,tr('待机'));else{viewer.time=0;viewer.applyFrame();viewer.onTime(viewer.time,viewer.duration);}};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!document.querySelector('#action-wheel').hidden){closeActionWheel();document.querySelector('#action-wheel-button').focus();}});

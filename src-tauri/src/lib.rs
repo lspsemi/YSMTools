@@ -95,7 +95,6 @@ pub fn run() {
       molang_inspector::molang_inspector_close,
       molang_inspector::wheel_search_open,
       molang_inspector::wheel_search_close,
-      popout::popout_fit,
       popout::window_control,
       popout::window_pin,
       splash::splash_preview,

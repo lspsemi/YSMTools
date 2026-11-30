@@ -7,6 +7,7 @@
 // Desktop: transparent undecorated Tauri window (src-tauri/src/splash.rs), ended
 // by its `finish` event; preview and browser page: end by themselves.
 // i18n is loaded after the first frame, so the logo appears at once.
+import './native-feel.js';
 import './style.css';
 import './splash.css';
 import { logoSvg } from './app-logo.js';

@@ -17,6 +17,9 @@ export const MOVEMENT_INDICATORS=[
 const MOVEMENT_OF_STATE={run:'run',jump:'jump',fly:'fly',elytra_fly:'elytra_fly',swim:'swim',swim_stand:'swim'};
 export const movementIndicator=state=>MOVEMENT_OF_STATE[state]||null;
 
+// 第 116 节: the chip's icon follows the main state, with the same figures as the toolbar's 姿势 group.
+const STATE_ICONS={idle:'accessibility_new',walk:'directions_walk',run:'directions_run',jump:'sports_handball',sneak:'man',sneaking:'man',fly:'flight',elytra_fly:'paragliding',swim:'pool',swim_stand:'pool'};
+const stateIcon=(action,mainState)=>action?'animation':STATE_ICONS[mainState]||'accessibility_new';
 const icon=name=>`<span class="material-symbol-icon" aria-hidden="true">${name}</span>`;
 // Speaker body plus three waves; CSS shows the waves one by one, then hides them together.
 // While muted (toolbar 静音) the waves are replaced by an × (.is-muted).
@@ -31,7 +34,7 @@ export function createModelStatus(viewport){
   const moveItems=new Map([...moves.children].map(item=>[item.dataset.move,item]));
   let last={};
   /**
-   * state: {visible, labelHtml, labelText, action (wheel action playing),
+   * state: {visible, labelHtml, labelText, action (wheel action playing), mainState,
    * sound, muted (sound is playing but 静音 is on), play (操控模式),
    * movement (indicator key or null)}
    */
@@ -40,7 +43,7 @@ export function createModelStatus(viewport){
     if(visible!==last.visible)root.hidden=!visible;
     if(!visible){last={visible};return;}
     if(state.labelHtml!==last.labelHtml){label.innerHTML=state.labelHtml;label.title=state.labelText||'';}
-    if(state.action!==last.action){kind.textContent=state.action?'animation':'accessibility_new';root.classList.toggle('is-action',!!state.action);}
+    if(state.action!==last.action||state.mainState!==last.mainState){kind.textContent=stateIcon(state.action,state.mainState);root.classList.toggle('is-action',!!state.action);}
     if(state.sound!==last.sound){sound.hidden=!state.sound;}
     if(!!state.muted!==!!last.muted){sound.classList.toggle('is-muted',!!state.muted);sound.title=state.muted?tr('已静音（模型正在播放声音）'):tr('正在播放声音');}
     if(state.play!==last.play)moves.hidden=!state.play;

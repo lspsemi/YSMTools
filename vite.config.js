@@ -15,7 +15,7 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
   clearScreen: false,
   // Other pages: the Molang 监视器 window (第 61 节) and the 独立窗口 shell (第 62 节).
-  build: { rollupOptions: { input: { main: path.resolve('index.html'), 'molang-inspector': path.resolve('molang-inspector.html'), 'wheel-search': path.resolve('wheel-search.html'), popout: path.resolve('popout.html'), splash: path.resolve('splash.html') } } },
+  build: { rollupOptions: { input: { main: path.resolve('index.html'), 'molang-inspector': path.resolve('molang-inspector.html'), 'wheel-search': path.resolve('wheel-search.html'), splash: path.resolve('splash.html') } } },
   server: { strictPort: true, watch: { ignored: [path.resolve('library'), path.resolve('Config'), path.resolve('src-tauri')] } },
   plugins: [libraryDevApi(), languageFiles(), configDevApi(), openFileDevApi()],
 });

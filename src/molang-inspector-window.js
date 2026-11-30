@@ -1,14 +1,16 @@
 // Molang 监视器 window page (第 61 节): molang-inspector.html. Shows what the
 // viewer page (molang-inspector.js, the host) streams to it; owns no Molang
 // context. Desktop: undecorated transparent Tauri window with its own title
-// bar (drag), resize grip and close button; the opacity slider fades the whole
+// bar (drag), resize edges and close button; the opacity slider fades the whole
 // window. Browser: a popup window, where the slider fades the content only.
 // 第 66 节: 控制器 section, curves (图表) of watches, variable locks (锁定).
+import './native-feel.js';
 import './style.css';
 import { tr } from './i18n.js';
 import { readConfig } from './app-config.js';
 import { compileMolang } from './molang.js';
 import { isDesktop, openLink, parseMolangPath } from './molang-inspector-link.js';
+import { addResizeEdges, CONNECTING, createSnackbar, setWindowState, windowStateHtml } from './tool-window.js';
 
 const MIN_OPACITY=20;
 // Curves show the last GRAPH_SECONDS of the viewer's animation clock.
@@ -24,24 +26,28 @@ document.title=tr('Molang 监视器');
 
 const root=document.createElement('main');
 root.className='molang-inspector';
-root.innerHTML=`<header class="molang-inspector-header">${icon('function')}<h1>${tr('Molang 监视器')}</h1><button class="icon-button molang-inspector-settings-button" type="button" aria-pressed="false" aria-controls="molang-inspector-settings" title="${tr('监视器设置')}" aria-label="${tr('监视器设置')}">${icon('settings')}</button>${isDesktop?`<button class="icon-button window-pin molang-inspector-pin" type="button" aria-pressed="false">${icon('push_pin')}</button><button class="icon-button molang-inspector-minimize" type="button" title="${tr('最小化')}" aria-label="${tr('最小化')}">${icon('remove')}</button><button class="icon-button molang-inspector-maximize" type="button" title="${tr('最大化')}" aria-label="${tr('最大化')}">${icon('crop_square')}</button>`:''}<button class="icon-button molang-inspector-close window-close" type="button" title="${tr('关闭')}" aria-label="${tr('关闭')}">${icon('close')}</button></header>
-<form class="molang-inspector-input" autocomplete="off"><input class="molang-inspector-expr" type="text" spellcheck="false" placeholder="${tr('Molang 表达式，例如 v.speed * 2')}" aria-label="${tr('Molang 表达式')}"><button class="icon-button" type="submit" title="${tr('添加到监视列表')}" aria-label="${tr('添加到监视列表')}">${icon('add')}</button><button class="icon-button molang-inspector-run" type="button" title="${tr('执行（可赋值，例如 v.mode = 2）')}" aria-label="${tr('执行')}">${icon('play_arrow')}</button><button class="icon-button molang-inspector-lock" type="button" title="${tr('锁定变量（例如 q.is_in_water = 1；不写值则锁定当前值）')}" aria-label="${tr('锁定变量')}">${icon('lock')}</button></form>
-<p class="molang-inspector-message" role="status" hidden></p>
+root.innerHTML=`<header class="molang-inspector-header">${icon('function')}<h1>${tr('Molang 监视器')}</h1><button class="icon-button molang-inspector-settings-button" type="button" aria-controls="molang-inspector-settings" title="${tr('监视器设置')}" aria-label="${tr('监视器设置')}">${icon('settings')}</button>${isDesktop?`<button class="icon-button window-pin molang-inspector-pin" type="button" aria-pressed="false">${icon('push_pin')}</button><button class="icon-button molang-inspector-minimize" type="button" title="${tr('最小化')}" aria-label="${tr('最小化')}">${icon('remove')}</button><button class="icon-button molang-inspector-maximize" type="button" title="${tr('最大化')}" aria-label="${tr('最大化')}">${icon('crop_square')}</button>`:''}<button class="icon-button molang-inspector-close window-close" type="button" title="${tr('关闭')}" aria-label="${tr('关闭')}">${icon('close')}</button></header>
+<form class="molang-inspector-input" autocomplete="off"><label class="tool-text-field"><span class="tool-text-field-label">${tr('Molang 表达式')}</span><input class="molang-inspector-expr" type="text" spellcheck="false" placeholder="${tr('例如 v.speed * 2')}"></label><div class="molang-inspector-actions"><button class="md-button tonal is-xs" type="submit" title="${tr('添加到监视列表（Enter）')}">${icon('add')}${tr('监视')}</button><button class="md-button text is-xs molang-inspector-run" type="button" title="${tr('执行（可赋值，例如 v.mode = 2）（Ctrl+Enter）')}">${icon('play_arrow')}${tr('执行')}</button><button class="md-button text is-xs molang-inspector-lock" type="button" title="${tr('锁定变量（例如 q.is_in_water = 1；不写值则锁定当前值）（Alt+Enter）')}">${icon('lock')}${tr('锁定变量')}</button></div></form>
 <div class="molang-inspector-settings" id="molang-inspector-settings" role="region" aria-label="${tr('监视器设置')}" hidden>
   <div class="molang-inspector-settings-head"><button class="icon-button molang-inspector-settings-back" type="button" title="${tr('返回')}" aria-label="${tr('返回')}">${icon('arrow_back')}</button><h2>${tr('监视器设置')}</h2></div>
   <label class="settings-item"><span class="settings-item-text"><strong>${tr('强制切换主状态')}</strong><span>${tr('把 ctrl.fly、ctrl.walk 等主状态变量锁定为非 0 时，3D 视图的主状态也切换到这个状态（播放同名动画、状态按钮暂时不可用）。同时锁定多个时按游戏的优先级取一个。游戏里改变量不会切换主状态，只用于测试。')}</span></span><span class="md-switch"><input type="checkbox" role="switch" class="molang-inspector-override" aria-label="${tr('强制切换主状态')}"><span class="md-switch-track"><span class="md-switch-handle"></span></span></span></label>
 </div>
 <div class="molang-inspector-body">
   <section class="molang-inspector-locks" hidden><h2>${tr('锁定')}</h2><ul class="molang-inspector-list molang-inspector-lock-list"></ul></section>
-  <section><h2>${tr('监视')}</h2><ul class="molang-inspector-list molang-inspector-watch-list"></ul><p class="molang-inspector-empty molang-inspector-watch-empty">${tr('在上方输入表达式并按回车添加。点击下方变量可填入输入框。')}</p></section>
-  <section><h2>${tr('控制器')}</h2><div class="molang-inspector-controllers"></div><p class="molang-inspector-empty molang-inspector-controller-empty">${tr('正在连接…')}</p></section>
-  <section><div class="molang-inspector-vars-head"><h2>${tr('变量')}</h2><label class="molang-inspector-filter">${icon('search')}<input type="search" spellcheck="false" placeholder="${tr('筛选')}" aria-label="${tr('筛选变量')}"></label></div><div class="molang-inspector-var-groups"></div><p class="molang-inspector-empty molang-inspector-var-empty">${tr('正在连接…')}</p></section>
+  <section class="molang-inspector-watches"><h2>${tr('监视')}</h2><ul class="molang-inspector-list molang-inspector-watch-list"></ul><p class="molang-inspector-empty molang-inspector-watch-empty">${tr('在上方输入表达式并按回车添加。点击下方变量可填入输入框。')}</p></section>
+  ${windowStateHtml()}
+  <section class="molang-inspector-model-section"><h2>${tr('控制器')}</h2><div class="molang-inspector-controllers"></div><p class="molang-inspector-empty molang-inspector-controller-empty" hidden></p></section>
+  <section class="molang-inspector-model-section"><div class="molang-inspector-vars-head"><h2>${tr('变量')}</h2><label class="molang-inspector-filter">${icon('search')}<input type="search" spellcheck="false" placeholder="${tr('筛选')}" aria-label="${tr('筛选变量')}"></label></div><div class="molang-inspector-var-groups"></div><p class="molang-inspector-empty molang-inspector-var-empty" hidden></p></section>
 </div>
-<div class="molang-inspector-footer" role="group" aria-label="${tr('不透明度')}">${icon('opacity')}<label for="molang-inspector-opacity">${tr('不透明度')}</label><input id="molang-inspector-opacity" class="md-range" type="range" min="${MIN_OPACITY}" max="100" step="1" value="92"><output for="molang-inspector-opacity">92%</output><span class="molang-inspector-grip" aria-hidden="true"></span></div>`;
+<div class="molang-inspector-footer" role="group" aria-label="${tr('不透明度')}">${icon('opacity')}<label for="molang-inspector-opacity">${tr('不透明度')}</label><input id="molang-inspector-opacity" class="md-range" type="range" min="${MIN_OPACITY}" max="100" step="1" value="92"><output for="molang-inspector-opacity">92%</output></div>`;
 document.body.append(root);
 
 const $=selector=>root.querySelector(selector);
-const header=$('.molang-inspector-header'),form=$('.molang-inspector-input'),exprInput=$('.molang-inspector-expr'),message=$('.molang-inspector-message');
+const header=$('.molang-inspector-header'),form=$('.molang-inspector-input'),exprInput=$('.molang-inspector-expr');
+// 第 125 节: connecting / no model = one centred state block; the model sections hide meanwhile.
+const windowState=$('.tool-window-state'),modelSections=[...root.querySelectorAll('.molang-inspector-model-section')];
+const showModelState=(kind,text)=>{setWindowState(windowState,kind,text);modelSections.forEach(section=>{section.hidden=!!kind;});};
+showModelState('loading',CONNECTING());
 const watchList=$('.molang-inspector-watch-list'),watchEmpty=$('.molang-inspector-watch-empty');
 const filterInput=$('.molang-inspector-filter input'),groups=$('.molang-inspector-var-groups'),varEmpty=$('.molang-inspector-var-empty');
 // Not a <footer>: style.css hides every footer element (footer{display:none!important}).
@@ -56,7 +62,8 @@ const state={pinned:false,opacity:92,watches:[],graphs:[],filter:'',overrideMain
 const settingsView=$('.molang-inspector-settings'),settingsButton=$('.molang-inspector-settings-button'),bodyView=$('.molang-inspector-body'),overrideInput=$('.molang-inspector-override');
 function showSettings(show){
   settingsView.hidden=!show;bodyView.hidden=show;form.hidden=show;
-  settingsButton.setAttribute('aria-pressed',String(show));
+  // 第 125 节: a navigation button, not a toggle; hidden while the settings view is open (it has 返回).
+  settingsButton.hidden=show;
   if(show)overrideInput.focus();else settingsButton.focus();
 }
 settingsButton.addEventListener('click',()=>showSettings(settingsView.hidden));
@@ -65,17 +72,15 @@ settingsView.addEventListener('keydown',event=>{if(event.key==='Escape'){event.p
 overrideInput.addEventListener('change',()=>{state.overrideMainState=overrideInput.checked;sendSettings({overrideMainState:state.overrideMainState});});
 // Desktop only: sets always-on-top (置顶) and the pin button; null in a browser popup.
 let applyPinned=null;
-let link=null,lastSnapshot=null,varKeys=null,varCells=new Map(),watchCells=[],messageTimer=0,goneTimer=0,executeId=0;
+let link=null,lastSnapshot=null,varKeys=null,varCells=new Map(),watchCells=[],goneTimer=0,executeId=0;
 let lockKeys=null,lockedPaths=new Set(),controllerKeys=null,controllerCells=[];
 // Curve samples per watched expression: flat [time, value, …] (value null = not a number).
 const series=new Map();
 const pendingRuns=new Map();
 const tauriWindow=isDesktop?(await import('@tauri-apps/api/window')).getCurrentWindow():null;
 
-const showMessage=(text,error=false)=>{
-  clearTimeout(messageTimer);message.textContent=text;message.classList.toggle('is-error',error);message.hidden=!text;
-  if(text)messageTimer=setTimeout(()=>{message.hidden=true;},error?4000:2000);
-};
+// 第 125 节: feedback is an M3 snackbar above the opacity bar (no layout jump).
+const showMessage=createSnackbar(root);
 const sendSettings=patch=>link?.send({type:'settings',patch});
 function closeSelf(){if(tauriWindow)tauriWindow.close().catch(()=>{});else window.close();}
 
@@ -89,10 +94,10 @@ function applyOpacity(){
 opacityInput.addEventListener('input',()=>{state.opacity=Number(opacityInput.value);applyOpacity();});
 opacityInput.addEventListener('change',()=>sendSettings({opacity:state.opacity}));
 
-// ---- desktop title bar drag, resize grip, remembered bounds ----
+// ---- desktop title bar drag, resize edges, remembered bounds ----
 if(tauriWindow){
-  // Minimize / maximize go through the window_control command (src-tauri/src/popout.rs),
-  // shared with the 独立窗口 title bars; it returns whether the window is maximized.
+  // Minimize / maximize go through the window_control command (src-tauri/src/popout.rs, kept for these title bars),
+  // shared with 轮盘搜索; it returns whether the window is maximized.
   const {invoke}=await import('@tauri-apps/api/core');
   const control=action=>invoke('window_control',{action}).catch(()=>false);
   const maximizeButton=$('.molang-inspector-maximize');
@@ -121,10 +126,7 @@ if(tauriWindow){
   $('.molang-inspector-minimize').addEventListener('click',()=>control('minimize'));
   maximizeButton.addEventListener('click',()=>control('toggle_maximize').then(showMaximized));
   addEventListener('resize',()=>control('is_maximized').then(showMaximized));
-  $('.molang-inspector-grip').addEventListener('mousedown',event=>{
-    if(event.button!==0)return;
-    event.preventDefault();tauriWindow.startResizeDragging('SouthEast').catch(()=>{});
-  });
+  addResizeEdges(root,tauriWindow);
   let boundsTimer=0;
   const reportBounds=()=>{clearTimeout(boundsTimer);boundsTimer=setTimeout(async()=>{
     try{
@@ -145,11 +147,13 @@ if(tauriWindow){
   setInterval(reportBounds,1000);addEventListener('pagehide',reportBounds);
 }
 
+// 第 125 节: the clickable part of a row is a real button (Tab / Enter / Space reach it); clicking elsewhere on the row still works.
+const fillButton=(text,label=text,inner=`<code class="molang-inspector-key">${escapeHtml(text)}</code>`)=>`<button class="molang-inspector-fill" type="button" title="${escapeHtml(label)}" aria-label="${escapeHtml(tr('填入输入框：{0}',label))}">${inner}</button>`;
 // ---- watches ----
 function renderWatches(){
   watchList.innerHTML=state.watches.map((expr,index)=>{
     const graphed=state.graphs.includes(expr),label=graphed?tr('隐藏曲线'):tr('显示曲线');
-    return `<li class="molang-inspector-watch" data-index="${index}"><div class="molang-inspector-row"><code class="molang-inspector-key" title="${escapeHtml(expr)}">${escapeHtml(expr)}</code><output class="molang-inspector-value">…</output><button class="icon-button molang-inspector-graph" type="button" aria-pressed="${graphed}" title="${label}" aria-label="${label}">${icon('show_chart')}</button><button class="icon-button molang-inspector-remove" type="button" title="${tr('移除')}" aria-label="${tr('移除')}">${icon('close')}</button></div>${graphed?`<div class="molang-inspector-chart"><canvas aria-label="${tr('{0} 最近 {1} 秒的曲线',expr,GRAPH_SECONDS)}" role="img"></canvas><span class="molang-inspector-chart-max"></span><span class="molang-inspector-chart-min"></span></div>`:''}</li>`;
+    return `<li class="molang-inspector-watch" data-index="${index}"><div class="molang-inspector-row">${fillButton(expr)}<output class="molang-inspector-value">…</output><button class="icon-button molang-inspector-graph" type="button" aria-pressed="${graphed}" title="${label}" aria-label="${label}">${icon('show_chart')}</button><button class="icon-button molang-inspector-remove" type="button" title="${tr('移除')}" aria-label="${tr('移除')}">${icon('close')}</button></div>${graphed?`<div class="molang-inspector-chart"><canvas aria-label="${tr('{0} 最近 {1} 秒的曲线',expr,GRAPH_SECONDS)}" role="img"></canvas><span class="molang-inspector-chart-max"></span><span class="molang-inspector-chart-min"></span></div>`:''}</li>`;
   }).join('');
   watchCells=[...watchList.querySelectorAll('.molang-inspector-value')].map(element=>({element,text:null}));
   watchEmpty.hidden=state.watches.length>0;
@@ -225,6 +229,12 @@ form.addEventListener('submit',event=>{
   if(!state.watches.includes(expr)){state.watches.push(expr);renderWatches();sendSettings({watches:state.watches});}
   exprInput.select();
 });
+// Ctrl+Enter 执行, Alt+Enter 锁定 (Enter alone submits = 添加监视).
+exprInput.addEventListener('keydown',event=>{
+  if(event.key!=='Enter')return;
+  if(event.ctrlKey||event.metaKey){event.preventDefault();$('.molang-inspector-run').click();}
+  else if(event.altKey){event.preventDefault();$('.molang-inspector-lock').click();}
+});
 $('.molang-inspector-run').addEventListener('click',()=>{
   const expr=exprInput.value.trim();if(!expr)return;
   const error=syntaxError(expr);
@@ -285,7 +295,7 @@ function renderControllers(list){
   const keys=list.map(c=>`${c.name}|${c.state}|${c.clips.map(clip=>clip.name).join(',')}|${c.transitions.map(t=>t.target).join(',')}`).join('\n');
   if(keys!==controllerKeys){
     controllerKeys=keys;
-    controllerBox.innerHTML=list.map(c=>`<details class="molang-inspector-group molang-inspector-controller" data-name="${escapeHtml(c.name)}"${openControllers.has(c.name)?' open':''}><summary title="${escapeHtml(c.name)}"><code class="molang-inspector-key">${escapeHtml(c.name)}</code><span class="molang-inspector-state">${escapeHtml(c.state??'—')}</span><output class="molang-inspector-state-time"></output></summary><div class="molang-inspector-controller-body">${c.clips.length?`<p class="molang-inspector-clips">${c.clips.map(clip=>`<span class="molang-inspector-clip${clip.missing?' is-missing':''}" title="${clip.missing?tr('找不到这个动画'):''}">${escapeHtml(clip.name)}</span>`).join('')}</p>`:''}<p class="molang-inspector-finished"></p>${c.transitions.length?`<ul class="molang-inspector-list">${c.transitions.map(t=>`<li class="molang-inspector-row molang-inspector-transition" data-condition="${escapeHtml(t.condition||'1')}" title="${escapeHtml(t.condition||'')}">${icon('arrow_forward')}<span class="molang-inspector-target">${escapeHtml(t.target)}</span><code class="molang-inspector-key">${escapeHtml(t.condition||tr('（无条件）'))}</code><output class="molang-inspector-value"></output></li>`).join('')}</ul>`:`<p class="molang-inspector-empty">${tr('没有转移')}</p>`}</div></details>`).join('');
+    controllerBox.innerHTML=list.map(c=>`<details class="molang-inspector-group molang-inspector-controller" data-name="${escapeHtml(c.name)}"${openControllers.has(c.name)?' open':''}><summary title="${escapeHtml(c.name)}"><code class="molang-inspector-key">${escapeHtml(c.name)}</code><span class="molang-inspector-state">${escapeHtml(c.state??'—')}</span><output class="molang-inspector-state-time"></output></summary><div class="molang-inspector-controller-body">${c.clips.length?`<p class="molang-inspector-clips">${c.clips.map(clip=>`<span class="molang-inspector-clip${clip.missing?' is-missing':''}" title="${clip.missing?tr('找不到这个动画'):''}">${escapeHtml(clip.name)}</span>`).join('')}</p>`:''}<p class="molang-inspector-finished"></p>${c.transitions.length?`<ul class="molang-inspector-list">${c.transitions.map(t=>`<li class="molang-inspector-row molang-inspector-transition" data-condition="${escapeHtml(t.condition||'1')}">${fillButton(t.condition||'1',t.condition||tr('（无条件）'),`${icon('arrow_forward')}<span class="molang-inspector-target">${escapeHtml(t.target)}</span><code class="molang-inspector-key">${escapeHtml(t.condition||tr('（无条件）'))}</code>`)}<output class="molang-inspector-value"></output></li>`).join('')}</ul>`:`<p class="molang-inspector-empty">${tr('没有转移')}</p>`}</div></details>`).join('');
     controllerCells=[...controllerBox.querySelectorAll('.molang-inspector-controller')].map(element=>({time:element.querySelector('.molang-inspector-state-time'),clips:[...element.querySelectorAll('.molang-inspector-clip')],finished:element.querySelector('.molang-inspector-finished'),values:[...element.querySelectorAll('.molang-inspector-transition')].map(row=>({row,element:row.querySelector('output'),text:null}))}));
   }
   list.forEach((c,i)=>{
@@ -322,7 +332,7 @@ groups.addEventListener('toggle',event=>{const d=event.target;if(d.dataset?.scop
 function renderVariables(entries){
   const byScope=new Map(SCOPES.map(scope=>[scope,[]]));
   for(const entry of entries)byScope.get(entry[0].slice(0,entry[0].indexOf('.')))?.push(entry);
-  groups.innerHTML=SCOPES.filter(scope=>byScope.get(scope).length).map(scope=>`<details class="molang-inspector-group"${closedScopes.has(scope)?'':' open'} data-scope="${scope}"><summary><code>${scope}.</code><span class="molang-inspector-count">${byScope.get(scope).length}</span></summary><ul class="molang-inspector-list">${byScope.get(scope).map(([path])=>`<li class="molang-inspector-row${lockedPaths.has(path)?' is-locked':''}" data-path="${escapeHtml(path)}" title="${escapeHtml(path)}"><code class="molang-inspector-key">${escapeHtml(path)}</code><output class="molang-inspector-value"></output><button class="icon-button molang-inspector-var-lock" type="button" title="${lockedPaths.has(path)?tr('解除锁定'):tr('锁定当前值')}" aria-label="${lockedPaths.has(path)?tr('解除锁定'):tr('锁定当前值')}" aria-pressed="${lockedPaths.has(path)}">${icon(lockedPaths.has(path)?'lock':'lock_open')}</button></li>`).join('')}</ul></details>`).join('');
+  groups.innerHTML=SCOPES.filter(scope=>byScope.get(scope).length).map(scope=>`<details class="molang-inspector-group"${closedScopes.has(scope)?'':' open'} data-scope="${scope}"><summary><code>${scope}.</code><span class="molang-inspector-count">${byScope.get(scope).length}</span></summary><ul class="molang-inspector-list">${byScope.get(scope).map(([path])=>`<li class="molang-inspector-row${lockedPaths.has(path)?' is-locked':''}" data-path="${escapeHtml(path)}">${fillButton(path)}<output class="molang-inspector-value"></output><button class="icon-button molang-inspector-var-lock" type="button" title="${lockedPaths.has(path)?tr('解除锁定'):tr('锁定当前值')}" aria-label="${lockedPaths.has(path)?tr('解除锁定'):tr('锁定当前值')}" aria-pressed="${lockedPaths.has(path)}">${icon(lockedPaths.has(path)?'lock':'lock_open')}</button></li>`).join('')}</ul></details>`).join('');
   varCells=new Map([...groups.querySelectorAll('.molang-inspector-row')].map(row=>[row.dataset.path,{element:row.querySelector('output'),text:null}]));
 }
 function writeValue(cell,text){
@@ -338,10 +348,11 @@ function renderSnapshot(){
   renderLocks(snap.locks||[]);
   if(!snap.loaded){
     if(varKeys!=='none'){varKeys='none';groups.innerHTML='';varCells=new Map();}
-    varEmpty.textContent=tr('未加载模型');varEmpty.hidden=false;
-    controllerKeys=null;controllerBox.innerHTML='';controllerCells=[];controllerEmpty.textContent=tr('未加载模型');controllerEmpty.hidden=false;
+    controllerKeys=null;controllerBox.innerHTML='';controllerCells=[];
+    showModelState('deployed_code',tr('未加载模型'));
     return;
   }
+  showModelState(null);
   renderControllers(snap.controllers||[]);
   controllerEmpty.textContent=tr('这个模型没有动画控制器');controllerEmpty.hidden=(snap.controllers||[]).length>0;
   const filter=state.filter.trim().toLowerCase();

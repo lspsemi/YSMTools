@@ -61,18 +61,9 @@ pub fn create_main_window(app: &AppHandle, options: LaunchOptions) -> tauri::Res
   if let Some(args) = browser_args(options) {
     builder = builder.additional_browser_args(&args);
   }
-  // 独立窗口 (第 62 节): `window.open('./popout.html')` gets a real window
-  // that keeps the opener relationship, so the page can move elements into it.
-  let handle = app.clone();
-  builder = builder.on_new_window(move |url, features| crate::popout::new_window(&handle, url, features));
-  // A reload of the main page orphans its pop-outs (their page can no longer
-  // be scripted and may unload without the window closing): close them, the
-  // reloaded page reopens the ones that are switched on (第 63.4 节).
-  builder = builder.on_page_load(|window, payload| {
-    if payload.event() == tauri::webview::PageLoadEvent::Started {
-      crate::popout::close_all(window.app_handle());
-    }
-  });
+  // The page opens no windows of its own: deny every `window.open` (the
+  // 独立窗口 pop-outs that used it were removed, 第 124 节).
+  builder = builder.on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny);
   // Hidden until the remembered size and position are applied (第 93 节).
   let saved = crate::window_state::load();
   builder = builder.visible(false);
