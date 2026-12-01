@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YSM工具 · 下载</title>
-<meta name="description" content="YSM工具：在电脑上打开 Yes Steve Model 模型包，按游戏中的表现预览模型、动画、轮盘动作、声音与封面，并管理本地模型库。">
+<meta name="description" content="YSM工具：查看与调试 Yes Steve Model 模型。全新 Material 3 Expressive 界面。">
 <meta name="theme-color" content="#fff7fb">
 <link rel="icon" href="assets/app-logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@8..144,25..151,100..1000,0..100&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
 <style>
 @font-face{font-family:"Material Symbols Outlined";src:url("assets/fonts/material-symbols-outlined.woff2") format("woff2");font-weight:400 500;font-display:block}
 
@@ -29,7 +29,7 @@
   --outline:#80747c; --outline-variant:#d2c2cc;
   --inverse-surface:#362e33; --inverse-on-surface:#fbedf3;
 
-  --font:"Roboto Flex","HarmonyOS Sans SC","MiSans","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --font:"Google Sans Flex","Roboto Flex","HarmonyOS Sans SC","MiSans","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
   --mono:"Cascadia Code","JetBrains Mono",Consolas,ui-monospace,monospace;
 
   /* M3 Expressive motion: spatial springs */
@@ -101,7 +101,7 @@ img{display:block;max-width:100%}
 @media (min-width:960px){.hero{padding:64px 0 96px}.hero .wrap{grid-template-columns:1.1fr .9fr}}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px 0 8px;border-radius:var(--r-full);background:var(--surface-container-high);color:var(--on-surface-variant);font-size:14px;font-weight:500}
 .eyebrow b{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:var(--r-full);background:var(--primary);color:var(--on-primary);font-weight:600;font-size:13px}
-h1{margin:20px 0 16px;font-size:clamp(44px,8.4vw,92px);line-height:1.02;letter-spacing:-.02em;font-weight:800;font-variation-settings:"wdth" 120,"opsz" 144}
+h1{margin:20px 0 16px;font-size:clamp(44px,8.4vw,92px);line-height:1.02;letter-spacing:-.02em;font-weight:800;font-variation-settings:"wdth" 120,"opsz" 144,"ROND" 100}
 html[lang=en] h1{font-size:clamp(40px,6.4vw,74px);letter-spacing:-.025em}
 h1 .accent{display:inline-block;background:linear-gradient(100deg,var(--primary) 10%,#c1589a 55%,var(--tertiary) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{margin:0 0 32px;max-width:34em;font-size:clamp(17px,2vw,20px);color:var(--on-surface-variant)}
@@ -143,7 +143,7 @@ section.block{padding:96px 0 0}
 .sec-head{display:grid;gap:12px;margin-bottom:40px;max-width:760px}
 .sec-label{display:inline-flex;align-items:center;gap:8px;color:var(--primary);font-weight:600;font-size:14px;letter-spacing:.08em}
 .sec-label .icon{font-size:20px}
-h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;letter-spacing:-.015em;font-variation-settings:"wdth" 115,"opsz" 96}
+h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;letter-spacing:-.015em;font-variation-settings:"wdth" 115,"opsz" 96,"ROND" 100}
 .sec-head p{margin:0;color:var(--on-surface-variant);font-size:18px}
 
 /* ---------- Feature bento ---------- */
@@ -185,14 +185,14 @@ h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;lett
 .krow{display:flex;gap:8px;justify-content:center}
 .keys{--u:clamp(34px,9.2vw,54px)}
 .krow{gap:clamp(4px,1.4vw,8px)}
-.key{--w:1;display:grid;place-items:center;text-align:center;line-height:1.15;width:calc(var(--w) * var(--u));height:var(--u);padding:0 4px;border-radius:calc(var(--u) / 4);font-size:clamp(12px,3.4vw,16px) !important;background:var(--surface-container-lowest);color:var(--on-surface);font-weight:700;font-size:16px;font-family:var(--font);
-  box-shadow:inset 0 -4px 0 var(--outline-variant),0 1px 0 var(--outline-variant);transition:transform .25s var(--spring-fast),background-color .2s,box-shadow .2s,color .2s}
+.key{--w:1;display:grid;place-items:center;text-align:center;line-height:1.15;width:calc(var(--w) * var(--u));height:var(--u);padding:0 4px;border-radius:calc(var(--u) / 4);font-size:clamp(12px,3.4vw,16px) !important;background:var(--secondary-container);color:var(--on-secondary-container);font-weight:700;font-size:16px;font-family:var(--font);
+  transition:transform .3s var(--spring-fast),border-radius .3s var(--spring-fast),background-color .2s,color .2s}
 .key small{font-weight:500;font-size:11px;line-height:1;opacity:.7}
-.key.on,.key:hover{background:var(--primary);color:var(--on-primary);transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.key.on,.key:hover{background:var(--primary);color:var(--on-primary);transform:scale(.94);border-radius:calc(var(--u) / 2)}
 .key.ghost{visibility:hidden}
 .keylegend{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;margin-top:16px;font-size:14px;opacity:.85}
 .keylegend span{display:inline-flex;gap:6px;align-items:center}
-.keylegend kbd{font-family:var(--font);font-weight:700;font-size:12px;padding:2px 7px;border-radius:6px;background:var(--surface-container-lowest);color:var(--on-surface)}
+.keylegend kbd{font-family:var(--font);font-weight:600;font-size:12px;min-width:24px;text-align:center;padding:2px 8px;border-radius:8px;background:var(--secondary-container);color:var(--on-secondary-container)}
 
 /* molang inspector illustration */
 .inspector{margin-top:22px;border-radius:var(--r-lgx);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);overflow:hidden;font-family:var(--mono);font-size:13.5px}
@@ -302,6 +302,81 @@ footer nav .icon{font-size:20px;color:var(--primary)}
 .gpl img{height:64px;width:auto}
 .fine{grid-column:1/-1;padding-top:24px;border-top:1px solid var(--outline-variant);font-size:13px;color:var(--on-surface-variant);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 
+/* ---------- 全新界面 showcase (Chinese only; hidden in English) ---------- */
+html[lang=en] .zh-only{display:none!important}
+html:not([lang=en]) .en-only{display:none!important}
+:root{--macaron-1:#e57a9c;--macaron-2:#ee9a66;--macaron-3:#d6a828;--macaron-4:#4fb589;--macaron-5:#5b9be6;--macaron-6:#9d7fe0}
+.new-pill{display:flex;width:fit-content;align-items:center;gap:8px;margin-top:14px;height:40px;padding:0 10px 0 14px;border-radius:var(--r-full);text-decoration:none;font-weight:600;font-size:15px;color:var(--on-surface);
+  background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(90deg,var(--macaron-1),var(--macaron-2),var(--macaron-3),var(--macaron-4),var(--macaron-5),var(--macaron-6)) border-box;border:2px solid transparent;transition:gap .4s var(--spring-fast)}
+.new-pill .icon{font-size:20px;color:var(--primary)}
+.new-pill:hover{gap:14px}
+
+.design .card{display:flex;flex-direction:column}
+.design .card h3{margin-top:0}
+.design .card p{margin-bottom:0}
+.stage{position:relative;display:grid;place-items:center;min-height:180px;margin:0 -8px 22px;border-radius:var(--r-lgx);overflow:hidden;background:var(--surface-container-high)}
+
+/* floating toolbar inside a faux 3D view */
+.view3d{min-height:250px;align-items:end;padding:0 12px 18px;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--primary-container) 70%,#fff),var(--surface-container-high))}
+.view3d .grid{position:absolute;inset:auto -20% 0;height:58%;background-image:linear-gradient(var(--outline-variant) 1px,transparent 1px),linear-gradient(90deg,var(--outline-variant) 1px,transparent 1px);background-size:36px 36px;transform:perspective(320px) rotateX(58deg);transform-origin:50% 100%;mask-image:linear-gradient(transparent,#000 70%);-webkit-mask-image:linear-gradient(transparent,#000 70%);opacity:.7}
+.view3d .logo{position:absolute;top:24px;left:50%;width:84px;margin-left:-42px;filter:drop-shadow(0 14px 18px rgba(135,76,138,.25));animation:bob 6s ease-in-out infinite}
+.ftb{position:relative;display:flex;gap:4px;padding:12px 8px;border-radius:32px;background:var(--surface-container);box-shadow:0 1px 3px rgba(0,0,0,.15),0 6px 12px 3px rgba(0,0,0,.1);max-width:100%;flex-wrap:wrap;justify-content:center}
+.ftb button{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:20px;background:transparent;color:var(--on-surface-variant);cursor:pointer;isolation:isolate;transition:background-color .2s,border-radius .3s var(--spring-fast)}
+.ftb button::before{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;transition:opacity .15s;z-index:-1}
+.ftb button:hover::before{opacity:.08}
+.ftb button:active{border-radius:12px}
+.ftb button .icon{font-variation-settings:"FILL" 0,"wght" 400,"GRAD" 0,"opsz" 24}
+.ftb button.on{background:var(--secondary-container);color:var(--on-secondary-container)}
+.ftb button.on .icon{font-variation-settings:"FILL" 1,"wght" 500,"GRAD" 0,"opsz" 24}
+.ftb button:focus-visible{outline:3px solid var(--secondary);outline-offset:2px}
+.ftb .sep{width:1px;margin:8px 4px;background:var(--outline-variant)}
+.halo{position:absolute;z-index:0;left:0;top:0;width:54px;height:54px;pointer-events:none;transition:left .45s var(--spring-default),top .45s var(--spring-default)}
+.halo svg{width:100%;height:100%;display:block;overflow:visible;animation:spin 14s linear infinite}
+.halo svg path{fill:var(--halo,var(--macaron-1));transition:fill .3s}
+.halo.pop{animation:halo-pop .5s var(--spring-fast)}
+@keyframes halo-pop{from{scale:.6;opacity:0}}
+
+/* macaron cover ring */
+.cover-stage{gap:26px;grid-auto-flow:column;justify-content:center;padding:28px 0}
+.cover{position:relative;width:84px;aspect-ratio:52/90;border:0;padding:0;background:none;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+.cover .face{position:absolute;inset:0;display:grid;place-items:center;border-radius:14px;background:linear-gradient(160deg,var(--c1),var(--c2));overflow:hidden}
+.cover .face .icon{font-size:42px;color:rgba(0,0,0,.4)}
+.cover svg.ring{position:absolute;left:-9px;top:-9px;width:calc(100% + 18px);height:calc(100% + 18px);overflow:visible;pointer-events:none;opacity:0;transition:opacity .2s}
+.cover svg.ring rect{fill:none;stroke:url(#macaron);stroke-width:6;stroke-linecap:round;stroke-dasharray:6 10;transition:stroke-dasharray .3s var(--emphasized);animation:ring-flow 1.8s linear infinite paused}
+@media (hover:hover){.cover:hover svg.ring{opacity:1}.cover:hover svg.ring rect{animation-play-state:running}}
+.cover:focus svg.ring{opacity:1}
+.cover:focus svg.ring rect{stroke-dasharray:16 0;animation-play-state:paused}
+.cover:focus-visible .face{outline:3px solid var(--secondary);outline-offset:3px}
+@keyframes ring-flow{to{stroke-dashoffset:-16}}
+
+/* macaron tooltip bubble */
+.tip-stage{align-content:end;padding:0 0 26px}
+.tip{position:relative;min-height:32px;max-width:240px;margin-bottom:12px;padding:6px 14px;border-radius:16px;background:color-mix(in srgb,var(--tip,var(--macaron-1)) 38%,#fff);color:#2d2230;font-size:14px;font-weight:500;line-height:20px;transform-origin:50% 100%}
+.tip::after{content:"";position:absolute;left:50%;bottom:-7px;width:16px;height:8px;margin-left:-8px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
+.tip.pop{animation:tip-pop .32s cubic-bezier(.34,1.56,.64,1)}
+@keyframes tip-pop{from{scale:.6;opacity:0}}
+.tip-anchor{justify-self:center;display:grid;place-items:center;width:48px;height:48px;border-radius:24px;background:var(--secondary-container);color:var(--on-secondary-container)}
+
+/* connected button group */
+.cbg{display:flex;gap:2px}
+.cbg button{display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 16px;border:0;border-radius:8px;background:var(--surface-container-lowest);color:var(--on-surface);font:inherit;font-weight:500;font-size:15px;cursor:pointer;transition:border-radius .35s var(--spring-fast),background-color .2s,color .2s}
+.cbg button:first-child{border-radius:24px 8px 8px 24px}
+.cbg button:last-child{border-radius:8px 24px 24px 8px}
+.cbg button .icon{font-size:20px;font-variation-settings:"FILL" 0,"wght" 400,"GRAD" 0,"opsz" 24}
+.cbg button.on{border-radius:24px;background:var(--secondary);color:#fff;font-weight:700}
+.cbg button.on .icon{font-variation-settings:"FILL" 1,"wght" 500,"GRAD" 0,"opsz" 24}
+.cbg button:active{border-radius:12px}
+.cbg button:focus-visible{outline:3px solid var(--secondary);outline-offset:2px}
+
+/* font specimen */
+.font-stage{font-size:84px;line-height:1;color:var(--primary);cursor:default}
+.font-stage span{font-variation-settings:"wght" 450,"ROND" 0,"wdth" 100;transition:font-variation-settings .8s var(--spring-default)}
+.card:hover .font-stage span{font-variation-settings:"wght" 850,"ROND" 100,"wdth" 115}
+
+.everywhere{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.everywhere .chip{height:40px;padding:0 16px 0 12px;border-radius:var(--r-full);box-shadow:none;background:var(--surface-container-lowest);transition:border-radius .35s var(--spring-fast)}
+.everywhere .chip:hover{border-radius:var(--r-sm)}
+
 /* ---------- Reveal ---------- */
 .reveal{opacity:0;transform:translateY(28px) scale(.98);transition:opacity .6s var(--effects),transform .8s var(--spring-default)}
 .reveal.in{opacity:1;transform:none}
@@ -322,6 +397,7 @@ footer nav .icon{font-size:20px;color:var(--primary)}
   <div class="wrap">
     <a class="brand" href="#top"><span class="shape brand-mark" data-shape="random"><img src="assets/app-logo.svg" alt="" width="28" height="28"></span><span data-en="YSM Tools">YSM工具</span></a>
     <nav class="nav" aria-label="页面导航" data-en-aria-label="Page navigation">
+      <a class="zh-only" href="#design">全新界面</a>
       <a href="#features"><span data-en="Features">特性</span></a>
       <a href="#play"><span data-en="Play mode">操控模式</span></a>
       <a href="#start"><span data-en="Get started">上手</span></a>
@@ -340,8 +416,9 @@ footer nav .icon{font-size:20px;color:var(--primary)}
   <div class="wrap">
     <div>
       <span class="eyebrow"><b data-version>V1.1.23</b><span data-en="Windows desktop · Free &amp;amp; open source">Windows 桌面版 · 开源免费</span></span>
+      <a class="new-pill zh-only" href="#design"><span class="icon">auto_awesome</span>全新 Material 3 Expressive 界面<span class="icon">arrow_forward</span></a>
       <h1><span data-en="See every frame&lt;br&gt;&lt;span class=&quot;accent&quot;&gt;of your YSM model&lt;/span&gt;">看清每一帧<br><span class="accent">YSM 模型</span></span></h1>
-      <p class="lead"><span data-en="YSM Tools helps you view and debug models. Open Yes Steve Model packs on your PC and preview the model, animations, action-wheel actions, sounds and cover exactly as they appear in the game — and manage your local model library.">YSM工具，一个让你更好查看和调试模型的助手。在电脑上打开 Yes Steve Model 模型包，按游戏里的表现预览模型、动画、轮盘动作、声音与封面，还能管理本地模型库。</span></p>
+      <p class="lead"><span data-en="YSM Tools helps you view and debug models. Open Yes Steve Model packs on your PC and preview the model, animations, action-wheel actions, sounds and cover exactly as they appear in the game — and manage your local model library.">查看、调试 Yes Steve Model 模型。动画、轮盘、声音、封面，与游戏一致。</span></p>
       <div class="cta">
         <a class="btn filled lg" href="#download"><span class="icon">download</span><span data-en="Download for Windows">下载 Windows 版</span></a>
         <a class="btn outlined lg" href="https://github.com/lspsemi/YSMTools" target="_blank" rel="noopener"><span class="icon outlined">code</span><span data-en="Source code">源代码</span></a>
@@ -369,12 +446,107 @@ footer nav .icon{font-size:20px;color:var(--primary)}
 <!-- ================= HIGHLIGHTS ================= -->
 <div class="strip">
   <div class="wrap">
-    <div class="hl"><div class="shape" data-shape="cookie9"><span class="icon">verified</span></div><div><strong><span data-en="Matches the game">与游戏一致</span></strong><small><span data-en="Animation and Molang behave like ModernYSM">动画与 Molang 行为对齐 ModernYSM</span></small></div></div>
-    <div class="hl"><div class="shape" data-shape="flower8" style="--shape-fill:var(--mint-container)"><span class="icon" style="color:var(--on-mint-container)">lock</span></div><div><strong><span data-en="Encrypted .ysm stays in memory">加密 .ysm 不落盘</span></strong><small><span data-en="Neither the file nor the decrypted data is written to disk">原文件与解密结果都不写入磁盘</span></small></div></div>
-    <div class="hl"><div class="shape" data-shape="clover4" style="--shape-fill:var(--sky-container)"><span class="icon" style="color:var(--on-sky-container)">bolt</span></div><div><strong><span data-en="Smooth playback">流畅播放</span></strong><small><span data-en="Even models with many keyframes play smoothly">关键帧很多的模型也不卡顿</span></small></div></div>
-    <div class="hl"><div class="shape" data-shape="sunny" style="--shape-fill:var(--sun-container)"><span class="icon" style="color:var(--on-sun-container)">translate</span></div><div><strong><span data-en="Multilingual UI">多语言界面</span></strong><small><span data-en="Chinese and English built in, more via language files">内置简体中文与英文，可外挂语言文件</span></small></div></div>
+    <div class="hl"><div class="shape" data-shape="cookie9"><span class="icon">verified</span></div><div><strong><span data-en="Matches the game">与游戏一致</span></strong><small><span data-en="Animation and Molang behave like ModernYSM">对齐 ModernYSM</span></small></div></div>
+    <div class="hl"><div class="shape" data-shape="flower8" style="--shape-fill:var(--mint-container)"><span class="icon" style="color:var(--on-mint-container)">lock</span></div><div><strong><span data-en="Encrypted .ysm stays in memory">加密 .ysm 不落盘</span></strong><small><span data-en="Neither the file nor the decrypted data is written to disk">不写入磁盘</span></small></div></div>
+    <div class="hl"><div class="shape" data-shape="clover4" style="--shape-fill:var(--sky-container)"><span class="icon" style="color:var(--on-sky-container)">bolt</span></div><div><strong><span data-en="Smooth playback">流畅播放</span></strong><small><span data-en="Even models with many keyframes play smoothly">关键帧再多也不卡</span></small></div></div>
+    <div class="hl"><div class="shape" data-shape="sunny" style="--shape-fill:var(--sun-container)"><span class="icon" style="color:var(--on-sun-container)">translate</span></div><div><strong><span data-en="Multilingual UI">多语言界面</span></strong><small><span data-en="Chinese and English built in, more via language files">中英文，可外挂</span></small></div></div>
   </div>
 </div>
+
+<!-- ================= 全新界面 (Chinese only) ================= -->
+<section class="block design zh-only" id="design">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-label"><span class="icon">auto_awesome</span>全新界面</span>
+      <h2>焕然一新<br><span class="accent">M3 Expressive</span></h2>
+      <p>更圆润，更灵动，更顺手。</p>
+    </div>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <linearGradient id="macaron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e57a9c"/><stop offset=".2" stop-color="#ee9a66"/><stop offset=".4" stop-color="#d6a828"/><stop offset=".6" stop-color="#4fb589"/><stop offset=".8" stop-color="#5b9be6"/><stop offset="1" stop-color="#9d7fe0"/></linearGradient>
+    </defs></svg>
+
+    <div class="bento">
+      <article class="card c-plain span4 reveal">
+        <div class="stage view3d">
+          <div class="grid" aria-hidden="true"></div>
+          <img class="logo" src="assets/app-logo.svg" alt="">
+          <div class="ftb" id="ftb" role="toolbar" aria-label="浮动工具栏示意">
+            <span class="halo" id="halo" aria-hidden="true"></span>
+            <button type="button" aria-label="居中"><span class="icon">center_focus_strong</span></button>
+            <button type="button" aria-label="动作" class="on"><span class="icon">directions_run</span></button>
+            <button type="button" aria-label="操控"><span class="icon">sports_esports</span></button>
+            <span class="sep" aria-hidden="true"></span>
+            <button type="button" aria-label="光照"><span class="icon">light_mode</span></button>
+            <button type="button" aria-label="声音"><span class="icon">volume_up</span></button>
+            <button type="button" aria-label="截图"><span class="icon">photo_camera</span></button>
+            <button type="button" aria-label="更多"><span class="icon">more_vert</span></button>
+          </div>
+        </div>
+        <h3>浮动工具栏</h3>
+        <p>浮在 3D 视图底部。选中时，背后转起一朵形状。</p>
+      </article>
+
+      <article class="card c-plain span2 reveal">
+        <div class="stage cover-stage">
+          <button class="cover" type="button" aria-label="封面示意" style="--c1:#ffd6e3;--c2:#ffe9b8">
+            <svg class="ring" viewBox="0 0 102 165" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="102" height="165" rx="22" pathLength="1008"/></svg>
+            <span class="face"><span class="icon">person</span></span>
+          </button>
+          <button class="cover" type="button" aria-label="封面示意" style="--c1:#d4f3e2;--c2:#dbe5ff">
+            <svg class="ring" viewBox="0 0 102 165" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="102" height="165" rx="22" pathLength="1008"/></svg>
+            <span class="face"><span class="icon">face</span></span>
+          </button>
+        </div>
+        <h3>马卡龙封面</h3>
+        <p>悬停流动虚线，点击合为实线。</p>
+      </article>
+
+      <article class="card c-plain span2 reveal">
+        <div class="stage tip-stage">
+          <div class="tip" id="tip">居中模型</div>
+          <span class="tip-anchor" aria-hidden="true"><span class="icon" id="tip-icon">center_focus_strong</span></span>
+        </div>
+        <h3>提示气泡</h3>
+        <p>马卡龙配色，跟着指针。</p>
+      </article>
+
+      <article class="card c-plain span2 reveal">
+        <div class="stage">
+          <div class="cbg" id="cbg" role="group" aria-label="连接按钮组示意">
+            <button type="button"><span class="icon">directions_walk</span>走</button>
+            <button type="button" class="on"><span class="icon">directions_run</span>跑</button>
+            <button type="button"><span class="icon">north</span>跳</button>
+          </div>
+        </div>
+        <h3>连接按钮组</h3>
+        <p>选中项变圆，点点看。</p>
+      </article>
+
+      <article class="card c-plain span2 reveal">
+        <div class="stage font-stage" aria-hidden="true"><span>Aa</span></div>
+        <h3>新字体</h3>
+        <p>Google Sans Flex，圆角标题。</p>
+      </article>
+
+      <article class="card c-primary span6 reveal">
+        <h3>处处换新</h3>
+        <div class="everywhere">
+          <span class="chip"><span class="icon">checkroom</span>模型库</span>
+          <span class="chip"><span class="icon">view_carousel</span>封面栏</span>
+          <span class="chip"><span class="icon">swap_horiz</span>快速切换</span>
+          <span class="chip"><span class="icon">tune</span>设置</span>
+          <span class="chip"><span class="icon">info</span>详情</span>
+          <span class="chip"><span class="icon">wb_sunny</span>光照面板</span>
+          <span class="chip"><span class="icon">keyboard</span>键帽</span>
+          <span class="chip"><span class="icon">colorize</span>取色器</span>
+          <span class="chip"><span class="icon">data_object</span>Molang 监视器</span>
+          <span class="chip"><span class="icon">search</span>轮盘搜索</span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
 
 <!-- ================= FEATURES ================= -->
 <section class="block" id="features">
@@ -382,14 +554,14 @@ footer nav .icon{font-size:20px;color:var(--primary)}
     <div class="sec-head reveal">
       <span class="sec-label"><span class="icon">auto_awesome</span><span data-en="Features">功能特性</span></span>
       <h2><span data-en="From import to debugging,&lt;br&gt;one tool does it all">从导入到调试，<br>一个工具就够了</span></h2>
-      <p><span data-en="View models, try actions, hear sounds, make covers, manage your library and inspect Molang — all in one window.">看模型、试动作、听声音、做封面、管模型库、查 Molang——都在同一个窗口里完成。</span></p>
+      <p><span data-en="View models, try actions, hear sounds, make covers, manage your library and inspect Molang — all in one window.">看模型、试动作、做封面、管模型库、查 Molang。</span></p>
     </div>
 
     <div class="bento">
       <article class="card c-primary span4 reveal">
         <div class="shape ic" data-shape="cookie9"><span class="icon">file_open</span></div>
         <h3><span data-en="Just drag it in">拖进来就能看</span></h3>
-        <p><span data-en="Import with the buttons or drag and drop. Double-click a &lt;code&gt;.ysm&lt;/code&gt; file to open it; if the app is already running, it opens in the existing window instead of starting a second copy.">支持按钮导入或直接拖放。双击 <code>.ysm</code> 文件即可打开；软件已在运行时，会在原窗口里打开，不会再开一份。</span></p>
+        <p><span data-en="Import with the buttons or drag and drop. Double-click a &lt;code&gt;.ysm&lt;/code&gt; file to open it; if the app is already running, it opens in the existing window instead of starting a second copy.">按钮导入、拖放、双击 <code>.ysm</code>，都行。</span></p>
         <div class="chips">
           <span class="chip"><span class="icon">folder</span><span data-en="Model folders">模型文件夹</span></span>
           <span class="chip"><span class="icon">folder_zip</span><span data-en="ZIP (incl. GBK file names)">ZIP（含 GBK 文件名）</span></span>
@@ -412,26 +584,26 @@ footer nav .icon{font-size:20px;color:var(--primary)}
         <div class="shape ic" data-shape="flower8"><span class="icon">donut_large</span></div>
         <h3><span data-en="Wheel, actions &amp;amp; sounds">轮盘、动作与声音</span></h3>
         <ul>
-          <li><span data-en="Categorized action wheel paged with the mouse wheel; model settings as forms">分类轮盘，滚轮翻页；模型设置以表单呈现</span></li>
-          <li><span data-en="Export the wheel as an image or a multi-page PDF">轮盘可导出为图片或多页 PDF</span></li>
-          <li><span data-en="Sound channels and &lt;code&gt;play_sound&lt;/code&gt; parameters">按声道播放声音，支持 <code>play_sound</code> 参数</span></li>
-          <li><span data-en="Held-item menu (incl. TaCZ guns)">手持物品菜单（含 TaCZ 枪械）</span></li>
+          <li><span data-en="Categorized action wheel paged with the mouse wheel; model settings as forms">分类轮盘，滚轮翻页</span></li>
+          <li><span data-en="Export the wheel as an image or a multi-page PDF">导出图片或多页 PDF</span></li>
+          <li><span data-en="Sound channels and &lt;code&gt;play_sound&lt;/code&gt; parameters">按声道播放，支持 <code>play_sound</code></span></li>
+          <li><span data-en="Held-item menu (incl. TaCZ guns)">手持物品（含 TaCZ 枪械）</span></li>
         </ul>
       </article>
 
       <article class="card c-mint span2 reveal">
         <div class="shape ic" data-shape="sunny"><span class="icon">settings_backup_restore</span></div>
         <h3><span data-en="One-click config saving">配置一键保存</span></h3>
-        <p><span data-en="Save every setting of a model and restore it on the next load; export it as &lt;code&gt;.json&lt;/code&gt; for others to import.">保存模型的全部设置，下次加载自动恢复；也能导出为 <code>.json</code> 分享给别人导入。</span></p>
+        <p><span data-en="Save every setting of a model and restore it on the next load; export it as &lt;code&gt;.json&lt;/code&gt; for others to import.">一键保存，下次自动恢复，可导出 <code>.json</code>。</span></p>
       </article>
 
       <article class="card c-sun span2 reveal">
         <div class="shape ic" data-shape="cookie6"><span class="icon">add_photo_alternate</span></div>
         <h3><span data-en="Covers &amp;amp; export">封面与导出</span></h3>
         <ul>
-          <li><span data-en="Covers get their own renderer; pick the frame live in “Adjust cover”">独立渲染封面，在“调整封面”中实时挑选帧</span></li>
-          <li><span data-en="&lt;code&gt;gui_hover&lt;/code&gt; / &lt;code&gt;gui_focus&lt;/code&gt; and the selection sound">支持 <code>gui_hover</code> / <code>gui_focus</code> 与选中音效</span></li>
-          <li><span data-en="Save screenshots as PNG; export covers as GIF, APNG or MP4">截图保存 PNG，封面导出 GIF、APNG、MP4</span></li>
+          <li><span data-en="Covers get their own renderer; pick the frame live in “Adjust cover”">独立渲染，实时挑帧</span></li>
+          <li><span data-en="&lt;code&gt;gui_hover&lt;/code&gt; / &lt;code&gt;gui_focus&lt;/code&gt; and the selection sound"><code>gui_hover</code> / <code>gui_focus</code> 与选中音效</span></li>
+          <li><span data-en="Save screenshots as PNG; export covers as GIF, APNG or MP4">PNG 截图，GIF / APNG / MP4 动图</span></li>
         </ul>
       </article>
 
@@ -439,24 +611,24 @@ footer nav .icon{font-size:20px;color:var(--primary)}
         <div class="shape ic" data-shape="cookie12"><span class="icon">checkroom</span></div>
         <h3><span data-en="YSM Wardrobe · model library">YSM 衣橱 · 模型库</span></h3>
         <ul>
-          <li><span data-en="Grid / details views, paging that remembers your place, drag-and-drop import">网格 / 详细信息视图、分页与记住位置、拖放导入</span></li>
-          <li><span data-en="Rename, set icons and mount into the game in one click; multiple game folders, batch mount and delete">改名、设置图标，一键挂载到游戏；支持多个游戏目录、批量挂载与删除</span></li>
-          <li><span data-en="Press &lt;code&gt;L&lt;/code&gt; in the 3D view to switch models">3D 视图里按 <code>L</code> 快速切换模型</span></li>
-          <li><span data-en="Windows Explorer shows covers as &lt;code&gt;.ysm&lt;/code&gt; thumbnails">资源管理器中把封面显示为 <code>.ysm</code> 文件缩略图</span></li>
+          <li><span data-en="Grid / details views, paging that remembers your place, drag-and-drop import">网格 / 列表视图，拖放导入</span></li>
+          <li><span data-en="Rename, set icons and mount into the game in one click; multiple game folders, batch mount and delete">一键挂载到游戏，支持多目录、批量操作</span></li>
+          <li><span data-en="Press &lt;code&gt;L&lt;/code&gt; in the 3D view to switch models">按 <code>L</code> 快速切换</span></li>
+          <li><span data-en="Windows Explorer shows covers as &lt;code&gt;.ysm&lt;/code&gt; thumbnails">资源管理器显示封面缩略图</span></li>
         </ul>
       </article>
 
       <article class="card c-plain span3 reveal">
         <div class="shape ic" data-shape="flower8"><span class="icon">palette</span></div>
-        <h3><span data-en="Material 3, colored by your model">Material 3 界面，随模型取色</span></h3>
-        <p><span data-en="The theme is picked from the model texture, in light or dark mode — even the logo follows. Adjust lighting, exposure, tone mapping and bloom.">从模型贴图自动取色生成主题，支持浅色 / 深色；Logo 也会跟着变色。光照、曝光、色调映射与泛光都能调。</span></p>
+        <h3><span data-en="Material 3, colored by your model">Material 3，随模型取色</span></h3>
+        <p><span data-en="The theme is picked from the model texture, in light or dark mode — even the logo follows. Adjust lighting, exposure, tone mapping and bloom.">主题取自模型贴图，浅色 / 深色，Logo 同步变色。</span></p>
         <div class="swatches" aria-hidden="true">
           <i style="background:#874c8a"></i><i style="background:#ffd6fb"></i><i style="background:#2f6b4f"></i><i style="background:#d4f3e2"></i><i style="background:#3a5ba9"></i><i style="background:#dbe5ff"></i><i style="background:#8a4f45"></i><i style="background:#ffdad3"></i>
         </div>
         <ul style="margin-top:18px">
-          <li><span data-en="Move the toolbar and cover into their own windows and pin them on top">工具栏和封面可移到独立窗口，并可置顶</span></li>
-          <li><span data-en="Full screen for the whole app (F11) or just the 3D view">整个应用全屏（F11）或只全屏 3D 视图</span></li>
-          <li><span data-en="Benchmark overlay: frame-rate graph and render statistics">Benchmark 叠加层：帧率曲线与渲染统计</span></li>
+          <li class="en-only"><span data-en="Move the toolbar and cover into their own windows and pin them on top">工具栏和封面可移到独立窗口，并可置顶</span></li>
+          <li><span data-en="Full screen for the whole app (F11) or just the 3D view">F11 全屏，或只全屏 3D 视图</span></li>
+          <li><span data-en="Benchmark overlay: frame-rate graph and render statistics">Benchmark：帧率曲线与渲染统计</span></li>
         </ul>
       </article>
     </div>
@@ -469,7 +641,7 @@ footer nav .icon{font-size:20px;color:var(--primary)}
     <div class="sec-head reveal">
       <span class="sec-label"><span class="icon">sports_esports</span><span data-en="Play mode &amp;amp; debugging">操控模式与模型调试</span></span>
       <h2><span data-en="Run, jump, fly and swim&lt;br&gt;just like in the game">像在游戏里一样<br>跑、跳、飞、游泳</span></h2>
-      <p><span data-en="Check the animations for every state without launching the game; the main animation follows the game’s state priority.">不用进游戏，就能检查模型在各种状态下的动画；主动作按游戏的状态优先级切换。</span></p>
+      <p><span data-en="Check the animations for every state without launching the game; the main animation follows the game’s state priority.">不进游戏，检查各状态动画。</span></p>
     </div>
 
     <div class="bento">
@@ -480,10 +652,10 @@ footer nav .icon{font-size:20px;color:var(--primary)}
             <h3><span data-en="First- / third-person play">第一 / 第三人称游玩</span></h3>
             <ul>
               <li><span data-en="Move with WASD; jump, sneak, sprint and fly">WASD 移动，跳跃、潜行、疾跑、飞行</span></li>
-              <li><span data-en="Elytra gliding; press X to enter or leave water and swim">鞘翅滑翔、按 X 进出水中游泳</span></li>
-              <li><span data-en="F5 switches perspective; first person shows the arms">F5 切换人称，第一人称显示手臂</span></li>
-              <li><span data-en="Alt + left / right click to attack and use; K opens the item panel">Alt + 左 / 右键攻击与使用，K 打开物品面板</span></li>
-              <li><span data-en="Player status menu: health, armor, effects, weather, biome">角色状态菜单：生命、盔甲、效果、天气、生物群系</span></li>
+              <li><span data-en="Elytra gliding; press X to enter or leave water and swim">鞘翅滑翔，X 进出水中</span></li>
+              <li><span data-en="F5 switches perspective; first person shows the arms">F5 切换人称</span></li>
+              <li><span data-en="Alt + left / right click to attack and use; K opens the item panel">Alt + 左 / 右键攻击、使用，K 物品面板</span></li>
+              <li><span data-en="Player status menu: health, armor, effects, weather, biome">状态菜单：生命、盔甲、效果、天气、群系</span></li>
             </ul>
           </div>
         </div>
@@ -512,7 +684,7 @@ footer nav .icon{font-size:20px;color:var(--primary)}
       <article class="card c-inverse span4 reveal">
         <div class="shape ic" data-shape="flower8"><span class="icon">data_object</span></div>
         <h3><span data-en="Molang inspector">Molang 监视器</span></h3>
-        <p><span data-en="A separate window with live values of &lt;code&gt;v.&lt;/code&gt; / &lt;code&gt;ctrl.&lt;/code&gt; / &lt;code&gt;ysm.&lt;/code&gt; / &lt;code&gt;q.&lt;/code&gt; variables and your own expressions. Run assignments, see every controller’s state and transition conditions, graph values per frame, and lock variables so no script can change them.">在独立窗口里实时查看 <code>v.</code> / <code>ctrl.</code> / <code>ysm.</code> / <code>q.</code> 变量和自定义表达式，执行赋值，查看每个控制器的状态与过渡条件，绘制每帧曲线，并锁定变量不让脚本修改。</span></p>
+        <p><span data-en="A separate window with live values of &lt;code&gt;v.&lt;/code&gt; / &lt;code&gt;ctrl.&lt;/code&gt; / &lt;code&gt;ysm.&lt;/code&gt; / &lt;code&gt;q.&lt;/code&gt; variables and your own expressions. Run assignments, see every controller’s state and transition conditions, graph values per frame, and lock variables so no script can change them.">实时查看 <code>v.</code> / <code>ctrl.</code> / <code>ysm.</code> / <code>q.</code>，赋值、看控制器、画曲线、锁变量。</span></p>
         <div class="inspector" aria-hidden="true">
           <div class="bar"><span class="icon">monitoring</span><span data-en="Watch">监视表达式</span><span class="icon pin">push_pin</span></div>
           <div class="vars" id="vars">
@@ -528,7 +700,7 @@ footer nav .icon{font-size:20px;color:var(--primary)}
       <article class="card c-sky span2 reveal">
         <div class="shape ic" data-shape="cookie6"><span class="icon">translate</span></div>
         <h3><span data-en="Languages">多语言</span></h3>
-        <p><span data-en="Simplified Chinese is built in and English ships with the app. Other languages are external &lt;code&gt;.lang&lt;/code&gt; files: copy &lt;code&gt;lang/en.lang&lt;/code&gt;, translate it and put it in the &lt;code&gt;lang&lt;/code&gt; folder next to the program.">内置简体中文，英文随软件附带。其他语言是外置的 <code>.lang</code> 文件：复制 <code>lang/en.lang</code>，翻译后放进程序目录的 <code>lang</code> 文件夹即可。</span></p>
+        <p><span data-en="Simplified Chinese is built in and English ships with the app. Other languages are external &lt;code&gt;.lang&lt;/code&gt; files: copy &lt;code&gt;lang/en.lang&lt;/code&gt;, translate it and put it in the &lt;code&gt;lang&lt;/code&gt; folder next to the program.">内置中英文，其他语言放进 <code>lang</code> 文件夹即可。</span></p>
       </article>
     </div>
   </div>
@@ -542,9 +714,9 @@ footer nav .icon{font-size:20px;color:var(--primary)}
       <h2><span data-en="Download, open, play">下载、打开、开玩</span></h2>
     </div>
     <div class="steps">
-      <div class="step reveal"><div class="shape num" data-shape="cookie9">1</div><h3><span data-en="Install">安装</span></h3><p><span data-en="Run the installer. It installs for the current user — no administrator rights needed.">下载安装包运行即可，安装到当前用户，不需要管理员权限。</span></p></div>
-      <div class="step reveal"><div class="shape num" data-shape="flower8">2</div><h3><span data-en="Open a model">打开模型</span></h3><p><span data-en="Drag a model folder, ZIP or &lt;code&gt;.ysm&lt;/code&gt; into the window, or just double-click a &lt;code&gt;.ysm&lt;/code&gt; file.">把模型文件夹、ZIP 或 <code>.ysm</code> 拖进窗口，或者直接双击 <code>.ysm</code> 文件。</span></p></div>
-      <div class="step reveal"><div class="shape num" data-shape="clover4">3</div><h3><span data-en="View &amp;amp; debug">查看与调试</span></h3><p><span data-en="Try actions on the wheel, play in play mode, tune the cover, and track down issues with the Molang inspector.">点轮盘试动作、进操控模式游玩、调封面、打开 Molang 监视器排查问题。</span></p></div>
+      <div class="step reveal"><div class="shape num" data-shape="cookie9">1</div><h3><span data-en="Install">安装</span></h3><p><span data-en="Run the installer. It installs for the current user — no administrator rights needed.">运行安装包，无需管理员权限。</span></p></div>
+      <div class="step reveal"><div class="shape num" data-shape="flower8">2</div><h3><span data-en="Open a model">打开模型</span></h3><p><span data-en="Drag a model folder, ZIP or &lt;code&gt;.ysm&lt;/code&gt; into the window, or just double-click a &lt;code&gt;.ysm&lt;/code&gt; file.">拖入文件夹、ZIP 或 <code>.ysm</code>。</span></p></div>
+      <div class="step reveal"><div class="shape num" data-shape="clover4">3</div><h3><span data-en="View &amp;amp; debug">查看与调试</span></h3><p><span data-en="Try actions on the wheel, play in play mode, tune the cover, and track down issues with the Molang inspector.">试动作、游玩、调封面、查 Molang。</span></p></div>
     </div>
   </div>
 </section>
@@ -558,19 +730,19 @@ footer nav .icon{font-size:20px;color:var(--primary)}
         <span class="sec-label"><span class="icon">download</span><span data-en="Download">下载</span></span>
         <h2 style="margin-top:10px"><span data-en="Get YSM Tools">获取 YSM工具</span></h2>
         <svg class="wavy" viewBox="0 0 360 14" preserveAspectRatio="none" aria-hidden="true"><path class="track" d="M250 7 H356"/><path class="wave" id="wave"/></svg>
-        <p class="lead"><span data-en="Current version &lt;strong data-version&gt;V1.1.23&lt;/strong&gt;. The installer is on GitHub; download and run &lt;code&gt;YSMTools_&amp;lt;version&amp;gt;_x64-setup.exe&lt;/code&gt;.">当前版本 <strong data-version>V1.1.23</strong>。安装包发布在 GitHub 上，下载后运行 <code>YSMTools_&lt;版本&gt;_x64-setup.exe</code>。</span></p>
+        <p class="lead"><span data-en="Current version &lt;strong data-version&gt;V1.1.23&lt;/strong&gt;. The installer is on GitHub; download and run &lt;code&gt;YSMTools_&amp;lt;version&amp;gt;_x64-setup.exe&lt;/code&gt;.">当前版本 <strong data-version>V1.1.23</strong>。</span></p>
         <div class="cta">
           <a class="btn filled lg" href="https://github.com/lspsemi/YSMTools/releases/latest" target="_blank" rel="noopener"><span class="icon">install_desktop</span><span data-en="Download installer">下载安装包</span></a>        </div>
         <div class="src">
-          <small><span data-en="Or run it from source in your browser (Node.js 20.19+):">也可以从源码在浏览器中运行（需要 Node.js 20.19+）：</span></small>
+          <small><span data-en="Or run it from source in your browser (Node.js 20.19+):">或从源码运行（Node.js 20.19+）：</span></small>
           <div class="cmd"><ol id="cmd"><li><code>git clone https://github.com/lspsemi/YSMTools.git</code></li><li><code>cd YSMTools</code></li><li><code>npm ci</code></li><li><code>npm run browser</code></li></ol><button class="btn icon-btn" id="copy" type="button" aria-label="复制命令" data-en-aria-label="Copy command"><span class="icon outlined">content_copy</span></button></div>
         </div>
       </div>
       <div class="req">
-        <div><span class="icon">desktop_windows</span><p style="margin:0"><strong><span data-en="Windows 10 / 11 (64-bit)">Windows 10 / 11（64 位）</span></strong><span><span data-en="Built with Tauri 2: small and fast to start">桌面版基于 Tauri 2 构建，体积小、启动快</span></span></p></div>
-        <div><span class="icon">public</span><p style="margin:0"><strong><span data-en="WebView2 runtime">WebView2 运行时</span></strong><span><span data-en="Already included in Windows 10 / 11">Windows 10 / 11 已自带，无需另装</span></span></p></div>
-        <div><span class="icon">person</span><p style="margin:0"><strong><span data-en="Per-user install">按当前用户安装</span></strong><span><span data-en="No administrator rights; your game files are not touched">不需要管理员权限，也不改动游戏文件</span></span></p></div>
-        <div><span class="icon">link</span><p style="margin:0"><strong><span data-en=".ysm file association">关联 .ysm 文件</span></strong><span><span data-en="Double-click to open; covers as Explorer thumbnails">双击打开，资源管理器显示封面缩略图</span></span></p></div>
+        <div><span class="icon">desktop_windows</span><p style="margin:0"><strong><span data-en="Windows 10 / 11 (64-bit)">Windows 10 / 11（64 位）</span></strong><span><span data-en="Built with Tauri 2: small and fast to start">Tauri 2，小而快</span></span></p></div>
+        <div><span class="icon">public</span><p style="margin:0"><strong><span data-en="WebView2 runtime">WebView2 运行时</span></strong><span><span data-en="Already included in Windows 10 / 11">系统已自带</span></span></p></div>
+        <div><span class="icon">person</span><p style="margin:0"><strong><span data-en="Per-user install">按当前用户安装</span></strong><span><span data-en="No administrator rights; your game files are not touched">免管理员，不动游戏文件</span></span></p></div>
+        <div><span class="icon">link</span><p style="margin:0"><strong><span data-en=".ysm file association">关联 .ysm 文件</span></strong><span><span data-en="Double-click to open; covers as Explorer thumbnails">双击打开，显示封面缩略图</span></span></p></div>
       </div>
     </div>
   </div>
@@ -582,7 +754,7 @@ footer nav .icon{font-size:20px;color:var(--primary)}
     <div class="sec-head reveal">
       <span class="sec-label"><span class="icon">update</span><span data-en="Changelog">更新日志</span></span>
       <h2><span data-en="What’s new">最近更新了什么</span></h2>
-      <p><span data-en="New features, improvements and fixes are posted here as development goes on.">新功能、改进与修复会随开发进度发布在这里。</span></p>
+      <p><span data-en="New features, improvements and fixes are posted here as development goes on.">随开发持续更新。</span></p>
     </div>
     <div class="cl" id="cl" aria-live="polite"></div>
   </div>
@@ -597,15 +769,15 @@ footer nav .icon{font-size:20px;color:var(--primary)}
     </div>
     <div class="faq">
       <details class="reveal"><summary><span class="icon">lock</span><span data-en="Does opening an encrypted .ysm save its contents?">打开加密 .ysm 会把内容保存下来吗？</span><span class="icon chev">expand_more</span></summary>
-        <div class="ans"><p><span data-en="No. Encrypted &lt;code&gt;.ysm&lt;/code&gt; files are parsed in a background thread by the WebAssembly build of YSMParser; neither the file nor the decrypted result is written to disk.">不会。加密 <code>.ysm</code> 由 YSMParser 的 WebAssembly 版本在后台线程中解析，原文件和解密结果都不会写入磁盘。</span></p></div></details>
+        <div class="ans"><p><span data-en="No. Encrypted &lt;code&gt;.ysm&lt;/code&gt; files are parsed in a background thread by the WebAssembly build of YSMParser; neither the file nor the decrypted result is written to disk.">不会。在后台线程解析，原文件与解密结果都不写入磁盘。</span></p></div></details>
       <details class="reveal"><summary><span class="icon">verified</span><span data-en="Does the preview look the same as in the game?">预览效果和游戏里一样吗？</span><span class="icon chev">expand_more</span></summary>
-        <div class="ans"><p><span data-en="Rendering, animation controllers and Molang are matched item by item against the ModernYSM source — including controller order, state transition blending, unset variables and division by zero. Encrypted models can also use raw-face rendering, which draws the face data stored in the file directly.">渲染、动画控制器和 Molang 的行为以 ModernYSM 源码为准逐项对齐，包括控制器执行顺序、状态过渡混合、未设置变量与除零等细节。加密模型还可以切换到原始面渲染模式，直接绘制文件中存储的面数据。</span></p></div></details>
+        <div class="ans"><p><span data-en="Rendering, animation controllers and Molang are matched item by item against the ModernYSM source — including controller order, state transition blending, unset variables and division by zero. Encrypted models can also use raw-face rendering, which draws the face data stored in the file directly.">一样。渲染、控制器与 Molang 逐项对齐 ModernYSM 源码。</span></p></div></details>
       <details class="reveal"><summary><span class="icon">language</span><span data-en="Can I use it in a browser without installing?">不想安装，能在浏览器里用吗？</span><span class="icon chev">expand_more</span></summary>
-        <div class="ans"><p><span data-en="Yes. Clone the source and run &lt;code&gt;npm ci&lt;/code&gt; and &lt;code&gt;npm run browser&lt;/code&gt;; it starts locally and opens your browser. Some desktop-only features (file association, Explorer thumbnails) are only in the Windows app.">可以。克隆源码后运行 <code>npm ci</code> 和 <code>npm run browser</code>，会在本地启动并打开浏览器。部分桌面专属功能（如文件关联、资源管理器缩略图）只在 Windows 版中提供。</span></p></div></details>
+        <div class="ans"><p><span data-en="Yes. Clone the source and run &lt;code&gt;npm ci&lt;/code&gt; and &lt;code&gt;npm run browser&lt;/code&gt;; it starts locally and opens your browser. Some desktop-only features (file association, Explorer thumbnails) are only in the Windows app.">可以。克隆源码，运行 <code>npm ci</code> 和 <code>npm run browser</code>。文件关联、缩略图仅桌面版有。</span></p></div></details>
       <details class="reveal"><summary><span class="icon">translate</span><span data-en="How do I add an interface language?">怎样添加新的界面语言？</span><span class="icon chev">expand_more</span></summary>
-        <div class="ans"><p><span data-en="Copy &lt;code&gt;lang/en.lang&lt;/code&gt; from the program folder, edit its language info, translate the entries, put it back in the &lt;code&gt;lang&lt;/code&gt; folder, then switch with the language button in the top bar.">复制程序目录下的 <code>lang/en.lang</code>，修改其中的语言信息并翻译各条目，放回 <code>lang</code> 文件夹，然后在顶栏的语言按钮中切换。</span></p></div></details>
+        <div class="ans"><p><span data-en="Copy &lt;code&gt;lang/en.lang&lt;/code&gt; from the program folder, edit its language info, translate the entries, put it back in the &lt;code&gt;lang&lt;/code&gt; folder, then switch with the language button in the top bar.">复制 <code>lang/en.lang</code>，翻译后放回 <code>lang</code> 文件夹。</span></p></div></details>
       <details class="reveal"><summary><span class="icon">gavel</span><span data-en="Is it free to use and modify?">可以免费使用和修改吗？</span><span class="icon chev">expand_more</span></summary>
-        <div class="ans"><p><span data-en="Yes. YSM Tools is open source under GPL-3.0-or-later, hosted on GitHub and Codeberg. It is a community project, not an official Yes Steve Model product.">可以。YSM工具以 GPL-3.0-or-later 许可证开源，源代码托管在 GitHub 与 Codeberg。本工具是社区项目，并非 Yes Steve Model 官方出品。</span></p></div></details>
+        <div class="ans"><p><span data-en="Yes. YSM Tools is open source under GPL-3.0-or-later, hosted on GitHub and Codeberg. It is a community project, not an official Yes Steve Model product.">可以。GPL-3.0-or-later 开源。社区项目，非 Yes Steve Model 官方出品。</span></p></div></details>
     </div>
   </div>
 </section>
@@ -616,7 +788,7 @@ footer nav .icon{font-size:20px;color:var(--primary)}
   <div class="wrap">
     <div>
       <a class="brand" href="#top"><span class="shape brand-mark" data-shape="random"><img src="assets/app-logo.svg" alt="" width="28" height="28"></span><span data-en="YSM Tools">YSM工具</span></a>
-      <p><span data-en="A helper for viewing and debugging models. Rendered with Vite + Three.js, packaged for Windows with Tauri 2.">一个让你更好查看和调试模型的助手。Vite + Three.js 渲染，Tauri 2 打包为 Windows 桌面应用。</span></p>
+      <p><span data-en="A helper for viewing and debugging models. Rendered with Vite + Three.js, packaged for Windows with Tauri 2.">查看与调试 YSM 模型的助手。</span></p>
     </div>
     <div>
       <h4><span data-en="Links">链接</span></h4>
@@ -777,6 +949,69 @@ footer nav .icon{font-size:20px;color:var(--primary)}
     card.addEventListener('pointerenter', () => morph(ic, { amp: ic._shape.spec.a * 1.9, rot: Math.PI / Math.max(ic._shape.spec.n, 1) }));
     card.addEventListener('pointerleave', () => morph(ic, { amp: ic._shape.spec.a, rot: 0 }));
   });
+
+
+  /* ---- 全新界面 showcase: toolbar halo, tooltip bubble, connected button group ---- */
+  const MACARON = ['#e57a9c', '#ee9a66', '#d6a828', '#4fb589', '#5b9be6', '#9d7fe0'];
+  const HALO_SHAPES = ['cookie12', 'cookie9', 'cookie6', 'flower8', 'sunny', 'clover4'];
+  const pickOther = (list, prev) => { let v; do v = list[Math.floor(Math.random() * list.length)]; while (list.length > 1 && v === prev); return v; };
+  const ftb = document.getElementById('ftb'), halo = document.getElementById('halo');
+  if (ftb && halo) {
+    const hsvg = document.createElementNS(NS, 'svg');
+    hsvg.setAttribute('viewBox', '0 0 100 100');
+    const hpath = document.createElementNS(NS, 'path');
+    hsvg.appendChild(hpath); halo.appendChild(hsvg);
+    let lastShape, lastColor;
+    const place = (btn, fresh) => {
+      halo.style.left = (btn.offsetLeft - 7) + 'px';
+      halo.style.top = (btn.offsetTop - 7) + 'px';
+      if (!fresh) return;
+      lastShape = pickOther(HALO_SHAPES, lastShape); lastColor = pickOther(MACARON, lastColor);
+      hpath.setAttribute('d', shapePath(SHAPES[lastShape], Math.random() * Math.PI));
+      halo.style.setProperty('--halo', lastColor);
+      hsvg.style.animationDuration = (10 + Math.random() * 8).toFixed(1) + 's';
+      hsvg.style.animationDirection = Math.random() < .5 ? 'normal' : 'reverse';
+      halo.classList.remove('pop'); void halo.offsetWidth; halo.classList.add('pop');
+    };
+    const buttons = [...ftb.querySelectorAll('button')];
+    buttons.forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
+    ftb.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      buttons.forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+      place(b, true);
+    });
+    const on = () => ftb.querySelector('button.on');
+    place(on(), true);
+    addEventListener('resize', () => place(on(), false));
+  }
+
+  const tip = document.getElementById('tip'), tipIcon = document.getElementById('tip-icon');
+  if (tip) {
+    const TIPS = [['居中模型', 'center_focus_strong'], ['操控模式', 'sports_esports'], ['光照调节', 'light_mode'], ['静音', 'volume_up'], ['保存截图', 'photo_camera']];
+    let ti = 0, tipTimer;
+    const tipStep = () => {
+      const [text, ic] = TIPS[ti % TIPS.length];
+      tip.textContent = text; tipIcon.textContent = ic;
+      tip.style.setProperty('--tip', MACARON[ti % MACARON.length]);
+      tip.classList.remove('pop'); void tip.offsetWidth; tip.classList.add('pop');
+      ti++;
+    };
+    if (!reduce) new IntersectionObserver(([e]) => {
+      clearInterval(tipTimer);
+      if (e.isIntersecting) tipTimer = setInterval(tipStep, 1800);
+    }).observe(tip);
+  }
+
+  const cbg = document.getElementById('cbg');
+  if (cbg) {
+    const bs = [...cbg.querySelectorAll('button')];
+    const sync = () => bs.forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
+    sync();
+    cbg.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      bs.forEach(x => x.classList.toggle('on', x === b)); sync();
+    });
+  }
 
   /* ---- App bar elevation on scroll ---- */
   const bar = document.getElementById('appbar');
