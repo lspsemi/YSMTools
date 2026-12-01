@@ -377,9 +377,9 @@ html:not([lang=en]) .en-only{display:none!important}
 .everywhere .chip{height:40px;padding:0 16px 0 12px;border-radius:var(--r-full);box-shadow:none;background:var(--surface-container-lowest);transition:border-radius .35s var(--spring-fast)}
 .everywhere .chip:hover{border-radius:var(--r-sm)}
 
-/* button hover: particle YSM logo (canvas above the page, hovered button above the canvas) */
-.logo-particles{position:fixed;inset:0;width:100%;height:100%;z-index:48;pointer-events:none}
-.btn.particles-on{z-index:49}
+/* button hover particles: canvas inside the button's surface, behind its text (第 146 节) */
+.particle-host{position:relative;isolation:isolate}
+.logo-particles{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 
 /* ---------- Reveal ---------- */
 .reveal{opacity:0;transform:translateY(28px) scale(.98);transition:opacity .6s var(--effects),transform .8s var(--spring-default)}
@@ -425,7 +425,7 @@ html:not([lang=en]) .en-only{display:none!important}
       <p class="lead"><span data-en="YSM Tools helps you view and debug models. Open Yes Steve Model packs on your PC and preview the model, animations, action-wheel actions, sounds and cover exactly as they appear in the game — and manage your local model library.">查看、调试 Yes Steve Model 模型。动画、轮盘、声音、封面，与游戏一致。</span></p>
       <div class="cta">
         <a class="btn filled lg" href="#download"><span class="icon">download</span><span data-en="Download for Windows">下载 Windows 版</span></a>
-        <a class="btn outlined lg" href="https://github.com/lspsemi/YSMTools" target="_blank" rel="noopener"><span class="icon outlined">code</span><span data-en="Source code">源代码</span></a>
+        <a class="btn outlined lg" href="https://github.com/lspsemi/YSMTools" target="_blank" rel="noopener" data-particles="braces"><span class="icon outlined">code</span><span data-en="Source code">源代码</span></a>
       </div>
       <div class="cta-meta">
         <span><span class="icon">desktop_windows</span>Windows 10 / 11</span>
@@ -1018,14 +1018,13 @@ html:not([lang=en]) .en-only{display:none!important}
   }
 
 
-  /* ---- Button hover: tiny M3e shapes assemble the YSM logo (outline + translucent gradient fill) ----
-     Idea from the antigravity.google morphing particles: scattered particles fly in and settle into an
-     outline; leaving scatters them again; moving to another button morphs the same particles over. */
+  /* ---- Button hover: tiny M3e shapes assemble a figure (YSM logo, or braces for the source button) ----
+     Idea from the antigravity.google morphing particles: scattered particles drift in and settle into an
+     outline; leaving scatters them again; moving to another button in the same area morphs them over.
+     Drawn on a canvas inside the button's own surface at z-index -1 (host is isolated), so it sits above
+     that surface's background but behind all of its text. */
   (() => {
     if (reduce || !matchMedia('(hover: hover)').matches) return;
-    // Logo polygon (assets/app-logo.svg), centered on its bounding box.
-    const LOGO = [[5, 3], [283, 3], [493, 213], [493, 473], [215, 473], [5, 263]].map(([x, y]) => [(x - 249) / 488, (y - 238) / 488]);
-    const LOGO_H = 470 / 488;
     // Tiny shapes, centered at 0,0 in a 100-unit box.
     const polar = ({ n, a, sharp }) => {
       const out = [];
@@ -1040,7 +1039,7 @@ html:not([lang=en]) .en-only{display:none!important}
     };
     const TINY = [
       ...['circle', 'cookie6', 'cookie9', 'cookie12', 'clover4', 'flower8', 'sunny'].map(k => polar(SHAPES[k])),
-      polar({ n: 5, a: .12 }),                                                               // soft pentagon-ish cookie
+      polar({ n: 5, a: .12 }),                                                               // soft five-lobed cookie
       new Path2D('M-25 -20H25A20 20 0 0 1 25 20H-25A20 20 0 0 1 -25 -20Z'),                  // pill
       new Path2D('M-22 -40H22A18 18 0 0 1 40 -22V22A18 18 0 0 1 22 40H-22A18 18 0 0 1 -40 22V-22A18 18 0 0 1 -22 -40Z') // rounded square
     ];
@@ -1052,108 +1051,160 @@ html:not([lang=en]) .en-only{display:none!important}
     };
     const EDGE = ramp(['#874c8a', '#c1589a', '#8a4f45']);                                     // same as the h1 accent
     const FILL = ramp(['#9d7fe0', '#5b9be6', '#4fb589', '#d6a828', '#ee9a66', '#e57a9c']);     // macaron
-
-    const cv = document.createElement('canvas');
-    cv.className = 'logo-particles'; cv.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(cv);
-    const ctx = cv.getContext('2d');
-    let dpr = 1;
-    const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); };
-    fit(); addEventListener('resize', fit);
-
-    let parts = [], btn = null, center = null, raf = 0, last = 0, mouse = null;
     const rnd = (a, b) => a + Math.random() * (b - a);
+    const probe = document.createElement('canvas').getContext('2d');                          // only for isPointInPath/Stroke
 
-    // Targets (local to the logo center) for a logo `w` px wide: two jittered rows on the outline, jittered grid inside.
-    function targets(w) {
-      const P = LOGO.map(([x, y]) => [x * w, y * w]), out = [];
-      const minX = -w / 2, minY = -w * LOGO_H / 2, span = w + w * LOGO_H;
-      const tOf = (x, y) => ((x - minX) + (y - minY)) / span;
-      const step = Math.max(9, w / 40);
-      P.forEach(([x1, y1], i) => {
-        const [x2, y2] = P[(i + 1) % P.length], len = Math.hypot(x2 - x1, y2 - y1);
-        const nx = -(y2 - y1) / len, ny = (x2 - x1) / len;                 // inward normal (polygon is clockwise on screen)
-        for (let d = 0; d < len; d += step) for (const row of [0, step * .75]) {
-          const x = x1 + (x2 - x1) * d / len + nx * row + rnd(-1.5, 1.5), y = y1 + (y2 - y1) * d / len + ny * row + rnd(-1.5, 1.5);
-          out.push({ x, y, edge: true, color: EDGE(tOf(x, y)) });
+    /* Figures, in px around 0,0 for a figure `w` wide. Each returns { path, kind, band }:
+       'fill'   – the region is the filled path (logo);
+       'stroke' – the region is the path stroked `thick` wide (braces). */
+    const FIGURES = {
+      logo(w) {
+        const P = [[5, 3], [283, 3], [493, 213], [493, 473], [215, 473], [5, 263]].map(([x, y]) => [(x - 249) / 488 * w, (y - 238) / 488 * w]);
+        const path = new Path2D(); P.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y)); path.closePath();
+        return { path, kind: 'fill', h: w * 470 / 488 };
+      },
+      braces(w) {
+        const H = w * .36, d = w * .085, path = new Path2D();
+        for (const s of [-1, 1]) {                                                             // "{" on the left, "}" mirrored
+          const cx = s * w * .4, k = -s;                                                      // k: direction of the tips
+          path.moveTo(cx - k * d, -H);
+          path.quadraticCurveTo(cx, -H, cx, -H + d * 1.4);
+          path.lineTo(cx, -d * 1.1);
+          path.quadraticCurveTo(cx, 0, cx + k * d, 0);
+          path.quadraticCurveTo(cx, 0, cx, d * 1.1);
+          path.lineTo(cx, H - d * 1.4);
+          path.quadraticCurveTo(cx, H, cx - k * d, H);
         }
-      });
-      const inside = (x, y) => P.every(([x1, y1], i) => { const [x2, y2] = P[(i + 1) % P.length]; return (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1) > step * 1.6 * Math.hypot(x2 - x1, y2 - y1); });
-      const g = step * 1.55;
-      for (let y = minY; y < -minY; y += g) for (let x = minX; x < -minX; x += g) {
-        const px = x + rnd(-.4, .4) * g, py = y + rnd(-.4, .4) * g;
-        if (inside(px, py)) out.push({ x: px, y: py, edge: false, color: FILL(tOf(px, py)) });
+        return { path, kind: 'stroke', thick: Math.max(30, w * .12), h: H * 2 + w * .12 };
+      }
+    };
+    // Sample a figure: a band of outline particles (≈ two rows) and a sparser jittered fill inside.
+    function targets(name, w) {
+      const f = FIGURES[name](w), out = [];
+      const step = Math.max(9, w / 40), band = step * 1.35;
+      const inRegion = (x, y) => f.kind === 'fill' ? probe.isPointInPath(f.path, x, y)
+        : (probe.lineWidth = f.thick, probe.isPointInStroke(f.path, x, y));
+      const nearEdge = (x, y) => f.kind === 'fill' ? (probe.lineWidth = band * 2, probe.isPointInStroke(f.path, x, y))
+        : !(probe.lineWidth = Math.max(1, f.thick - band * 2), probe.isPointInStroke(f.path, x, y));
+      probe.lineCap = 'round'; probe.lineJoin = 'round';
+      const half = w / 2 + f.thick / 2 || w / 2, hh = f.h / 2 + 4, span = half * 2 + hh * 2;
+      const tOf = (x, y) => ((x + half) + (y + hh)) / span;
+      const fine = step * .72, coarse = step * 1.55;
+      for (let y = -hh; y < hh; y += fine) for (let x = -half - 4; x < half + 4; x += fine) {
+        const px = x + rnd(-.3, .3) * fine, py = y + rnd(-.3, .3) * fine;
+        if (inRegion(px, py) && nearEdge(px, py)) out.push({ x: px, y: py, edge: true, color: EDGE(tOf(px, py)) });
+      }
+      for (let y = -hh; y < hh; y += coarse) for (let x = -half - 4; x < half + 4; x += coarse) {
+        const px = x + rnd(-.4, .4) * coarse, py = y + rnd(-.4, .4) * coarse;
+        if (inRegion(px, py) && !nearEdge(px, py)) out.push({ x: px, y: py, edge: false, color: FILL(tOf(px, py)) });
       }
       return out;
     }
 
+    // One layer (canvas + particles) per host surface.
+    const layers = new Map();
+    let active = null, raf = 0, last = 0, mouse = null;
+    const HOSTS = '.dl, .cl-card, .card, .step, .hero, section, footer';
+    function layerFor(host) {
+      let L = layers.get(host);
+      if (L) return L;
+      host.classList.add('particle-host');
+      const cv = document.createElement('canvas');
+      cv.className = 'logo-particles'; cv.setAttribute('aria-hidden', 'true');
+      host.prepend(cv);
+      L = { host, cv, ctx: cv.getContext('2d'), parts: [], center: null, btn: null };
+      layers.set(host, L);
+      return L;
+    }
+    const localCenter = (L, b) => {
+      const r = b.getBoundingClientRect(), h = L.host.getBoundingClientRect();
+      return { x: r.left + r.width / 2 - h.left, y: r.top + r.height / 2 - h.top };
+    };
+
     function show(b) {
-      const r = b.getBoundingClientRect();
-      const w = Math.min(420, Math.max(240, r.width * 1.9));
-      const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      const T = targets(w);
-      if (btn) btn.classList.remove('particles-on');
-      btn = b; b.classList.add('particles-on');
-      // Reuse live particles (morph from wherever they are), spawn the rest scattered around the logo.
-      const live = parts.filter(p => p.a > .02);
-      if (center) live.forEach(p => { p.x += center.x - c.x; p.y += center.y - c.y; });
-      center = c;
+      const host = b.closest(HOSTS); if (!host) return;
+      const L = layerFor(host);
+      if (active && active !== L) scatter(active);
+      active = L;
+      const w = Math.min(420, Math.max(240, b.getBoundingClientRect().width * 1.9));
+      const c = localCenter(L, b), T = targets(b.dataset.particles || 'logo', w);
+      L.btn = b;
+      const live = L.parts.filter(p => p.a > .02);                       // morph what is still visible
+      if (L.center) live.forEach(p => { p.x += L.center.x - c.x; p.y += L.center.y - c.y; });
+      L.center = c;
       live.sort(() => Math.random() - .5);
-      parts = T.map((t, i) => {
+      const now = performance.now();
+      L.parts = T.map((t, i) => {
         const p = live[i] || (() => {
-          const ang = Math.random() * Math.PI * 2, dist = w * rnd(.6, 1.3);
-          return { x: Math.cos(ang) * dist, y: Math.sin(ang) * dist, vx: 0, vy: 0, a: 0, rot: rnd(0, 6.28) };
+          const ang = Math.random() * Math.PI * 2, dist = w * rnd(.45, .95);
+          // start at rest a little way out, with a slight sideways drift so they swirl in
+          return { x: Math.cos(ang) * dist, y: Math.sin(ang) * dist, vx: -Math.sin(ang) * rnd(.2, .6), vy: Math.cos(ang) * rnd(.2, .6), a: 0, rot: rnd(0, 6.28) };
         })();
         return Object.assign(p, {
           tx: t.x, ty: t.y, edge: t.edge, color: t.color, on: true,
-          delay: performance.now() + (t.edge ? rnd(0, 260) : rnd(80, 420)),
+          delay: now + (t.edge ? rnd(0, 450) : rnd(150, 800)),
           size: t.edge ? rnd(6, 9) : rnd(5, 8),
           maxA: t.edge ? rnd(.8, .95) : rnd(.3, .5),
           shape: TINY[Math.floor(Math.random() * TINY.length)],
-          vr: rnd(-.025, .025), ph: rnd(0, 6.28), wob: rnd(.6, 1.6)
+          vr: rnd(-.015, .015), ph: rnd(0, 6.28), wob: rnd(.5, 1.2)
         });
       });
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
     }
-    function hide(b) {
-      if (b !== btn) return;
-      b.classList.remove('particles-on'); btn = null;
-      parts.forEach(p => {
+    function scatter(L) {
+      L.btn = null;
+      L.parts.forEach(p => {
         p.on = false;
-        const d = Math.hypot(p.x, p.y) || 1, k = rnd(2, 6);
-        p.vx += p.x / d * k + rnd(-1.5, 1.5); p.vy += p.y / d * k + rnd(-1.5, 1.5);
+        const d = Math.hypot(p.x, p.y) || 1, k = rnd(1, 2.6);
+        p.vx += p.x / d * k + rnd(-.8, .8); p.vy += p.y / d * k + rnd(-.8, .8);
       });
+    }
+    function hide(b) {
+      if (!active || active.btn !== b) return;
+      scatter(active); active = null;
     }
 
     function frame(now) {
       const dt = Math.min(3, (now - last) / 16.67); last = now;
-      if (btn) { const r = btn.getBoundingClientRect(); center = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-      let alive = false;
-      const t = now / 1000, mx = mouse && center ? mouse.x - center.x : 1e9, my = mouse && center ? mouse.y - center.y : 1e9;
-      for (const p of parts) {
-        if (p.on && now >= p.delay) {
-          const gx = p.tx + Math.sin(t * p.wob + p.ph) * 1.3, gy = p.ty + Math.cos(t * p.wob * 1.3 + p.ph) * 1.3;
-          p.vx += (gx - p.x) * .055 * dt; p.vy += (gy - p.y) * .055 * dt;
-          const dx = p.x - mx, dy = p.y - my, dd = dx * dx + dy * dy;        // the pointer nudges particles aside
-          if (dd < 1600) { const f = (1 - Math.sqrt(dd) / 40) * .9 * dt, d = Math.sqrt(dd) || 1; p.vx += dx / d * f; p.vy += dy / d * f; }
-          p.a += (p.maxA - p.a) * .08 * dt;
-        } else if (!p.on) p.a -= .035 * dt;
-        p.vx *= Math.pow(.8, dt); p.vy *= Math.pow(.8, dt);
-        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
-        if (p.a <= .01) { if (p.on) alive = true; continue; }
-        alive = true;
-        const s = p.size / 100 * dpr, c = Math.cos(p.rot) * s, sn = Math.sin(p.rot) * s;
-        ctx.setTransform(c, sn, -sn, c, (center.x + p.x) * dpr, (center.y + p.y) * dpr);
-        ctx.globalAlpha = Math.min(1, p.a); ctx.fillStyle = p.color; ctx.fill(p.shape);
+      const t = now / 1000;
+      const damp = Math.pow(.86, dt);                                     // soft, near-critical spring: no snap, no overshoot
+      for (const L of layers.values()) {
+        const { cv, ctx, host } = L;
+        const cw = host.clientWidth, ch = host.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+        if (!L.parts.length) { if (cv.width) { cv.width = 0; cv.height = 0; } continue; }
+        if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
+        if (L.btn) L.center = localCenter(L, L.btn);
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+        let m = null;
+        if (mouse && L.center) { const h = host.getBoundingClientRect(); m = { x: mouse.x - h.left - L.center.x, y: mouse.y - h.top - L.center.y }; }
+        let alive = false;
+        for (const p of L.parts) {
+          if (p.on && now >= p.delay) {
+            const gx = p.tx + Math.sin(t * p.wob + p.ph) * 1.2, gy = p.ty + Math.cos(t * p.wob * 1.3 + p.ph) * 1.2;
+            p.vx += (gx - p.x) * .006 * dt; p.vy += (gy - p.y) * .006 * dt;
+            if (m) {                                                       // the pointer gently nudges particles aside
+              const dx = p.x - m.x, dy = p.y - m.y, dd = dx * dx + dy * dy;
+              if (dd < 1600) { const d = Math.sqrt(dd) || 1, f = (1 - d / 40) * .35 * dt; p.vx += dx / d * f; p.vy += dy / d * f; }
+            }
+            p.a += (p.maxA - p.a) * .035 * dt;
+          } else if (!p.on) p.a -= .02 * dt;
+          p.vx *= damp; p.vy *= damp;
+          p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+          if (p.a <= .01) { if (p.on) alive = true; continue; }
+          alive = true;
+          const s = p.size / 100 * dpr, c = Math.cos(p.rot) * s, sn = Math.sin(p.rot) * s;
+          ctx.setTransform(c, sn, -sn, c, (L.center.x + p.x) * dpr, (L.center.y + p.y) * dpr);
+          ctx.globalAlpha = Math.min(1, p.a); ctx.fillStyle = p.color; ctx.fill(p.shape);
+        }
+        if (!alive) { L.parts = []; L.center = null; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); }
       }
-      if (alive) raf = requestAnimationFrame(frame);
-      else { raf = 0; parts = []; center = null; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); }
+      raf = [...layers.values()].some(L => L.parts.length) ? requestAnimationFrame(frame) : 0;
     }
 
     addEventListener('pointermove', e => { mouse = { x: e.clientX, y: e.clientY }; }, { passive: true });
-    document.addEventListener('pointerover', e => { const b = e.target.closest('.btn'); if (b && b !== btn) show(b); });
-    document.addEventListener('pointerout', e => { const b = e.target.closest('.btn'); if (b && !b.contains(e.relatedTarget)) hide(b); });
+    const pick = e => { const b = e.target.closest('.btn'); return b && !b.closest('.appbar') ? b : null; };
+    document.addEventListener('pointerover', e => { const b = pick(e); if (b && (!active || active.btn !== b)) show(b); });
+    document.addEventListener('pointerout', e => { const b = pick(e); if (b && !b.contains(e.relatedTarget)) hide(b); });
   })();
 
   /* ---- App bar elevation on scroll ---- */
