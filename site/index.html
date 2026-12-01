@@ -96,9 +96,9 @@ img{display:block;max-width:100%}
 .shape>svg.bg path{fill:var(--shape-fill,var(--primary-container))}
 
 /* ---------- Hero ---------- */
-.hero{position:relative;padding:40px 0 72px}
+.hero{position:relative;padding:40px 0 0}
 .hero .wrap{display:grid;gap:48px;align-items:center}
-@media (min-width:960px){.hero{padding:64px 0 96px}.hero .wrap{grid-template-columns:1.1fr .9fr}}
+@media (min-width:960px){.hero{padding:64px 0 0}.hero .wrap{grid-template-columns:1.1fr .9fr}}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px 0 8px;border-radius:var(--r-full);background:var(--surface-container-high);color:var(--on-surface-variant);font-size:14px;font-weight:500}
 .eyebrow b{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:var(--r-full);background:var(--primary);color:var(--on-primary);font-weight:600;font-size:13px}
 h1{margin:20px 0 16px;font-size:clamp(44px,8.4vw,92px);line-height:1.02;letter-spacing:-.02em;font-weight:800;font-variation-settings:"wdth" 120,"opsz" 144,"ROND" 100}
@@ -106,7 +106,10 @@ html[lang=en] h1{font-size:clamp(40px,6.4vw,74px);letter-spacing:-.025em}
 h1 .accent{display:inline-block;background:linear-gradient(100deg,var(--primary) 10%,#c1589a 55%,var(--tertiary) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{margin:0 0 32px;max-width:34em;font-size:clamp(17px,2vw,20px);color:var(--on-surface-variant)}
 .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.cta-meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:24px;color:var(--on-surface-variant);font-size:14px}
+.cta-stage{position:relative;isolation:isolate;display:grid;place-items:center;height:clamp(340px,40vw,480px);margin-top:24px}
+.cta-stage .cta{justify-content:center;padding:0 16px}
+.stage-particles{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.cta-meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:4px;color:var(--on-surface-variant);font-size:14px}
 .cta-meta span{display:inline-flex;align-items:center;gap:6px}
 .cta-meta .icon{font-size:18px;color:var(--primary)}
 
@@ -423,10 +426,6 @@ html:not([lang=en]) .en-only{display:none!important}
       <a class="new-pill zh-only" href="#design"><span class="icon">auto_awesome</span>全新 Material 3 Expressive 界面<span class="icon">arrow_forward</span></a>
       <h1><span data-en="See every frame&lt;br&gt;&lt;span class=&quot;accent&quot;&gt;of your YSM model&lt;/span&gt;">看清每一帧<br><span class="accent">YSM 模型</span></span></h1>
       <p class="lead"><span data-en="YSM Tools helps you view and debug models. Open Yes Steve Model packs on your PC and preview the model, animations, action-wheel actions, sounds and cover exactly as they appear in the game — and manage your local model library.">查看、调试 Yes Steve Model 模型。动画、轮盘、声音、封面，与游戏一致。</span></p>
-      <div class="cta">
-        <a class="btn filled lg" href="#download"><span class="icon">download</span><span data-en="Download for Windows">下载 Windows 版</span></a>
-        <a class="btn outlined lg" href="https://github.com/lspsemi/YSMTools" target="_blank" rel="noopener" data-particles="braces"><span class="icon outlined">code</span><span data-en="Source code">源代码</span></a>
-      </div>
       <div class="cta-meta">
         <span><span class="icon">desktop_windows</span>Windows 10 / 11</span>
         <span><span class="icon">admin_panel_settings</span><span data-en="No admin rights needed">无需管理员权限</span></span>
@@ -443,6 +442,12 @@ html:not([lang=en]) .en-only{display:none!important}
       <div class="shape orbit o4" data-shape="sunny"><span class="icon">photo_camera</span></div>
       <div class="shape orbit o5" data-shape="cookie6"><span class="icon">data_object</span></div>
       <div class="shape orbit o6" data-shape="circle"><span class="icon">palette</span></div>
+    </div>
+  </div>
+  <div class="cta-stage" id="cta-stage">
+    <div class="cta">
+        <a class="btn filled lg" href="#download"><span class="icon">download</span><span data-en="Download for Windows">下载 Windows 版</span></a>
+        <a class="btn outlined lg" href="https://github.com/lspsemi/YSMTools" target="_blank" rel="noopener" data-particles="braces"><span class="icon outlined">code</span><span data-en="Source code">源代码</span></a>
     </div>
   </div>
 </section>
@@ -1024,12 +1029,13 @@ html:not([lang=en]) .en-only{display:none!important}
      Drawn on a canvas inside the button's own surface at z-index -1 (host is isolated), so it sits above
      that surface's background but behind all of its text. */
   (() => {
-    if (reduce || !matchMedia('(hover: hover)').matches) return;
+    if (reduce) return;
+    const canHover = matchMedia('(hover: hover)').matches;
     // Tiny shapes, centered at 0,0 in a 100-unit box.
     const polar = ({ n, a, sharp }) => {
       const out = [];
-      for (let i = 0; i < 72; i++) {
-        const t = (i / 72) * Math.PI * 2;
+      for (let i = 0; i < 28; i++) {                                                     // 28 points: plenty for 3–9 px shapes
+        const t = (i / 28) * Math.PI * 2;
         let w = Math.cos(n * t);
         if (sharp) w = Math.sign(w) * Math.pow(Math.abs(w), .6);
         const r = 50 * (1 - a) + 50 * a * w;
@@ -1066,7 +1072,7 @@ html:not([lang=en]) .en-only{display:none!important}
       braces(w) {
         const H = w * .36, d = w * .085, path = new Path2D();
         for (const s of [-1, 1]) {                                                             // "{" on the left, "}" mirrored
-          const cx = s * w * .4, k = -s;                                                      // k: direction of the tips
+          const cx = s * w * .4, k = s;                                                       // k: which way the middle point faces
           path.moveTo(cx - k * d, -H);
           path.quadraticCurveTo(cx, -H, cx, -H + d * 1.4);
           path.lineTo(cx, -d * 1.1);
@@ -1201,8 +1207,180 @@ html:not([lang=en]) .en-only{display:none!important}
       raf = [...layers.values()].some(L => L.parts.length) ? requestAnimationFrame(frame) : 0;
     }
 
+    /* ---- Hero CTA stage: a tiled field of tiny M3e shapes; hovering a button gathers nearby ones into its figure ----
+       After antigravity.google's MorphingParticles: Poisson-like field that twinkles; each figure point pulls in a
+       nearby field particle, which turns from gray to the figure color and grows; leaving sends everyone home.
+       Performance (第 146 节): resting field particles are pre-rendered gray sprites (drawImage, no per-particle
+       transform/colour string); only moving or coloured particles are filled as paths; idle field draws at 30 fps;
+       no per-frame allocations; nearest-particle lookup uses a grid. */
+    const stage = document.getElementById('cta-stage');
+    if (stage) {
+      const scv = document.createElement('canvas');
+      scv.className = 'stage-particles'; scv.setAttribute('aria-hidden', 'true');
+      stage.prepend(scv);
+      const sctx = scv.getContext('2d');
+      const GRAY = [128, 116, 124], REST_A = .34;
+      const rgbOf = s => s.match(/\d+/g).map(Number);
+      const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;      // easeInOutCubic
+      let SW = 0, SH = 0, sdpr = 1, field = [], grid = null, cell = 1, cols = 1, rows = 1;
+      let hovered = null, visible = false, sraf = 0, busyUntil = 0, frameNo = 0, sprites = [];
+
+      // Gray sprites: every tiny shape at two baked rotations, drawn once per build.
+      function makeSprites() {
+        const px = Math.ceil(12 * sdpr);
+        sprites = [];
+        TINY.forEach(shape => [0, .7].forEach(rot => {
+          const c = document.createElement('canvas'); c.width = c.height = px;
+          const x = c.getContext('2d'), s = px / 100;
+          x.setTransform(Math.cos(rot) * s, Math.sin(rot) * s, -Math.sin(rot) * s, Math.cos(rot) * s, px / 2, px / 2);
+          x.fillStyle = `rgb(${GRAY})`; x.fill(shape);
+          sprites.push(c);
+        }));
+      }
+
+      // Each particle eases from (f*) to (t*) between t0 and t0 + dur; the current values go into (x, y, a, k, r, g, b).
+      function setRest(p) { p.tx = p.rx; p.ty = p.ry; p.ta = REST_A; p.tk = 0; p.tr = GRAY[0]; p.tg = GRAY[1]; p.tb = GRAY[2]; }
+      function update(p, now) {
+        if (now >= p.t0 + p.dur) {
+          p.x = p.tx; p.y = p.ty; p.a = p.ta; p.k = p.tk; p.r = p.tr; p.g = p.tg; p.b = p.tb; return false;
+        }
+        const e = ease(Math.max(0, (now - p.t0) / p.dur));
+        p.x = p.fx + (p.tx - p.fx) * e; p.y = p.fy + (p.ty - p.fy) * e; p.a = p.fa + (p.ta - p.fa) * e;
+        p.k = p.fk + (p.tk - p.fk) * e; p.r = p.fr + (p.tr - p.fr) * e; p.g = p.fg + (p.tg - p.fg) * e; p.b = p.fb + (p.tb - p.fb) * e;
+        return true;
+      }
+      function startMove(p, now, delay, dur) {
+        update(p, now);
+        p.fx = p.x; p.fy = p.y; p.fa = p.a; p.fk = p.k; p.fr = p.r; p.fg = p.g; p.fb = p.b;
+        p.t0 = now + delay; p.dur = dur; p.col = `rgb(${p.tr | 0},${p.tg | 0},${p.tb | 0})`;
+        busyUntil = Math.max(busyUntil, p.t0 + dur);
+      }
+
+      function build() {
+        sdpr = Math.min(1.5, devicePixelRatio || 1); SW = stage.clientWidth; SH = stage.clientHeight;
+        scv.width = Math.round(SW * sdpr); scv.height = Math.round(SH * sdpr);
+        makeSprites();
+        const gap = SW < 600 ? 13 : 16;
+        field = [];
+        for (let y = gap / 2; y < SH; y += gap) for (let x = gap / 2; x < SW; x += gap) {
+          const rx = x + rnd(-.38, .38) * gap, ry = y + rnd(-.38, .38) * gap;
+          const ed = Math.hypot((rx - SW / 2) / (SW / 2), (ry - SH / 2) / (SH / 2));
+          const fade = Math.max(0, Math.min(1, (1.02 - ed) / .45));                        // field fades out toward the edges
+          if (fade <= 0) continue;
+          const si = Math.floor(Math.random() * TINY.length);
+          const p = { rx, ry, fade, si, shape: TINY[si], sprite: sprites[si * 2 + (Math.random() < .5 ? 0 : 1)],
+            rot: rnd(0, 6.28), vr: rnd(-.012, .012), size: rnd(3, 4.6), ph: rnd(0, 6.28), sp: rnd(.5, 1.2),
+            ox: 0, oy: 0, t0: 0, dur: 1, col: '' };
+          setRest(p); p.fx = p.x = p.rx; p.fy = p.y = p.ry; p.fa = p.a = REST_A; p.fk = p.k = 0;
+          p.fr = p.r = GRAY[0]; p.fg = p.g = GRAY[1]; p.fb = p.b = GRAY[2];
+          field.push(p);
+        }
+        // grid of home positions for nearest lookups
+        cell = gap * 2; cols = Math.ceil(SW / cell) + 1; rows = Math.ceil(SH / cell) + 1;
+        grid = Array.from({ length: cols * rows }, () => []);
+        field.forEach(p => grid[Math.min(rows - 1, Math.max(0, Math.floor(p.ry / cell))) * cols + Math.min(cols - 1, Math.max(0, Math.floor(p.rx / cell)))].push(p));
+        if (hovered) gather(hovered);
+      }
+      // Nearest free particle to (x, y): search square rings of grid cells outward.
+      function nearestFree(x, y, taken) {
+        const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+        let best = null, bd = Infinity;
+        for (let r = 0; r < Math.max(cols, rows); r++) {
+          if (best && (r - 1) * cell > Math.sqrt(bd)) break;
+          for (let gy = cy - r; gy <= cy + r; gy++) for (let gx = cx - r; gx <= cx + r; gx++) {
+            if (gy < 0 || gx < 0 || gy >= rows || gx >= cols || (Math.abs(gy - cy) !== r && Math.abs(gx - cx) !== r)) continue;
+            for (const p of grid[gy * cols + gx]) {
+              if (taken.has(p)) continue;
+              const d = (p.rx - x) ** 2 + (p.ry - y) ** 2;
+              if (d < bd) { bd = d; best = p; }
+            }
+          }
+        }
+        return best;
+      }
+
+      function gather(b) {
+        hovered = b;
+        const now = performance.now(), r = b.getBoundingClientRect(), s = stage.getBoundingClientRect();
+        const cx = r.left + r.width / 2 - s.left, cy = r.top + r.height / 2 - s.top;
+        const name = b.dataset.particles || 'logo';
+        const w = Math.min(420, SH * .86 * (name === 'logo' ? 488 / 470 : 1.2), Math.max(260, r.width * 1.9));
+        const T = targets(name, w).sort(() => Math.random() - .5);
+        const taken = new Set();
+        for (const t of T) {
+          const p = nearestFree(cx + t.x, cy + t.y, taken);
+          if (!p) break;
+          taken.add(p);
+          const [cr, cg, cb] = rgbOf(t.color);
+          p.tx = cx + t.x; p.ty = cy + t.y; p.ta = t.edge ? rnd(.8, .95) : rnd(.38, .55); p.tk = 1; p.tr = cr; p.tg = cg; p.tb = cb;
+          startMove(p, now, t.edge ? rnd(0, 260) : rnd(80, 480), rnd(950, 1450));
+        }
+        for (const p of field) if (p.tk && !taken.has(p)) { setRest(p); startMove(p, now, rnd(0, 200), rnd(900, 1300)); }
+        if (!sraf && visible) sraf = requestAnimationFrame(stageFrame);
+      }
+      function release(b) {
+        if (hovered !== b) return;
+        hovered = null;
+        const now = performance.now();
+        for (const p of field) if (p.tk) { setRest(p); startMove(p, now, rnd(0, 220), rnd(900, 1400)); }
+      }
+
+      function stageFrame(now) {
+        sraf = 0;
+        if (!visible) return;
+        sraf = requestAnimationFrame(stageFrame);
+        const busy = hovered || now < busyUntil;
+        if (!busy && (frameNo++ & 1)) return;                                            // idle field: 30 fps is plenty
+        const t = now / 1000, sr = stage.getBoundingClientRect();
+        const mx = mouse ? mouse.x - sr.left : -1e4, my = mouse ? mouse.y - sr.top : -1e4;
+        const nearMouse = mx > -80 && my > -80 && mx < SW + 80 && my < SH + 80;
+        const D = sdpr;
+        sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, scv.width, scv.height);
+        for (let i = 0; i < field.length; i++) {
+          const p = field[i];
+          const moving = update(p, now);
+          // pointer ring: particles near the cursor drift aside a little
+          if (nearMouse) {
+            const dx = p.x - mx, dy = p.y - my;
+            if (dx < 70 && dx > -70 && dy < 70 && dy > -70) {
+              const d = Math.sqrt(dx * dx + dy * dy) || 1, push = d < 70 ? (1 - d / 70) * 12 : 0;
+              p.ox += (dx / d * push - p.ox) * .12; p.oy += (dy / d * push - p.oy) * .12;
+            } else if (p.ox || p.oy) { p.ox *= .88; p.oy *= .88; if (Math.abs(p.ox) + Math.abs(p.oy) < .05) p.ox = p.oy = 0; }
+          } else if (p.ox || p.oy) { p.ox *= .88; p.oy *= .88; if (Math.abs(p.ox) + Math.abs(p.oy) < .05) p.ox = p.oy = 0; }
+          const tw = .55 + .45 * (.5 + .5 * Math.sin(t * p.sp + p.ph));                  // field twinkle
+          if (!moving && p.k === 0) {                                                      // resting: gray sprite
+            const sz = p.size * tw * D;
+            sctx.globalAlpha = p.a * p.fade;
+            sctx.drawImage(p.sprite, (p.x + p.ox) * D - sz / 2, (p.y + p.oy) * D - sz / 2, sz, sz);
+            continue;
+          }
+          const scale = tw + (1.45 - tw) * p.k, wob = p.k * 1.2;
+          const x = p.x + p.ox + Math.sin(t * p.sp * 1.7 + p.ph) * wob, y = p.y + p.oy + Math.cos(t * p.sp * 1.3 + p.ph) * wob;
+          const a = p.a * (p.fade + (1 - p.fade) * p.k);
+          if (a < .01) continue;
+          p.rot += p.vr;
+          const sz = p.size * scale / 100 * D, cs = Math.cos(p.rot) * sz, sn = Math.sin(p.rot) * sz;
+          sctx.setTransform(cs, sn, -sn, cs, x * D, y * D);
+          sctx.globalAlpha = a;
+          sctx.fillStyle = moving ? `rgb(${p.r | 0},${p.g | 0},${p.b | 0})` : p.col;
+          sctx.fill(p.shape);
+          sctx.setTransform(1, 0, 0, 1, 0, 0);
+        }
+      }
+
+      new ResizeObserver(() => build()).observe(stage);
+      new IntersectionObserver(([e]) => {
+        visible = e.isIntersecting;
+        if (visible && !sraf) sraf = requestAnimationFrame(stageFrame);
+      }).observe(stage);
+      stage.querySelectorAll('.btn').forEach(b => {
+        if (canHover) { b.addEventListener('pointerenter', () => gather(b)); b.addEventListener('pointerleave', () => release(b)); }
+        b.addEventListener('focus', () => gather(b)); b.addEventListener('blur', () => release(b));
+      });
+    }
+
     addEventListener('pointermove', e => { mouse = { x: e.clientX, y: e.clientY }; }, { passive: true });
-    const pick = e => { const b = e.target.closest('.btn'); return b && !b.closest('.appbar') ? b : null; };
+    const pick = e => { const b = e.target.closest('.btn'); return canHover && b && !b.closest('.appbar, .cta-stage') ? b : null; };
     document.addEventListener('pointerover', e => { const b = pick(e); if (b && (!active || active.btn !== b)) show(b); });
     document.addEventListener('pointerout', e => { const b = pick(e); if (b && !b.contains(e.relatedTarget)) hide(b); });
   })();
@@ -1265,14 +1443,17 @@ html:not([lang=en]) .en-only{display:none!important}
 
   /* ---- Wavy progress indicator (M3 Expressive) ---- */
   const wave = document.getElementById('wave');
-  let ph = 0;
-  (function w() {
+  let ph = 0, waveOn = false, waveRaf = 0;
+  function w() {
+    waveRaf = 0;
     const pts = [];
     for (let x = 4; x <= 240; x += 3) pts.push(x + ' ' + (7 + Math.sin(x / 9 - ph) * 3.2).toFixed(2));
     wave.setAttribute('d', 'M' + pts.join('L'));
     ph += .12;
-    if (!reduce) requestAnimationFrame(w);
-  })();
+    if (!reduce && waveOn) waveRaf = requestAnimationFrame(w);                           // only while on screen
+  }
+  w();
+  new IntersectionObserver(([e]) => { waveOn = e.isIntersecting; if (waveOn && !waveRaf && !reduce) waveRaf = requestAnimationFrame(w); }).observe(wave);
 
   /* ---- Copy command ---- */
   const toast = document.getElementById('toast');
