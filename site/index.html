@@ -72,7 +72,8 @@ img{display:block;max-width:100%}
 .icon-btn{width:48px;height:48px;padding:0;border-radius:var(--r-full)}
 
 /* ---------- Top app bar ---------- */
-.appbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);transition:box-shadow .25s var(--effects),background-color .25s}
+.appbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);transition:box-shadow .25s var(--effects),background-color .25s,transform .4s var(--effects)}
+.appbar.away:not(:focus-within){transform:translateY(-100%);box-shadow:none}
 .appbar.scrolled{background:color-mix(in srgb,var(--surface-container) 88%,transparent);box-shadow:0 1px 0 var(--outline-variant)}
 .appbar .wrap{display:flex;align-items:center;gap:12px;height:72px}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:700;font-size:19px;font-variation-settings:"wdth" 110}
@@ -106,7 +107,7 @@ html[lang=en] h1{font-size:clamp(40px,6.4vw,74px);letter-spacing:-.025em}
 h1 .accent{display:inline-block;background:linear-gradient(100deg,var(--primary) 10%,#c1589a 55%,var(--tertiary) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{margin:0 0 32px;max-width:34em;font-size:clamp(17px,2vw,20px);color:var(--on-surface-variant)}
 .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.cta-stage{position:relative;isolation:isolate;display:grid;place-items:center;height:clamp(340px,40vw,480px);margin-top:24px}
+.cta-stage{position:relative;isolation:isolate;display:grid;place-items:center;height:100vh;height:100svh;min-height:420px;margin-top:24px}
 .cta-stage .cta{justify-content:center;padding:0 16px}
 .stage-particles{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .cta-meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:4px;color:var(--on-surface-variant);font-size:14px}
@@ -133,7 +134,7 @@ h1 .accent{display:inline-block;background:linear-gradient(100deg,var(--primary)
 @keyframes float{0%,100%{translate:0 0}50%{translate:0 -12px}}
 
 /* ---------- Highlight strip ---------- */
-.strip{background:var(--surface-container-low);border-block:1px solid var(--outline-variant)}
+.strip{background:var(--surface-container-low);margin-top:56px}
 .strip .wrap{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:24px 0}
 @media (min-width:860px){.strip .wrap{grid-template-columns:repeat(4,1fr)}}
 .hl{display:flex;align-items:center;gap:14px;padding:12px}
@@ -446,7 +447,7 @@ html:not([lang=en]) .en-only{display:none!important}
   </div>
   <div class="cta-stage" id="cta-stage">
     <div class="cta">
-        <a class="btn filled lg" href="#download"><span class="icon">download</span><span data-en="Download for Windows">下载 Windows 版</span></a>
+        <a class="btn filled lg" id="hero-dl" href="https://github.com/lspsemi/YSMTools/releases/latest" data-particles-click="thanks"><span class="icon">download</span><span data-en="Download for Windows">下载 Windows 版</span></a>
         <a class="btn outlined lg" href="https://github.com/lspsemi/YSMTools" target="_blank" rel="noopener" data-particles="braces"><span class="icon outlined">code</span><span data-en="Source code">源代码</span></a>
     </div>
   </div>
@@ -1207,175 +1208,338 @@ html:not([lang=en]) .en-only{display:none!important}
       raf = [...layers.values()].some(L => L.parts.length) ? requestAnimationFrame(frame) : 0;
     }
 
-    /* ---- Hero CTA stage: a tiled field of tiny M3e shapes; hovering a button gathers nearby ones into its figure ----
-       After antigravity.google's MorphingParticles: Poisson-like field that twinkles; each figure point pulls in a
-       nearby field particle, which turns from gray to the figure color and grows; leaving sends everyone home.
-       Performance (第 146 节): resting field particles are pre-rendered gray sprites (drawImage, no per-particle
-       transform/colour string); only moving or coloured particles are filled as paths; idle field draws at 30 fps;
-       no per-frame allocations; nearest-particle lookup uses a grid. */
+    /* ---- Hero CTA stage: Antigravity "morphing particles" (WebGL) ----
+       Same technique and constants as antigravity.google's MorphingParticles (own implementation, no three.js):
+       a Poisson-disk field of tiny round dots that twinkle (each lives 2–4 s of half-speed time: grows, shrinks,
+       respawns at home) and drift on slow simplex noise; every dot knows its nearest point on a figure (searching a
+       random quarter of the figure points). While hovering (power3.out 0.5 s), target = mix(home, nearest, hover²);
+       only dots within 0.15 field units of their target creep onto it (others stay put), turn from ink to colour and
+       grow; hover start/end sends a 2 s pulse ring out from the figure. Figures sit in the blank space beside the
+       buttons: hollow YSM logo frame on the left (download), hollow facing braces on the right (source code).
+       Simulation is a typed-array loop; drawing is one gl.POINTS call. */
     const stage = document.getElementById('cta-stage');
-    if (stage) {
-      const scv = document.createElement('canvas');
-      scv.className = 'stage-particles'; scv.setAttribute('aria-hidden', 'true');
-      stage.prepend(scv);
-      const sctx = scv.getContext('2d');
-      const GRAY = [128, 116, 124], REST_A = .34;
-      const rgbOf = s => s.match(/\d+/g).map(Number);
-      const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;      // easeInOutCubic
-      let SW = 0, SH = 0, sdpr = 1, field = [], grid = null, cell = 1, cols = 1, rows = 1;
-      let hovered = null, visible = false, sraf = 0, busyUntil = 0, frameNo = 0, sprites = [];
+    const glCanvas = stage && document.createElement('canvas');
+    const gl = glCanvas && glCanvas.getContext('webgl', { premultipliedAlpha: true, antialias: false, alpha: true });
+    if (stage && gl) {
+      glCanvas.className = 'stage-particles'; glCanvas.setAttribute('aria-hidden', 'true');
+      stage.prepend(glCanvas);
+      const NOISE = `
+        vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
+        vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
+        vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}
+        vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
+        float snoise(vec3 v){
+          const vec2 C=vec2(1.0/6.0,1.0/3.0); const vec4 D=vec4(0.0,0.5,1.0,2.0);
+          vec3 i=floor(v+dot(v,C.yyy)); vec3 x0=v-i+dot(i,C.xxx);
+          vec3 g=step(x0.yzx,x0.xyz); vec3 l=1.0-g; vec3 i1=min(g.xyz,l.zxy); vec3 i2=max(g.xyz,l.zxy);
+          vec3 x1=x0-i1+C.xxx; vec3 x2=x0-i2+C.yyy; vec3 x3=x0-D.yyy;
+          i=mod289(i);
+          vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));
+          float n_=0.142857142857; vec3 ns=n_*D.wyz-D.xzx;
+          vec4 j=p-49.0*floor(p*ns.z*ns.z); vec4 x_=floor(j*ns.z); vec4 y_=floor(j-7.0*x_);
+          vec4 x=x_*ns.x+ns.yyyy; vec4 y=y_*ns.x+ns.yyyy; vec4 h=1.0-abs(x)-abs(y);
+          vec4 b0=vec4(x.xy,y.xy); vec4 b1=vec4(x.zw,y.zw);
+          vec4 s0=floor(b0)*2.0+1.0; vec4 s1=floor(b1)*2.0+1.0; vec4 sh=-step(h,vec4(0.0));
+          vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy; vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+          vec3 p0=vec3(a0.xy,h.x); vec3 p1=vec3(a0.zw,h.y); vec3 p2=vec3(a1.xy,h.z); vec3 p3=vec3(a1.zw,h.w);
+          vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+          p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w;
+          vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0); m=m*m;
+          return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+        }`;
+      const VS = `
+        precision highp float;
+        attribute vec2 aPos; attribute float aScale; attribute float aVel; attribute float aFade;
+        uniform vec2 uRes; uniform vec2 uMid; uniform vec2 uPulseAt; uniform float uU; uniform float uTime;
+        uniform float uHover; uniform float uPulse; uniform float uPS; uniform float uDpr;
+        varying float vVel; varying float vScale; varying float vFade;
+        ${NOISE}
+        void main() {
+          vec2 p = (aPos - uMid) / uU;                                   // field units, like the original's [-1, 1]
+          float nX = snoise(vec3(p * 10., uTime * .2 + 100.)), nY = snoise(vec3(p * 10., uTime * .2));
+          float nX2 = snoise(vec3(p * .5, uTime * .15 + 45.)), nY2 = snoise(vec3(p * .5, uTime * .15 + 87.));
+          vec2 q = (aPos - uPulseAt) / uU;                               // pulse ring around the figure
+          float c = length(q);
+          float t = (smoothstep(uPulse - .25, uPulse, c) - smoothstep(uPulse, uPulse + .25, c)) * smoothstep(1., 0., c);
+          vec2 off = q * t * .02;
+          float d = smoothstep(0., .9, aVel) * uHover;
+          off += vec2(nX, nY) * .005 * d + vec2(nX2, nY2) * .02;
+          vec2 px = aPos + off * uU;
+          vec2 clip = px / uRes * 2.0 - 1.0;
+          gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+          gl_PointSize = (aScale * 7. * .5 * uPS + 1.) * uDpr;           // light scheme: min size 1 px
+          vVel = aVel; vScale = aScale; vFade = aFade;
+        }`;
+      const FS = `
+        precision mediump float;
+        uniform vec3 uC1; uniform vec3 uC2; uniform vec3 uC3; uniform vec3 uInk;
+        varying float vVel; varying float vScale; varying float vFade;
+        void main() {
+          vec2 uv = gl_PointCoord - .5;
+          float disc = smoothstep(.5, .45, length(uv));
+          float a = disc * smoothstep(.1, .2, vScale) * max(vFade, clamp(vVel, 0., 1.));
+          if (a < .01) discard;
+          float v = clamp(vVel, 0., 1.), h = .8;
+          vec3 col = mix(mix(uC1, uC2, v / h), mix(uC2, uC3, (v - h) / (1. - h)), step(h, v));
+          col = mix(uInk, col, v);                                       // ink at rest, colour on the figure
+          gl_FragColor = vec4(col * a, a);
+        }`;
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+      gl.useProgram(prog);
+      const U = n => gl.getUniformLocation(prog, n), A = n => gl.getAttribLocation(prog, n);
+      const hexv = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+      const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      gl.uniform3fv(U('uC1'), hexv('#7f747c')); gl.uniform3fv(U('uC2'), hexv('#e57a9c')); gl.uniform3fv(U('uC3'), hexv(css('--primary') || '#874c8a'));
+      gl.uniform3fv(U('uInk'), hexv(css('--on-surface') || '#201a1e'));
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      const bufs = {}, attr = (name, size) => {
+        const b = gl.createBuffer(), loc = A(name);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+        bufs[name] = b;
+      };
+      attr('aPos', 2); attr('aScale', 1); attr('aVel', 1); attr('aFade', 1);
+      const upload = (name, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, bufs[name]); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); };
 
-      // Gray sprites: every tiny shape at two baked rotations, drawn once per build.
-      function makeSprites() {
-        const px = Math.ceil(12 * sdpr);
-        sprites = [];
-        TINY.forEach(shape => [0, .7].forEach(rot => {
-          const c = document.createElement('canvas'); c.width = c.height = px;
-          const x = c.getContext('2d'), s = px / 100;
-          x.setTransform(Math.cos(rot) * s, Math.sin(rot) * s, -Math.sin(rot) * s, Math.cos(rot) * s, px / 2, px / 2);
-          x.fillStyle = `rgb(${GRAY})`; x.fill(shape);
-          sprites.push(c);
-        }));
-      }
-
-      // Each particle eases from (f*) to (t*) between t0 and t0 + dur; the current values go into (x, y, a, k, r, g, b).
-      function setRest(p) { p.tx = p.rx; p.ty = p.ry; p.ta = REST_A; p.tk = 0; p.tr = GRAY[0]; p.tg = GRAY[1]; p.tb = GRAY[2]; }
-      function update(p, now) {
-        if (now >= p.t0 + p.dur) {
-          p.x = p.tx; p.y = p.ty; p.a = p.ta; p.k = p.tk; p.r = p.tr; p.g = p.tg; p.b = p.tb; return false;
+      // Poisson-disk field (Bridson): spacing r..1.13r, 20 tries — the original's density 50 ≈ 10.7 px at its size.
+      function poisson(W, H, r) {
+        const cell = r / Math.SQRT2, gw = Math.ceil(W / cell), gh = Math.ceil(H / cell), grid = new Int32Array(gw * gh).fill(-1);
+        const pts = [], active = [], r2 = r * r;
+        const add = (x, y) => { const i = pts.length / 2; pts.push(x, y); active.push(i); grid[(y / cell | 0) * gw + (x / cell | 0)] = i; };
+        add(Math.random() * W, Math.random() * H);
+        while (active.length) {
+          const k = Math.random() * active.length | 0, i = active[k], px = pts[i * 2], py = pts[i * 2 + 1];
+          let found = false;
+          for (let t = 0; t < 20; t++) {
+            const a = Math.random() * Math.PI * 2, d = r * (1 + Math.random() * .13), x = px + Math.cos(a) * d, y = py + Math.sin(a) * d;
+            if (x < 0 || y < 0 || x >= W || y >= H) continue;
+            const cx = x / cell | 0, cy = y / cell | 0;
+            let ok = true;
+            for (let yy = Math.max(0, cy - 2); ok && yy <= Math.min(gh - 1, cy + 2); yy++)
+              for (let xx = Math.max(0, cx - 2); xx <= Math.min(gw - 1, cx + 2); xx++) {
+                const j = grid[yy * gw + xx];
+                if (j >= 0) { const dx = pts[j * 2] - x, dy = pts[j * 2 + 1] - y; if (dx * dx + dy * dy < r2) { ok = false; break; } }
+              }
+            if (ok) { add(x, y); found = true; break; }
+          }
+          if (!found) { active[k] = active[active.length - 1]; active.pop(); }
         }
-        const e = ease(Math.max(0, (now - p.t0) / p.dur));
-        p.x = p.fx + (p.tx - p.fx) * e; p.y = p.fy + (p.ty - p.fy) * e; p.a = p.fa + (p.ta - p.fa) * e;
-        p.k = p.fk + (p.tk - p.fk) * e; p.r = p.fr + (p.tr - p.fr) * e; p.g = p.fg + (p.tg - p.fg) * e; p.b = p.fb + (p.tb - p.fb) * e;
-        return true;
+        return pts;
       }
-      function startMove(p, now, delay, dur) {
-        update(p, now);
-        p.fx = p.x; p.fy = p.y; p.fa = p.a; p.fk = p.k; p.fr = p.r; p.fg = p.g; p.fb = p.b;
-        p.t0 = now + delay; p.dur = dur; p.col = `rgb(${p.tr | 0},${p.tg | 0},${p.tb | 0})`;
-        busyUntil = Math.max(busyUntil, p.t0 + dur);
-      }
+
+      // Figures, as hollow outlines around 0,0 for a figure `fh` px tall. Returns { w, ink(x, y) }.
+      const probe = document.createElement('canvas').getContext('2d');
+      probe.lineCap = 'round'; probe.lineJoin = 'round';
+      const SHAPES2 = {
+        arrow(fh) {                                                    // hollow "↗": points at the browser's download button
+          const thick = fh * .12, line = Math.max(5, fh * .02), a = (fh - thick) / 2, hd = a * .9, path = new Path2D();
+          path.moveTo(-a, a); path.lineTo(a, -a);
+          path.moveTo(a - hd, -a); path.lineTo(a, -a); path.lineTo(a, -a + hd);
+          return {
+            w: fh, h: fh,
+            ink: (x, y) => (probe.lineWidth = thick, probe.isPointInStroke(path, x, y)) && !(probe.lineWidth = thick - line * 2, probe.isPointInStroke(path, x, y))
+          };
+        },
+        thanks(size) {                                                 // "感谢使用" (or "Thank you"), as dots on the letters
+          const str = document.documentElement.lang === 'en' ? 'Thank you' : '感谢使用';
+          const font = px => `800 ${px}px "Google Sans Flex", "Microsoft YaHei", "PingFang SC", sans-serif`;
+          const c = document.createElement('canvas'), g = c.getContext('2d');
+          g.font = font(size);
+          const fit = Math.min(1, SW * .86 / g.measureText(str).width), px = Math.floor(size * fit);
+          const hollow = false, line = 0;                                   // filled: hollow CJK outlines are unreadable as dots
+          g.font = font(px);
+          const w = Math.ceil(g.measureText(str).width + line * 2 + 8), h = Math.ceil(px * 1.3);
+          c.width = w; c.height = h;
+          g.font = font(px); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+          if (hollow) { g.lineWidth = line; g.strokeText(str, w / 2, h / 2); } else g.fillText(str, w / 2, h / 2);
+          const d = g.getImageData(0, 0, w, h).data;
+          return { w, h, ink: (x, y) => { const ix = Math.round(x + w / 2), iy = Math.round(y + h / 2); return ix >= 0 && iy >= 0 && ix < w && iy < h && d[(iy * w + ix) * 4 + 3] > 128; } };
+        },
+        logo(fh) {                                                     // the app logo's hexagon frame
+          const w = fh * 488 / 470, line = Math.max(7, fh * .03), path = new Path2D();
+          [[5, 3], [283, 3], [493, 213], [493, 473], [215, 473], [5, 263]].forEach(([x, y], i) =>
+            path[i ? 'lineTo' : 'moveTo']((x - 249) / 488 * w, (y - 238) / 488 * w));
+          path.closePath();
+          return { w: w + line, h: fh + line, ink: (x, y) => (probe.lineWidth = line, probe.isPointInStroke(path, x, y)) };
+        },
+        braces(fh) {                                                   // "{ }" facing each other, drawn hollow
+          const thick = fh * .13, wl = (fh - thick) / .72, H = wl * .36, d = wl * .085, gap = wl * .25, line = Math.max(5, fh * .02);
+          const path = new Path2D();
+          for (const s of [-1, 1]) {
+            const cx = s * gap, k = s;
+            path.moveTo(cx - k * d, -H);
+            path.quadraticCurveTo(cx, -H, cx, -H + d * 1.4);
+            path.lineTo(cx, -d * 1.1);
+            path.quadraticCurveTo(cx, 0, cx + k * d, 0);
+            path.quadraticCurveTo(cx, 0, cx, d * 1.1);
+            path.lineTo(cx, H - d * 1.4);
+            path.quadraticCurveTo(cx, H, cx - k * d, H);
+          }
+          return {
+            w: gap * 2 + d * 2 + thick, h: fh,
+            ink: (x, y) => (probe.lineWidth = thick, probe.isPointInStroke(path, x, y)) && !(probe.lineWidth = thick - line * 2, probe.isPointInStroke(path, x, y))
+          };
+        }
+      };
+
+      let N = 0, SW = 0, SH = 0, dpr = 1, UNIT = 290;
+      let refX, refY, posX, posY, nearX, nearY, scale, vel, fade, seed, life, lastLt, drawPos;
+      let hover = 0, hoverTo = 0, hoverFrom = 0, hoverT0 = 0, pulse = 1, pulseT0 = -1e9, pulseDelay = 0;
+      let figure = null, pending = null, visible = false, raf = 0, last = 0, time = 0;
+      const figures = {};                                              // name → { cx, cy, near: {x, y} } (lazy)
+      let layout = null;
 
       function build() {
-        sdpr = Math.min(1.5, devicePixelRatio || 1); SW = stage.clientWidth; SH = stage.clientHeight;
-        scv.width = Math.round(SW * sdpr); scv.height = Math.round(SH * sdpr);
-        makeSprites();
-        const gap = SW < 600 ? 13 : 16;
-        field = [];
-        for (let y = gap / 2; y < SH; y += gap) for (let x = gap / 2; x < SW; x += gap) {
-          const rx = x + rnd(-.38, .38) * gap, ry = y + rnd(-.38, .38) * gap;
-          const ed = Math.hypot((rx - SW / 2) / (SW / 2), (ry - SH / 2) / (SH / 2));
-          const fade = Math.max(0, Math.min(1, (1.02 - ed) / .45));                        // field fades out toward the edges
-          if (fade <= 0) continue;
-          const si = Math.floor(Math.random() * TINY.length);
-          const p = { rx, ry, fade, si, shape: TINY[si], sprite: sprites[si * 2 + (Math.random() < .5 ? 0 : 1)],
-            rot: rnd(0, 6.28), vr: rnd(-.012, .012), size: rnd(3, 4.6), ph: rnd(0, 6.28), sp: rnd(.5, 1.2),
-            ox: 0, oy: 0, t0: 0, dur: 1, col: '' };
-          setRest(p); p.fx = p.x = p.rx; p.fy = p.y = p.ry; p.fa = p.a = REST_A; p.fk = p.k = 0;
-          p.fr = p.r = GRAY[0]; p.fg = p.g = GRAY[1]; p.fb = p.b = GRAY[2];
-          field.push(p);
+        dpr = Math.min(2, devicePixelRatio || 1); SW = stage.clientWidth; SH = stage.clientHeight;
+        if (!SW || !SH) return;
+        glCanvas.width = Math.round(SW * dpr); glCanvas.height = Math.round(SH * dpr);
+        gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+        UNIT = Math.max(220, Math.min(320, SH * .62));
+        gl.uniform2f(U('uRes'), SW, SH); gl.uniform2f(U('uMid'), SW / 2, SH / 2); gl.uniform1f(U('uU'), UNIT);
+        gl.uniform1f(U('uDpr'), dpr); gl.uniform1f(U('uPS'), .6 * 929 / 2000);
+        const raw = poisson(SW, SH, SW < 600 ? 9.5 : 10.5), keep = [];
+        for (let i = 0; i < raw.length; i += 2) {
+          const x = raw[i], y = raw[i + 1];
+          const f = Math.min(1, Math.min(x, SW - x) / 48) * Math.min(1, Math.min(y, SH - y) / 72);   // fills the screen, soft edges
+          if (f > 0) keep.push(x, y, f);
         }
-        // grid of home positions for nearest lookups
-        cell = gap * 2; cols = Math.ceil(SW / cell) + 1; rows = Math.ceil(SH / cell) + 1;
-        grid = Array.from({ length: cols * rows }, () => []);
-        field.forEach(p => grid[Math.min(rows - 1, Math.max(0, Math.floor(p.ry / cell))) * cols + Math.min(cols - 1, Math.max(0, Math.floor(p.rx / cell)))].push(p));
-        if (hovered) gather(hovered);
+        N = keep.length / 3;
+        refX = new Float32Array(N); refY = new Float32Array(N); posX = new Float32Array(N); posY = new Float32Array(N);
+        scale = new Float32Array(N); vel = new Float32Array(N); fade = new Float32Array(N);
+        seed = new Float32Array(N); life = new Float32Array(N); lastLt = new Float32Array(N); drawPos = new Float32Array(N * 2);
+        for (let i = 0; i < N; i++) {
+          refX[i] = posX[i] = keep[i * 3]; refY[i] = posY[i] = keep[i * 3 + 1]; fade[i] = keep[i * 3 + 2];
+          seed[i] = Math.random(); life[i] = 3 + Math.sin(Math.random() * 100); lastLt[i] = 1e9;
+        }
+        nearX = refX; nearY = refY;
+        upload('aFade', fade);
+        for (const k in figures) delete figures[k];
+        layout = null;
+        if (figure) { const f = figureOf(figure); nearX = f.near.x; nearY = f.near.y; }
       }
-      // Nearest free particle to (x, y): search square rings of grid cells outward.
-      function nearestFree(x, y, taken) {
-        const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
-        let best = null, bd = Infinity;
-        for (let r = 0; r < Math.max(cols, rows); r++) {
-          if (best && (r - 1) * cell > Math.sqrt(bd)) break;
-          for (let gy = cy - r; gy <= cy + r; gy++) for (let gx = cx - r; gx <= cx + r; gx++) {
-            if (gy < 0 || gx < 0 || gy >= rows || gx >= cols || (Math.abs(gy - cy) !== r && Math.abs(gx - cx) !== r)) continue;
-            for (const p of grid[gy * cols + gx]) {
-              if (taken.has(p)) continue;
-              const d = (p.rx - x) ** 2 + (p.ry - y) ** 2;
-              if (d < bd) { bd = d; best = p; }
-            }
+
+      // Where each figure goes: beside the buttons when there is room, otherwise centred behind them.
+      function place() {
+        if (layout) return layout;
+        const s = stage.getBoundingClientRect(), c = stage.querySelector('.cta').getBoundingClientRect();
+        const fh = Math.min(SH * .7, 330), gap = 56;
+        const wl = SHAPES2.logo(fh).w, wr = SHAPES2.braces(fh).w;
+        const left = c.left - s.left, right = c.right - s.left, cy = c.top + c.height / 2 - s.top;
+        const room = left - gap - 16 >= Math.max(wl, wr) * .9;
+        const tSize = Math.min(SH * .24, 230), top = c.top - s.top;
+        const thanks = { cx: SW / 2, cy: Math.max(tSize * .7, top - 40 - tSize * .55), fh: tSize };
+        const aSize = Math.min(SH * .26, SW * .32, 220);
+        const arrow = { cx: SW - Math.max(aSize * .6 + 24, SW * .12), cy: Math.max(aSize * .6 + 16, SH * .2), fh: aSize };
+        layout = room
+          ? { thanks, arrow, split: (left + right) / 2, logo: { cx: left - gap - wl / 2, cy, fh }, braces: { cx: right + gap + wr / 2, cy, fh } }
+          : { thanks, arrow, split: (left + right) / 2, logo: { cx: SW / 2, cy, fh: Math.min(fh, SW * .6) }, braces: { cx: SW / 2, cy, fh: Math.min(fh, SW * .55) } };
+        return layout;
+      }
+      function figureOf(name) {
+        const key = name + (name === 'thanks' ? document.documentElement.lang : '');
+        if (figures[key]) return figures[key];
+        const L = place()[name], f = SHAPES2[name](L.fh), step = 2.6, tx = [], ty = [];
+        for (let y = -f.h / 2; y <= f.h / 2; y += step) for (let x = -f.w / 2; x <= f.w / 2; x += step) {
+          const px = x + (Math.random() - .5) * step, py = y + (Math.random() - .5) * step;
+          if (f.ink(px, py)) { tx.push(L.cx + px); ty.push(L.cy + py); }
+        }
+        const M = tx.length, near = { x: new Float32Array(N), y: new Float32Array(N) };
+        for (let i = 0; i < N; i++) {
+          let bd = Infinity, bx = tx[0], by = ty[0];
+          for (let j = 0; j < M; j++) {
+            if (Math.random() < .75) continue;                        // a random quarter, so neighbours spread out
+            const dx = tx[j] - refX[i], dy = ty[j] - refY[i], d = dx * dx + dy * dy;
+            if (d < bd) { bd = d; bx = tx[j]; by = ty[j]; }
           }
+          near.x[i] = bx; near.y[i] = by;
         }
-        return best;
+        return (figures[key] = { cx: L.cx, cy: L.cy, near });
       }
 
-      function gather(b) {
-        hovered = b;
-        const now = performance.now(), r = b.getBoundingClientRect(), s = stage.getBoundingClientRect();
-        const cx = r.left + r.width / 2 - s.left, cy = r.top + r.height / 2 - s.top;
-        const name = b.dataset.particles || 'logo';
-        const w = Math.min(420, SH * .86 * (name === 'logo' ? 488 / 470 : 1.2), Math.max(260, r.width * 1.9));
-        const T = targets(name, w).sort(() => Math.random() - .5);
-        const taken = new Set();
-        for (const t of T) {
-          const p = nearestFree(cx + t.x, cy + t.y, taken);
-          if (!p) break;
-          taken.add(p);
-          const [cr, cg, cb] = rgbOf(t.color);
-          p.tx = cx + t.x; p.ty = cy + t.y; p.ta = t.edge ? rnd(.8, .95) : rnd(.38, .55); p.tk = 1; p.tr = cr; p.tg = cg; p.tb = cb;
-          startMove(p, now, t.edge ? rnd(0, 260) : rnd(80, 480), rnd(950, 1450));
-        }
-        for (const p of field) if (p.tk && !taken.has(p)) { setRest(p); startMove(p, now, rnd(0, 200), rnd(900, 1300)); }
-        if (!sraf && visible) sraf = requestAnimationFrame(stageFrame);
+      const out3 = x => 1 - Math.pow(1 - x, 3), out2 = x => 1 - (1 - x) * (1 - x);
+      const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const tweenHover = to => { hoverFrom = hover; hoverTo = to; hoverT0 = performance.now(); };
+      const firePulse = delay => { pulseT0 = performance.now(); pulseDelay = delay; };
+      function setFigure(name) {
+        const f = figureOf(name);
+        figure = name; nearX = f.near.x; nearY = f.near.y;
+        gl.uniform2f(U('uPulseAt'), f.cx, f.cy);
       }
-      function release(b) {
-        if (hovered !== b) return;
-        hovered = null;
-        const now = performance.now();
-        for (const p of field) if (p.tk) { setRest(p); startMove(p, now, rnd(0, 220), rnd(900, 1400)); }
+      let wanted = null;
+      function want(name) {
+        if (name === wanted && !(name === 'thanks' && figure === 'thanks')) return;
+        wanted = name;
+        if (!name) { pending = null; tweenHover(0); firePulse(0); return; }
+        if (!figure || hover < .05) { pending = null; setFigure(name); tweenHover(1); firePulse(.1); return; }
+        if (name === figure) { pending = null; tweenHover(1); firePulse(.1); return; }
+        pending = name; tweenHover(0); firePulse(0);                   // let the old figure go first, then morph
       }
 
-      function stageFrame(now) {
-        sraf = 0;
+      function frame(now) {
+        raf = 0;
         if (!visible) return;
-        sraf = requestAnimationFrame(stageFrame);
-        const busy = hovered || now < busyUntil;
-        if (!busy && (frameNo++ & 1)) return;                                            // idle field: 30 fps is plenty
-        const t = now / 1000, sr = stage.getBoundingClientRect();
-        const mx = mouse ? mouse.x - sr.left : -1e4, my = mouse ? mouse.y - sr.top : -1e4;
-        const nearMouse = mx > -80 && my > -80 && mx < SW + 80 && my < SH + 80;
-        const D = sdpr;
-        sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, scv.width, scv.height);
-        for (let i = 0; i < field.length; i++) {
-          const p = field[i];
-          const moving = update(p, now);
-          // pointer ring: particles near the cursor drift aside a little
-          if (nearMouse) {
-            const dx = p.x - mx, dy = p.y - my;
-            if (dx < 70 && dx > -70 && dy < 70 && dy > -70) {
-              const d = Math.sqrt(dx * dx + dy * dy) || 1, push = d < 70 ? (1 - d / 70) * 12 : 0;
-              p.ox += (dx / d * push - p.ox) * .12; p.oy += (dy / d * push - p.oy) * .12;
-            } else if (p.ox || p.oy) { p.ox *= .88; p.oy *= .88; if (Math.abs(p.ox) + Math.abs(p.oy) < .05) p.ox = p.oy = 0; }
-          } else if (p.ox || p.oy) { p.ox *= .88; p.oy *= .88; if (Math.abs(p.ox) + Math.abs(p.oy) < .05) p.ox = p.oy = 0; }
-          const tw = .55 + .45 * (.5 + .5 * Math.sin(t * p.sp + p.ph));                  // field twinkle
-          if (!moving && p.k === 0) {                                                      // resting: gray sprite
-            const sz = p.size * tw * D;
-            sctx.globalAlpha = p.a * p.fade;
-            sctx.drawImage(p.sprite, (p.x + p.ox) * D - sz / 2, (p.y + p.oy) * D - sz / 2, sz, sz);
-            continue;
-          }
-          const scale = tw + (1.45 - tw) * p.k, wob = p.k * 1.2;
-          const x = p.x + p.ox + Math.sin(t * p.sp * 1.7 + p.ph) * wob, y = p.y + p.oy + Math.cos(t * p.sp * 1.3 + p.ph) * wob;
-          const a = p.a * (p.fade + (1 - p.fade) * p.k);
-          if (a < .01) continue;
-          p.rot += p.vr;
-          const sz = p.size * scale / 100 * D, cs = Math.cos(p.rot) * sz, sn = Math.sin(p.rot) * sz;
-          sctx.setTransform(cs, sn, -sn, cs, x * D, y * D);
-          sctx.globalAlpha = a;
-          sctx.fillStyle = moving ? `rgb(${p.r | 0},${p.g | 0},${p.b | 0})` : p.col;
-          sctx.fill(p.shape);
-          sctx.setTransform(1, 0, 0, 1, 0, 0);
+        raf = requestAnimationFrame(frame);
+        const dtS = Math.min(.1, (now - (last || now)) / 1000); last = now;
+        const dt = dtS * 60;
+        time += dtS;
+        hover = hoverFrom + (hoverTo - hoverFrom) * out3(Math.min(1, (now - hoverT0) / 500));
+        if (pending && hover < .05) { setFigure(pending); pending = null; tweenHover(1); firePulse(.1); }
+        const pt = (now - pulseT0) / 1000 - pulseDelay;
+        pulse = pt < 0 ? 0 : out2(Math.min(1, pt / 2));
+        const h2 = hover * hover, T = time * .5;
+        const R = .15 * UNIT, STEP = .002 * UNIT, near9 = .001 * UNIT, ks = 1 - Math.pow(.9, dt);
+        const bob = figure === 'arrow' ? (1 - Math.cos(now / 1000 * Math.PI * 2 / 1.1)) * 7 : 0;   // px along ↗
+        for (let i = 0; i < N; i++) {
+          const lf = life[i], lt = (seed[i] * 100 + T) % lf;
+          if (lt < lastLt[i]) { posX[i] = refX[i]; posY[i] = refY[i]; scale[i] = 0; }   // lifetime wrapped: respawn at home
+          lastLt[i] = lt;
+          const tx = refX[i] + (nearX[i] - refX[i]) * h2, ty = refY[i] + (nearY[i] - refY[i]) * h2;
+          const dx = tx - posX[i], dy = ty - posY[i], dist = Math.sqrt(dx * dx + dy * dy);
+          const str = sstep(R, 0, dist);
+          if (dist > .005 * UNIT && str > 0) { const s = Math.min(dist, STEP * str * dt) / dist; posX[i] += dx * s; posY[i] += dy * s; }
+          const du = dist / UNIT;
+          const ts = sstep(.01, .5, lt) - sstep(.5, 1, lt / lf) + sstep(.1, 0, sstep(.001, .1, du)) * 1.5 * hover;
+          scale[i] += (ts - scale[i]) * ks;
+          vel[i] = sstep(R, near9, dist) * hover;
+          drawPos[i * 2] = posX[i] + bob * vel[i]; drawPos[i * 2 + 1] = posY[i] - bob * vel[i];
         }
+        upload('aPos', drawPos); upload('aScale', scale); upload('aVel', vel);
+        gl.uniform1f(U('uTime'), time); gl.uniform1f(U('uHover'), hover); gl.uniform1f(U('uPulse'), pulse);
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArrays(gl.POINTS, 0, N);
       }
-
       new ResizeObserver(() => build()).observe(stage);
       new IntersectionObserver(([e]) => {
-        visible = e.isIntersecting;
-        if (visible && !sraf) sraf = requestAnimationFrame(stageFrame);
-      }).observe(stage);
+        visible = e.isIntersecting; last = 0;
+        if (visible && !raf) raf = requestAnimationFrame(frame);
+      }, { rootMargin: '150px 0px' }).observe(stage);
+
+      // Hover anywhere on the stage: a button picks its own figure; blank space picks by side (left: logo, right: braces).
+      // Clicking a button with data-particles-click (download) holds that figure ("感谢使用") for 6 s, then a
+      // bobbing particle arrow points up-right at the browser's download button for 5 s.
+      const nameOf = b => b.dataset.particles || 'logo';
+      let holdUntil = 0, holdTimer = 0, lastWant = null;
+      const ask = name => { lastWant = name; if (N && performance.now() >= holdUntil) want(name); };
+      if (canHover) {
+        stage.addEventListener('pointermove', e => {
+          const b = e.target.closest('.btn');
+          ask(b ? nameOf(b) : (e.clientX - stage.getBoundingClientRect().left < place().split ? 'logo' : 'braces'));
+        });
+        stage.addEventListener('pointerleave', () => ask(null));
+      }
       stage.querySelectorAll('.btn').forEach(b => {
-        if (canHover) { b.addEventListener('pointerenter', () => gather(b)); b.addEventListener('pointerleave', () => release(b)); }
-        b.addEventListener('focus', () => gather(b)); b.addEventListener('blur', () => release(b));
+        b.addEventListener('focus', () => ask(nameOf(b)));
+        b.addEventListener('blur', () => ask(null));
+        if (b.dataset.particlesClick) b.addEventListener('click', () => {
+          if (!N) return;
+          holdUntil = performance.now() + 11000; want(b.dataset.particlesClick);
+          clearTimeout(holdTimer);
+          holdTimer = setTimeout(() => {
+            want('arrow');
+            holdTimer = setTimeout(() => { holdUntil = 0; want(lastWant); }, 5000);
+          }, 6000);
+        });
       });
     }
 
@@ -1385,10 +1549,30 @@ html:not([lang=en]) .en-only{display:none!important}
     document.addEventListener('pointerout', e => { const b = pick(e); if (b && !b.contains(e.relatedTarget)) hide(b); });
   })();
 
+  /* ---- Hero download button: the installer itself, not the download section ----
+     Built from data-version (YSMTools_<ver>_x64-setup.exe on tag v<ver>), then corrected from the GitHub API's latest
+     release; if both fail the link stays on releases/latest. GitHub serves the asset as an attachment, so the page stays. */
+  (() => {
+    const a = document.getElementById('hero-dl');
+    if (!a) return;
+    const v = (document.querySelector('[data-version]')?.textContent || '').trim().replace(/^V/i, '');
+    if (/^\d+\.\d+\.\d+$/.test(v)) a.href = `https://github.com/lspsemi/YSMTools/releases/download/v${v}/YSMTools_${v}_x64-setup.exe`;
+    fetch('https://api.github.com/repos/lspsemi/YSMTools/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+      .then(r => r.ok ? r.json() : null)
+      .then(j => { const x = j && (j.assets || []).find(x => /_x64-setup\.exe$/i.test(x.name)); if (x) a.href = x.browser_download_url; })
+      .catch(() => {});
+  })();
+
   /* ---- App bar elevation on scroll ---- */
   const bar = document.getElementById('appbar');
-  const onScroll = () => bar.classList.toggle('scrolled', scrollY > 8);
-  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  const ctaStage = document.getElementById('cta-stage');
+  const onScroll = () => {
+    bar.classList.toggle('scrolled', scrollY > 8);
+    // Inside the full-screen particle stage the app bar slides away; it comes back once the stage scrolls out.
+    const r = ctaStage && ctaStage.getBoundingClientRect();
+    bar.classList.toggle('away', !!r && r.top < innerHeight * .3 && r.bottom > innerHeight * .5);
+  };
+  addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll();
 
   /* ---- Scroll reveal with stagger ---- */
   const io = new IntersectionObserver(entries => {
