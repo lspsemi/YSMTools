@@ -22,6 +22,9 @@
   --mint-container:#d4f3e2; --on-mint-container:#0d2c1f;
   --sky-container:#dbe5ff; --on-sky-container:#0f1c3d;
   --sun-container:#ffe9b8; --on-sun-container:#2c1f00;
+  /* low-saturation macaron button fills (第 151 节) */
+  --lavender-container:#e8daf6; --on-lavender-container:#35224a;
+  --rose-container:#ffd9e4; --on-rose-container:#3d1426;
   --surface:#fff7fb; --surface-dim:#efe3ea;
   --surface-container-lowest:#ffffff; --surface-container-low:#fcf0f6;
   --surface-container:#f7eaf1; --surface-container-high:#f1e4eb; --surface-container-highest:#ebdee5;
@@ -44,6 +47,9 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:88px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--surface);color:var(--on-surface);font-family:var(--font);font-size:16px;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+/* No text selection and no image dragging anywhere on the page (第 150 节) */
+html{-webkit-user-select:none;user-select:none}
+img,svg,a{-webkit-user-drag:none;user-drag:none}
 a{color:inherit}
 img{display:block;max-width:100%}
 .icon{font-family:"Material Symbols Outlined";font-weight:400;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;display:inline-grid;place-items:center;width:1em;height:1em;overflow:hidden;font-feature-settings:"liga";font-variation-settings:"FILL" 1,"wght" 500,"GRAD" 0,"opsz" 24;user-select:none;flex:0 0 auto}
@@ -53,23 +59,24 @@ img{display:block;max-width:100%}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ---------- Buttons (M3 Expressive: pill at rest, squarer when pressed) ---------- */
-.btn{--h:48px;position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--h);padding:0 24px;border:0;border-radius:calc(var(--h) / 2);font:inherit;font-weight:600;font-size:15px;letter-spacing:.01em;text-decoration:none;cursor:pointer;white-space:nowrap;
-  transition:border-radius .35s var(--spring-fast),transform .35s var(--spring-fast),box-shadow .2s var(--effects),background-color .2s var(--effects)}
+.btn{--h:40px;position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--h);padding:0 16px;border:0;border-radius:calc(var(--h) / 2);font:inherit;font-weight:500;font-size:14px;letter-spacing:.01em;text-decoration:none;cursor:pointer;white-space:nowrap;
+  transition:border-radius .35s var(--spring-fast),box-shadow .2s var(--effects),background-color .2s var(--effects)}
 .btn::after{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;transition:opacity .15s var(--effects);z-index:-1}
 .btn:hover::after{opacity:.08}
-.btn:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
-.btn:active{border-radius:var(--r-md);transform:scale(.97)}
-.btn:active::after{opacity:.12}
+.btn:focus-visible{outline:3px solid var(--secondary);outline-offset:2px}
+.btn:active{border-radius:var(--r-sm)}
+.btn:active::after{opacity:.1}
 .btn .icon{font-size:20px}
-.btn.lg{--h:64px;padding:0 32px;font-size:17px;gap:12px}
-.btn.lg .icon{font-size:26px}
-.btn.lg:active{border-radius:var(--r-lg)}
-.btn.filled{background:var(--primary);color:var(--on-primary)}
-.btn.filled:hover{box-shadow:0 1px 3px rgba(0,0,0,.18),0 4px 10px rgba(135,76,138,.22)}
+.btn.lg{--h:56px;padding:0 24px;font-size:16px;gap:8px}
+.btn.lg .icon{font-size:24px}
+.btn.lg:active{border-radius:var(--r-md)}
+.btn.filled{background:var(--lavender-container);color:var(--on-lavender-container)}
+.btn.filled:hover{box-shadow:0 1px 3px rgba(53,34,74,.12),0 4px 10px rgba(150,120,190,.22)}
 .btn.tonal{background:var(--secondary-container);color:var(--on-secondary-container)}
-.btn.outlined{background:transparent;color:var(--primary);box-shadow:inset 0 0 0 1px var(--outline-variant)}
-.btn.text{background:transparent;color:var(--primary);padding:0 14px}
-.icon-btn{width:48px;height:48px;padding:0;border-radius:var(--r-full)}
+.btn.outlined{background:var(--sky-container);color:var(--on-sky-container)}
+.btn.text{background:transparent;color:var(--primary);padding:0 12px}
+.icon-btn{width:40px;height:40px;padding:0;border-radius:var(--r-full)}
+.icon-btn .icon{font-size:24px}
 
 /* ---------- Top app bar ---------- */
 .appbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);transition:box-shadow .25s var(--effects),background-color .25s,transform .4s var(--effects)}
@@ -82,11 +89,9 @@ img{display:block;max-width:100%}
 .brand-mark img{width:62%;height:62%}
 .nav{display:none;margin-left:auto;gap:4px}
 .nav a{padding:10px 16px;border-radius:var(--r-full);text-decoration:none;color:var(--on-surface-variant);font-weight:500;font-size:15px;transition:background-color .2s,color .2s}
-.nav a:hover{background:var(--surface-container-high);color:var(--on-surface)}
-.appbar .btn{margin-left:8px;--h:40px;padding:0 18px;font-size:14px}
-.appbar .lang-btn{margin-left:auto;padding:0 14px 0 12px;gap:6px;min-width:84px}
-.lang-btn .icon{transition:transform .5s var(--spring-fast)}
-.lang-btn:hover .icon{transform:rotate(-12deg) scale(1.08)}
+.nav a:hover{background:color-mix(in srgb,var(--on-surface-variant) 8%,transparent);color:var(--on-surface)}
+.appbar .btn{margin-left:8px}
+.appbar .lang-btn{margin-left:auto;padding:0 16px 0 12px;gap:8px;min-width:84px}
 @media (min-width:880px){.nav{display:flex}.appbar .lang-btn{margin-left:8px}}
 .brand{white-space:nowrap}
 @media (max-width:479px){.appbar .btn.filled{width:40px;padding:0}.appbar .btn.filled>span:not(.icon){display:none}.appbar .lang-btn{min-width:0}}
@@ -100,19 +105,19 @@ img{display:block;max-width:100%}
 .hero{position:relative;padding:40px 0 0}
 .hero .wrap{display:grid;gap:48px;align-items:center}
 @media (min-width:960px){.hero{padding:64px 0 0}.hero .wrap{grid-template-columns:1.1fr .9fr}}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px 0 8px;border-radius:var(--r-full);background:var(--surface-container-high);color:var(--on-surface-variant);font-size:14px;font-weight:500}
-.eyebrow b{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:var(--r-full);background:var(--primary);color:var(--on-primary);font-weight:600;font-size:13px}
 h1{margin:20px 0 16px;font-size:clamp(44px,8.4vw,92px);line-height:1.02;letter-spacing:-.02em;font-weight:800;font-variation-settings:"wdth" 120,"opsz" 144,"ROND" 100}
 html[lang=en] h1{font-size:clamp(40px,6.4vw,74px);letter-spacing:-.025em}
+/* hero title: light macaron gradient across the text (第 150 节) */
+html h1.hero-title{width:fit-content;max-width:100%;font-size:clamp(34px,4.2vw,68px);background:linear-gradient(100deg,#f48fb1 0%,#ffab76 22%,#f2c14e 42%,#6fd0a0 62%,#7aaefc 80%,#b392f0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(135,76,138,.16))}
+html[lang=en] h1.hero-title{font-size:clamp(32px,3.4vw,56px)}
 h1 .accent{display:inline-block;background:linear-gradient(100deg,var(--primary) 10%,#c1589a 55%,var(--tertiary) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{margin:0 0 32px;max-width:34em;font-size:clamp(17px,2vw,20px);color:var(--on-surface-variant)}
 .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.cta-stage{position:relative;isolation:isolate;display:grid;place-items:center;height:100vh;height:100svh;min-height:420px;margin-top:24px}
+/* scroll hold (第 155 节): the stage is sticky inside a taller wrapper, so scrolling down pauses on it for --cta-hold of scroll */
+.cta-hold{--cta-hold:80vh;position:relative;margin-top:24px;height:calc(max(100vh,420px) + var(--cta-hold));height:calc(max(100svh,420px) + var(--cta-hold))}
+.cta-stage{position:sticky;top:0;isolation:isolate;display:grid;place-items:center;height:100vh;height:100svh;min-height:420px}
 .cta-stage .cta{justify-content:center;padding:0 16px}
 .stage-particles{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-.cta-meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:4px;color:var(--on-surface-variant);font-size:14px}
-.cta-meta span{display:inline-flex;align-items:center;gap:6px}
-.cta-meta .icon{font-size:18px;color:var(--primary)}
 
 .hero-art{position:relative;width:min(480px,100%);aspect-ratio:1;margin-inline:auto}
 .hero-art .core{position:absolute;inset:14%;--shape-fill:var(--primary-container)}
@@ -179,12 +184,14 @@ h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;lett
 
 /* format chips */
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px 0 10px;border-radius:var(--r-sm);background:var(--surface-container-lowest);color:var(--on-surface);font-size:14px;font-weight:500;box-shadow:inset 0 0 0 1px var(--outline-variant)}
+.chip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 16px 0 8px;border-radius:var(--r-sm);background:var(--surface-container-lowest);color:var(--on-surface);font-size:14px;font-weight:500;box-shadow:inset 0 0 0 1px var(--outline-variant)}
 .chip .icon{font-size:18px;color:var(--primary)}
 
 /* keycaps */
 .play{display:grid;gap:28px}
 @media (min-width:1040px){.play{grid-template-columns:1fr 1.05fr;align-items:center}}
+@media (min-width:1040px){.play .inspector{margin-top:0}}
+.card.row{display:flex;align-items:center;gap:20px;padding-block:20px}.card.row h3{margin:0}
 .keys{display:grid;gap:8px;justify-content:center}
 .krow{display:flex;gap:8px;justify-content:center}
 .keys{--u:clamp(34px,9.2vw,54px)}
@@ -192,11 +199,19 @@ h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;lett
 .key{--w:1;display:grid;place-items:center;text-align:center;line-height:1.15;width:calc(var(--w) * var(--u));height:var(--u);padding:0 4px;border-radius:calc(var(--u) / 4);font-size:clamp(12px,3.4vw,16px) !important;background:var(--secondary-container);color:var(--on-secondary-container);font-weight:700;font-size:16px;font-family:var(--font);
   transition:transform .3s var(--spring-fast),border-radius .3s var(--spring-fast),background-color .2s,color .2s}
 .key small{font-weight:500;font-size:11px;line-height:1;opacity:.7}
-.key.on,.key:hover{background:var(--primary);color:var(--on-primary);transform:scale(.94);border-radius:calc(var(--u) / 2)}
+.key.on,.key:hover{background:var(--lavender-container);color:var(--on-lavender-container);transform:scale(.94);border-radius:calc(var(--u) / 2)}
+.key{--kc:var(--macaron-6);background:color-mix(in srgb,var(--kc) 42%,#fff);color:#2d2230;box-shadow:0 4px 0 color-mix(in srgb,var(--kc) 78%,#fff),0 6px 10px -4px color-mix(in srgb,var(--kc) 45%,transparent);transition:transform .12s var(--spring-fast),box-shadow .12s var(--spring-fast),background-color .2s,color .2s;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.key[data-k=W],.key[data-k=A],.key[data-k=S],.key[data-k=D]{--kc:var(--macaron-4)}
+.key[data-k=F1],.key[data-k=F5]{--kc:var(--macaron-5)}
+.key[data-k=H],.key[data-k=K],.key[data-k=L],.key[data-k=X]{--kc:var(--macaron-3)}
+.key[data-k=Shift]{--kc:var(--macaron-1)}.key[data-k=Space]{--kc:var(--macaron-6)}.key[data-k=Ctrl]{--kc:var(--macaron-2)}
+.key:hover{background:color-mix(in srgb,var(--kc) 55%,#fff);transform:none;border-radius:calc(var(--u) / 4)}
+.key.on,.key.press,.key:active{background:color-mix(in srgb,var(--kc) 72%,#fff);color:#2d2230;transform:translateY(4px);box-shadow:0 0 0 color-mix(in srgb,var(--kc) 78%,#fff),0 1px 2px -1px color-mix(in srgb,var(--kc) 45%,transparent);border-radius:calc(var(--u) / 4)}
+@media (prefers-reduced-motion:reduce){.key{transition:background-color .2s}}
 .key.ghost{visibility:hidden}
 .keylegend{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;margin-top:16px;font-size:14px;opacity:.85}
 .keylegend span{display:inline-flex;gap:6px;align-items:center}
-.keylegend kbd{font-family:var(--font);font-weight:600;font-size:12px;min-width:24px;text-align:center;padding:2px 8px;border-radius:8px;background:var(--secondary-container);color:var(--on-secondary-container)}
+.keylegend kbd{font-family:var(--font);font-weight:600;font-size:12px;min-width:24px;text-align:center;padding:2px 8px;border-radius:8px;background:#fff;color:#2d2230}
 
 /* molang inspector illustration */
 .inspector{margin-top:22px;border-radius:var(--r-lgx);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);overflow:hidden;font-family:var(--mono);font-size:13.5px}
@@ -205,7 +220,7 @@ h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;lett
 .inspector .bar .pin{margin-left:auto}
 .vars{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 14px;padding:12px 14px;align-items:center}
 .vars .k{color:#f3c6f0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card.c-plain{min-width:0}.vars .v{text-align:right;font-variant-numeric:tabular-nums}
+.card{min-width:0}.vars .v{text-align:right;font-variant-numeric:tabular-nums}
 .vars .lock{font-size:16px;opacity:.6}
 .spark{display:block;width:100%;height:64px;border-top:1px solid rgba(255,255,255,.1)}
 .spark path{fill:none;stroke:#ffb0f4;stroke-width:2;vector-effect:non-scaling-stroke}
@@ -217,6 +232,33 @@ h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;lett
 .card:hover .swatches i{border-radius:10px}
 .card:hover .swatches i:nth-child(2n){transform:translateY(-4px)}
 
+/* macaron cards (第 152 节): every .card.mc is a filled tonal card in one macaron hue (.m1–.m6), never outlined */
+.card.mc{--fc:var(--macaron-1);--c:color-mix(in srgb,var(--fc) 24%,#fff);--on:#2d2230;--ic-bg:color-mix(in srgb,var(--fc) 52%,#fff);--ic-on:color-mix(in srgb,var(--fc) 45%,#2d2230);box-shadow:none}
+.mc.m2{--fc:var(--macaron-2)}.mc.m3{--fc:var(--macaron-3)}.mc.m4{--fc:var(--macaron-4)}.mc.m5{--fc:var(--macaron-5)}.mc.m6{--fc:var(--macaron-6)}
+.card.mc.rainbow{--fc:var(--macaron-6);background:linear-gradient(125deg,color-mix(in srgb,var(--macaron-1) 24%,#fff),color-mix(in srgb,var(--macaron-3) 22%,#fff) 34%,color-mix(in srgb,var(--macaron-4) 22%,#fff) 62%,color-mix(in srgb,var(--macaron-5) 24%,#fff) 82%,color-mix(in srgb,var(--macaron-6) 26%,#fff))}
+#features .card h3{margin:20px 0 0}
+/* M3 assist chip on a coloured container: elevated (no outline), 32dp tall, 8dp corners, 8dp leading / 16dp trailing, 8dp icon gap; static, so no hover morph */
+.mc .chip{background:rgba(255,255,255,.72);color:#2d2230;box-shadow:0 1px 2px rgba(45,34,48,.12),0 1px 3px 1px rgba(45,34,48,.06);transition:none}
+.mc .chip .icon{font-size:18px;color:var(--ic-on)}
+/* illustrations sitting on a macaron card */
+.mc .stage{background:rgba(255,255,255,.55)}
+.mc .view3d{background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--fc) 30%,#fff),rgba(255,255,255,.55))}
+.mc .font-stage{color:var(--ic-on)}
+.mc .tip-anchor{background:color-mix(in srgb,var(--fc) 52%,#fff);color:var(--ic-on)}
+.mc .inspector{background:rgba(255,255,255,.6);box-shadow:none}
+.mc .inspector .bar{border-bottom-color:color-mix(in srgb,var(--fc) 30%,transparent)}
+.mc .vars .k{color:color-mix(in srgb,var(--fc) 60%,#2d2230)}
+.mc .spark{border-top-color:color-mix(in srgb,var(--fc) 30%,transparent)}
+.mc .spark path{stroke:var(--fc)}
+.mc .spark path.area{fill:color-mix(in srgb,var(--fc) 20%,transparent);stroke:none}
+/* highlight strip shapes */
+.hl{--fc:var(--macaron-1)}.hl:nth-child(2){--fc:var(--macaron-4)}.hl:nth-child(3){--fc:var(--macaron-5)}.hl:nth-child(4){--fc:var(--macaron-3)}
+.hl .shape{--shape-fill:color-mix(in srgb,var(--fc) 45%,#fff);color:color-mix(in srgb,var(--fc) 45%,#2d2230)}
+/* M3 dynamic-colour swatch: top half = key colour, bottom quadrants = tonal steps */
+#features .swatches{flex-wrap:wrap;gap:8px}
+#features .swatches i{--s:var(--macaron-1);width:40px;height:40px;background:conic-gradient(from -90deg,var(--s) 0 50%,color-mix(in srgb,var(--s) 24%,#fff) 50% 75%,color-mix(in srgb,var(--s) 55%,#fff) 75%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+#features .card:hover .swatches i{border-radius:12px}
+
 /* ---------- Steps ---------- */
 .steps{display:grid;gap:12px;counter-reset:s}
 @media (min-width:860px){.steps{grid-template-columns:repeat(3,1fr)}}
@@ -224,6 +266,13 @@ h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;lett
 .step .num{width:56px;height:56px;color:var(--on-primary);--shape-fill:var(--primary);font-weight:800;font-size:22px;font-variation-settings:"wdth" 120}
 .step h3{margin:18px 0 6px;font-size:21px}
 .step p{margin:0;color:var(--on-surface-variant)}
+/* macaron steps: each step takes its own macaron color */
+.step{--sc:var(--macaron-1);background:color-mix(in srgb,var(--sc) 24%,#fff);box-shadow:none}
+.step:nth-child(2){--sc:var(--macaron-3)}.step:nth-child(3){--sc:var(--macaron-5)}
+.step .num{--shape-fill:color-mix(in srgb,var(--sc) 70%,#fff);color:#2d2230}
+.step h3{color:color-mix(in srgb,var(--sc) 30%,#2d2230)}
+#start .sec-label{color:color-mix(in srgb,var(--macaron-6) 75%,#2d2230)}
+#start .sec-head h2{width:fit-content;max-width:100%;background:linear-gradient(100deg,#f48fb1 0%,#ffab76 22%,#f2c14e 42%,#6fd0a0 62%,#7aaefc 80%,#b392f0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(135,76,138,.16))}
 
 /* ---------- Download ---------- */
 .dl{position:relative;overflow:hidden;border-radius:var(--r-xxl);background:var(--primary-container);color:var(--on-primary-container);padding:40px 24px;display:grid;gap:36px}
@@ -249,6 +298,20 @@ h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;lett
 .src .cmd li code{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap;background:none;padding:0;font-size:1em}
 .src .cmd .icon-btn{--h:40px;width:40px;height:40px;margin-top:-6px;color:var(--inverse-on-surface);background:transparent}
 .src small{opacity:.8;font-size:13px}
+/* macaron download panel */
+.dl{background:linear-gradient(125deg,color-mix(in srgb,var(--macaron-1) 30%,#fff) 0%,color-mix(in srgb,var(--macaron-2) 26%,#fff) 26%,color-mix(in srgb,var(--macaron-3) 26%,#fff) 46%,color-mix(in srgb,var(--macaron-4) 24%,#fff) 68%,color-mix(in srgb,var(--macaron-5) 26%,#fff) 86%,color-mix(in srgb,var(--macaron-6) 28%,#fff) 100%);color:#2d2230}
+.dl .sec-label{color:color-mix(in srgb,var(--macaron-6) 75%,#2d2230)}
+.dl h2>span{background:linear-gradient(100deg,#e57a9c 0%,#ee9a66 25%,#c9981a 48%,#3fa679 70%,#4b8ad8 88%,#8f6fd6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dl .wavy .wave{stroke:url(#waveGrad)}
+.dl .wavy .track{stroke:rgba(255,255,255,.7)}
+.dl .req{background:rgba(255,255,255,.82);box-shadow:0 8px 24px -12px rgba(135,76,138,.25)}
+.dl .req div{--rc:var(--macaron-1)}
+.dl .req div:nth-child(2){--rc:var(--macaron-3)}.dl .req div:nth-child(3){--rc:var(--macaron-4)}.dl .req div:nth-child(4){--rc:var(--macaron-5)}
+.dl .req .icon{flex:none;display:grid;place-items:center;width:36px;height:36px;margin:-6px 0;border-radius:50%;font-size:20px;background:color-mix(in srgb,var(--rc) 30%,#fff);color:color-mix(in srgb,var(--rc) 70%,#2d2230)}
+.dl .req p{align-self:center}
+.dl .btn.filled{background:linear-gradient(100deg,color-mix(in srgb,var(--macaron-1) 62%,#fff),color-mix(in srgb,var(--macaron-3) 58%,#fff) 38%,color-mix(in srgb,var(--macaron-4) 56%,#fff) 66%,color-mix(in srgb,var(--macaron-5) 60%,#fff));color:#2d2230;box-shadow:0 2px 0 rgba(255,255,255,.6) inset,0 6px 16px -6px color-mix(in srgb,var(--macaron-6) 55%,transparent)}
+.dl .btn.filled:hover{box-shadow:0 2px 0 rgba(255,255,255,.6) inset,0 10px 22px -8px color-mix(in srgb,var(--macaron-6) 70%,transparent)}
+.dl .src .cmd li::before{opacity:1;color:#f48fb1}.dl .src .cmd li:nth-child(2)::before{color:#f2c14e}.dl .src .cmd li:nth-child(3)::before{color:#6fd0a0}.dl .src .cmd li:nth-child(4)::before{color:#7aaefc}
 
 /* ---------- FAQ ---------- */
 /* ---------- Changelog ---------- */
@@ -265,15 +328,15 @@ h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;lett
 .cl-card:hover{border-radius:var(--r-xxl)}
 .cl-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .cl-ver{font-weight:800;font-size:22px;line-height:1.2;font-variation-settings:"wdth" 115}
-.cl-badge{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:var(--r-full);background:var(--primary);color:var(--on-primary);font-size:12px;font-weight:600}
-.cl-badge .icon{font-size:16px}
+.cl-badge{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 16px 0 8px;border-radius:var(--r-sm);background:var(--primary);color:var(--on-primary);font-size:14px;font-weight:500}
+.cl-badge .icon{font-size:18px}
 .cl-badge.dev{background:var(--tertiary-container);color:var(--on-tertiary-container)}
 .cl-date{color:var(--on-surface-variant);font-size:14px;font-variant-numeric:tabular-nums}
-.cl-link{margin-left:auto;--h:36px;padding:0 12px;font-size:14px}
+.cl-link{margin-left:auto}
 .cl-items{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
 .cl-items li{display:flex;gap:12px;align-items:flex-start;line-height:1.6}
-.cl-type{flex:none;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px 0 6px;border-radius:var(--r-sm);font-size:12px;font-weight:600;white-space:nowrap}
-.cl-type .icon{font-size:16px}
+.cl-type{flex:none;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 16px 0 8px;margin-top:-4px;border-radius:var(--r-sm);font-size:14px;font-weight:500;white-space:nowrap}
+.cl-type .icon{font-size:18px}
 .cl-type.new{background:var(--mint-container);color:var(--on-mint-container)}
 .cl-type.improve{background:var(--sky-container);color:var(--on-sky-container)}
 .cl-type.fix{background:var(--tertiary-container);color:var(--on-tertiary-container)}
@@ -291,6 +354,27 @@ h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;lett
 .faq summary>.icon:first-child{color:var(--primary)}
 .faq .ans{padding:0 22px 22px 60px;color:var(--on-surface-variant)}
 .faq .ans p{margin:0}
+
+/* macaron changelog + FAQ (第 152 节): filled tonal containers instead of outlined/grey ones */
+.cl-entry{--fc:var(--macaron-5)}
+.cl-entry:nth-child(6n+2){--fc:var(--macaron-4)}.cl-entry:nth-child(6n+3){--fc:var(--macaron-3)}.cl-entry:nth-child(6n+4){--fc:var(--macaron-2)}.cl-entry:nth-child(6n+5){--fc:var(--macaron-1)}.cl-entry:nth-child(6n){--fc:var(--macaron-6)}
+.cl-entry.latest{--fc:var(--macaron-1)}.cl-entry.dev{--fc:var(--macaron-6)}
+.cl-card,.cl-entry.latest .cl-card{background:color-mix(in srgb,var(--fc) 16%,#fff);box-shadow:none;color:#2d2230}
+.cl-entry.latest .cl-card{background:color-mix(in srgb,var(--fc) 24%,#fff)}
+.cl-dot,.cl-entry.latest .cl-dot,.cl-entry.dev .cl-dot{background:color-mix(in srgb,var(--fc) 70%,#fff)}
+.cl-entry::before{background:color-mix(in srgb,var(--fc) 35%,#fff)}
+.cl-ver{color:color-mix(in srgb,var(--fc) 35%,#2d2230)}
+.cl-badge,.cl-badge.dev{background:color-mix(in srgb,var(--fc) 55%,#fff);color:#2d2230}
+.cl-type{color:#2d2230}
+.cl-type.new{background:color-mix(in srgb,var(--macaron-4) 40%,#fff);color:#2d2230}
+.cl-type.improve{background:color-mix(in srgb,var(--macaron-5) 40%,#fff);color:#2d2230}
+.cl-type.fix{background:color-mix(in srgb,var(--macaron-2) 40%,#fff);color:#2d2230}
+.cl-items code{background:rgba(255,255,255,.7)}
+.faq details{--fc:var(--macaron-1);background:color-mix(in srgb,var(--fc) 14%,#fff);color:#2d2230}
+.faq details:nth-child(2){--fc:var(--macaron-2)}.faq details:nth-child(3){--fc:var(--macaron-4)}.faq details:nth-child(4){--fc:var(--macaron-5)}.faq details:nth-child(5){--fc:var(--macaron-6)}.faq details:nth-child(6){--fc:var(--macaron-3)}
+.faq details[open]{background:color-mix(in srgb,var(--fc) 24%,#fff)}
+.faq summary>.icon:first-child{color:color-mix(in srgb,var(--fc) 45%,#2d2230)}
+.faq .ans{color:#4a3d4c}
 
 /* ---------- Footer ---------- */
 footer{margin-top:112px;background:var(--surface-container);padding:48px 0 40px;border-radius:var(--r-xxl) var(--r-xxl) 0 0}
@@ -310,10 +394,6 @@ footer nav .icon{font-size:20px;color:var(--primary)}
 html[lang=en] .zh-only{display:none!important}
 html:not([lang=en]) .en-only{display:none!important}
 :root{--macaron-1:#e57a9c;--macaron-2:#ee9a66;--macaron-3:#d6a828;--macaron-4:#4fb589;--macaron-5:#5b9be6;--macaron-6:#9d7fe0}
-.new-pill{display:flex;width:fit-content;align-items:center;gap:8px;margin-top:14px;height:40px;padding:0 10px 0 14px;border-radius:var(--r-full);text-decoration:none;font-weight:600;font-size:15px;color:var(--on-surface);
-  background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(90deg,var(--macaron-1),var(--macaron-2),var(--macaron-3),var(--macaron-4),var(--macaron-5),var(--macaron-6)) border-box;border:2px solid transparent;transition:gap .4s var(--spring-fast)}
-.new-pill .icon{font-size:20px;color:var(--primary)}
-.new-pill:hover{gap:14px}
 
 .design .card{display:flex;flex-direction:column}
 .design .card h3{margin-top:0}
@@ -328,7 +408,8 @@ html:not([lang=en]) .en-only{display:none!important}
 .ftb button{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:20px;background:transparent;color:var(--on-surface-variant);cursor:pointer;isolation:isolate;transition:background-color .2s,border-radius .3s var(--spring-fast)}
 .ftb button::before{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;transition:opacity .15s;z-index:-1}
 .ftb button:hover::before{opacity:.08}
-.ftb button:active{border-radius:12px}
+.ftb button:active::before{opacity:.1}
+.ftb button:active{border-radius:8px}
 .ftb button .icon{font-variation-settings:"FILL" 0,"wght" 400,"GRAD" 0,"opsz" 24}
 .ftb button.on{background:var(--secondary-container);color:var(--on-secondary-container)}
 .ftb button.on .icon{font-variation-settings:"FILL" 1,"wght" 500,"GRAD" 0,"opsz" 24}
@@ -363,13 +444,15 @@ html:not([lang=en]) .en-only{display:none!important}
 
 /* connected button group */
 .cbg{display:flex;gap:2px}
-.cbg button{display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 16px;border:0;border-radius:8px;background:var(--surface-container-lowest);color:var(--on-surface);font:inherit;font-weight:500;font-size:15px;cursor:pointer;transition:border-radius .35s var(--spring-fast),background-color .2s,color .2s}
-.cbg button:first-child{border-radius:24px 8px 8px 24px}
-.cbg button:last-child{border-radius:8px 24px 24px 8px}
+.cbg button{position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:8px;background:var(--surface-container-lowest);color:var(--on-surface);font:inherit;font-weight:500;font-size:14px;cursor:pointer;transition:border-radius .35s var(--spring-fast),background-color .2s,color .2s}
+.cbg button:first-child{border-radius:20px 8px 8px 20px}
+.cbg button:last-child{border-radius:8px 20px 20px 8px}
 .cbg button .icon{font-size:20px;font-variation-settings:"FILL" 0,"wght" 400,"GRAD" 0,"opsz" 24}
-.cbg button.on{border-radius:24px;background:var(--secondary);color:#fff;font-weight:700}
+.cbg button.on{border-radius:20px;background:var(--rose-container);color:var(--on-rose-container)}
 .cbg button.on .icon{font-variation-settings:"FILL" 1,"wght" 500,"GRAD" 0,"opsz" 24}
-.cbg button:active{border-radius:12px}
+.cbg button::before{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;transition:opacity .15s;z-index:-1}
+.cbg button:hover::before{opacity:.08}.cbg button:active::before{opacity:.1}
+.cbg button:active{border-radius:4px}.cbg button:first-child:active{border-radius:20px 4px 4px 20px}.cbg button:last-child:active{border-radius:4px 20px 20px 4px}
 .cbg button:focus-visible{outline:3px solid var(--secondary);outline-offset:2px}
 
 /* font specimen */
@@ -378,8 +461,7 @@ html:not([lang=en]) .en-only{display:none!important}
 .card:hover .font-stage span{font-variation-settings:"wght" 850,"ROND" 100,"wdth" 115}
 
 .everywhere{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.everywhere .chip{height:40px;padding:0 16px 0 12px;border-radius:var(--r-full);box-shadow:none;background:var(--surface-container-lowest);transition:border-radius .35s var(--spring-fast)}
-.everywhere .chip:hover{border-radius:var(--r-sm)}
+.everywhere .chip{box-shadow:none;background:var(--surface-container-lowest)}
 
 /* button hover particles: canvas inside the button's surface, behind its text (第 146 节) */
 .particle-host{position:relative;isolation:isolate}
@@ -397,6 +479,228 @@ html:not([lang=en]) .en-only{display:none!important}
   .reveal{opacity:1;transform:none}
   html{scroll-behavior:auto}
 }
+/* ---------- Hero app demo: mock YSM Tools window (第 148 节) ---------- */
+.hero .app-demo{position:relative;height:560vh;margin-top:24px}
+.aw-sticky{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.aw-shield{position:absolute;inset:0;z-index:20}
+.aw-win.opening{animation:aw-open .6s cubic-bezier(.2,0,0,1) backwards}
+@keyframes aw-open{0%{opacity:0;scale:.62;translate:0 60px}55%{opacity:1}100%{opacity:1;scale:1;translate:0 0}}
+@media (prefers-reduced-motion:reduce){.aw-win.opening{animation:none}}
+.aw-frame{position:absolute;inset:24px}
+.aw-win{--w-bg:#fff7fb;--w-low:#fcf0f6;--w-c:#f7eaf1;--w-high:#f1e4eb;--w-highest:#ebdee5;--w-lowest:#fff;--w-on:#201a1e;--w-on-var:#4f444c;--w-ov:#d2c2cc;--w-outline:#80747c;--w-p:#874c8a;--w-on-p:#fff;--w-pc:#ffd6fb;--w-on-pc:#38073e;--w-sc:#f5dbef;--w-on-sc:#261625;--w-grid:rgba(135,76,138,.16);--w-inv:#362e33;--w-on-inv:#fbedf3;
+  position:absolute;left:50%;top:50%;width:1120px;height:700px;margin:-350px 0 0 -560px;transform-origin:50% 50%;opacity:0;display:flex;flex-direction:column;overflow:hidden;border-radius:12px;background:var(--w-bg);color:var(--w-on);font-size:14px;line-height:1.4;user-select:none;-webkit-user-select:none;
+  box-shadow:0 0 0 1px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.08),0 24px 64px -8px rgba(80,30,80,.28);will-change:transform,opacity}
+.aw-win.dark{--w-bg:#181216;--w-low:#201a1e;--w-c:#251e22;--w-high:#2f282d;--w-highest:#3a3338;--w-lowest:#130d11;--w-on:#ece0e6;--w-on-var:#d2c2cc;--w-ov:#4f444c;--w-outline:#9b8d96;--w-p:#f6b0f4;--w-on-p:#521d57;--w-pc:#6c3471;--w-on-pc:#ffd6fb;--w-sc:#53404f;--w-on-sc:#f5dbef;--w-grid:rgba(246,176,244,.14);--w-inv:#ece0e6;--w-on-inv:#362e33}
+.aw-win button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.aw-win .icon{font-size:20px;font-variation-settings:"FILL" 0,"wght" 400,"GRAD" 0,"opsz" 24}
+.aw-win button:focus-visible{outline:2px solid var(--w-p);outline-offset:2px}
+/* caption bar (Windows 11) */
+.aw-cap{display:flex;align-items:center;gap:8px;height:34px;padding-left:12px;font-size:12px;color:var(--w-on-var);flex:none}
+.aw-cap img{width:16px;height:16px}
+.aw-wc{margin-left:auto;display:flex;height:100%}
+.aw-wc button{width:46px;height:100%;display:grid;place-items:center;transition:background-color .12s}
+.aw-wc button.is-hover{background:color-mix(in srgb,var(--w-on) 8%,transparent)}
+.aw-wc button.x.is-hover{background:#c42b1c;color:#fff}
+.aw-wc svg{width:10px;height:10px;stroke:currentColor;stroke-width:1;fill:none}
+/* app header */
+.aw-head{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px 0 22px;flex:none}
+.aw-brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+.aw-brand .mk{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#ffd6e3,#dbe5ff)}
+.aw-brand .mk img{width:22px;height:22px}
+.aw-acts{margin-left:auto;display:flex;gap:2px}
+.aw-ib{position:relative;width:40px;height:40px;border-radius:20px;display:grid;place-items:center;color:var(--w-on-var)!important;isolation:isolate;transition:border-radius .3s var(--spring-fast),background-color .2s}
+.aw-ib::before{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;transition:opacity .15s;z-index:-1}
+.aw-ib.is-hover::before{opacity:.08}
+.aw-ib:active{border-radius:12px}
+.aw-ib:active::before{opacity:.12}
+.aw-ib.on{background:var(--w-sc);color:var(--w-on-sc)!important}
+.aw-ib.on .icon{font-variation-settings:"FILL" 1,"wght" 500,"GRAD" 0,"opsz" 24}
+/* body + nav rail */
+.aw-body{flex:1;display:flex;min-height:0}
+.aw-rail{width:84px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:4px}
+.aw-ri{display:flex;flex-direction:column;align-items:center;gap:4px;width:72px;font-size:12px;font-weight:500;color:var(--w-on-var)!important}
+.aw-ri .ind{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background-color .25s,width .35s var(--spring-fast)}
+.aw-ri.is-hover .ind{background:color-mix(in srgb,var(--w-on) 8%,transparent)}
+.aw-ri.on{color:var(--w-on)!important}
+.aw-ri.on .ind{background:var(--w-sc);color:var(--w-on-sc)}
+.aw-ri.on .icon{font-variation-settings:"FILL" 1,"wght" 500,"GRAD" 0,"opsz" 24}
+.aw-rsub{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--emphasized)}
+.aw-rail-g.open .aw-rsub{grid-template-rows:1fr}
+.aw-rsub>div{overflow:hidden;padding-top:6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.aw-rs{display:flex;flex-direction:column;align-items:center;gap:2px;width:64px;padding:6px 0;border-radius:14px;font-size:11px;color:var(--w-on-var)!important;transition:background-color .2s}
+.aw-rs .icon{font-size:18px}
+.aw-rs.is-hover{background:color-mix(in srgb,var(--w-on) 6%,transparent)}
+.aw-rs.on{background:var(--w-pc);color:var(--w-on-pc)!important}
+.aw-main{position:relative;flex:1;min-width:0;padding:0 14px 14px 0;display:flex}
+.aw-view{flex:1;display:flex;gap:12px;min-width:0}
+.aw-view[hidden]{display:none}
+/* library */
+.aw-lib{flex-direction:column;gap:14px;padding:6px 6px 0;border-radius:24px;background:var(--w-low);padding:18px 20px}
+.aw-lib-h{display:flex;align-items:center;gap:12px}
+.aw-lib-h h3{margin:0;font-size:22px;font-weight:600;letter-spacing:0}
+.aw-lib-h small{color:var(--w-on-var);font-size:13px}
+.aw-search{margin-left:auto;display:flex;align-items:center;gap:8px;width:260px;height:44px;padding:0 16px;border-radius:22px;background:var(--w-highest);color:var(--w-on-var)}
+.aw-chips{display:flex;gap:8px}
+.aw-chip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 16px 0 8px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--w-ov);font-size:13px;font-weight:500;color:var(--w-on-var)!important}
+.aw-chip.on{background:var(--w-sc);box-shadow:none;color:var(--w-on-sc)!important}
+.aw-chip .icon{font-size:18px}
+.aw-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;flex:1;min-height:0}
+.aw-card{position:relative;display:flex;flex-direction:column;border-radius:24px;background:var(--w-lowest)!important;overflow:hidden;text-align:left;transition:border-radius .35s var(--spring-fast),transform .35s var(--spring-fast),box-shadow .25s}
+.aw-card.is-hover,.aw-card.pick{border-radius:32px;box-shadow:0 2px 6px rgba(0,0,0,.08),0 10px 24px -6px rgba(80,30,80,.2)}
+.aw-card .cv{position:relative;flex:1;margin:8px 8px 0;border-radius:18px;background:linear-gradient(160deg,var(--c1),var(--c2))}
+.aw-card .meta{padding:10px 16px 14px}
+.aw-card .meta b{display:block;font-size:15px}
+.aw-card .meta small{color:var(--w-on-var);font-size:12px}
+.aw-card .ring,.aw-cover .ring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.aw-card .ring rect,.aw-cover .ring rect{fill:none;stroke:url(#aw-macaron);stroke-width:4;stroke-linecap:round;stroke-dasharray:18 14;opacity:0;transition:opacity .25s}
+.aw-card.press{transform:scale(.96)}
+.aw-card.is-hover .ring rect,.aw-card.pick .ring rect{opacity:1;animation:aw-dash 1.2s linear infinite}
+.aw-card.add{align-items:center;justify-content:center;gap:10px;background:transparent!important;box-shadow:inset 0 0 0 2px var(--w-ov);color:var(--w-on-var)!important;border-radius:24px}
+.aw-card.add .icon{font-size:32px}
+@keyframes aw-dash{to{stroke-dashoffset:-64}}
+.aw-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--w-on)}
+.aw-empty .em{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--w-pc);color:var(--w-on-pc)}
+.aw-empty .em .icon{font-size:30px}
+.aw-empty b{font-size:16px;font-weight:600}
+.aw-fb{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 18px;border-radius:20px!important;background:var(--lavender-container)!important;color:var(--on-lavender-container)!important;font-weight:600!important;font-size:14px;transition:border-radius .3s var(--spring-fast)}
+.aw-fb:active{border-radius:12px!important}
+.aw-fb .icon{font-size:18px}
+.aw-tb-btn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:20px;color:var(--w-p)!important;font-weight:600;font-size:14px}
+.aw-tb-btn.is-hover{background:color-mix(in srgb,var(--w-p) 8%,transparent)!important}
+.aw-ob{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 14px;border-radius:20px;background:var(--sky-container)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--on-sky-container) 12%,transparent);color:var(--on-sky-container)!important;font-weight:600;font-size:14px;transition:border-radius .3s var(--spring-fast)}
+.aw-ob:active{border-radius:12px}
+.aw-ob .icon{font-size:18px}
+/* viewer: 3D viewport */
+.aw-vp{position:relative;flex:1;min-width:0;border-radius:24px;background:radial-gradient(120% 90% at 50% 20%,var(--w-lowest),var(--w-low) 70%);overflow:hidden;touch-action:pan-y;transition:background .5s}
+.aw-vp.night{background:radial-gradient(120% 90% at 50% 15%,#3a3560,#151329 75%);--w-grid:rgba(180,190,255,.16)}
+.aw-vp.night .fig svg{filter:brightness(.8) saturate(.92)}
+.aw-stage{position:absolute;inset:0}
+.aw-stage.grid{background-image:linear-gradient(var(--w-grid) 1px,transparent 1px),linear-gradient(90deg,var(--w-grid) 1px,transparent 1px);background-size:40px 40px;background-position:center;-webkit-mask:radial-gradient(70% 60% at 50% 62%,#000 30%,transparent);mask:radial-gradient(70% 60% at 50% 62%,#000 30%,transparent)}
+.aw-vp-msg{position:absolute;inset:0 0 90px}
+.aw-status{position:absolute;left:16px;top:14px;display:flex;gap:8px;z-index:2}
+.aw-status span{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:color-mix(in srgb,var(--w-c) 86%,transparent);backdrop-filter:blur(6px);font-size:12px;font-weight:500;color:var(--w-on-var)}
+.aw-status .icon{font-size:16px}
+.aw-load{position:absolute;inset:0 0 80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:3;color:var(--w-on-var)}
+.aw-load[hidden],.aw-vp-msg[hidden],.aw-status[hidden]{display:none}
+.aw-load svg{width:56px;height:56px}
+.aw-load svg path{fill:var(--w-p)}
+.aw-load .aw-steps{font-size:13px;min-height:1.4em}
+.aw-load .aw-bar{width:220px;height:4px;border-radius:2px;background:var(--w-sc);overflow:hidden}
+.aw-load .aw-bar i{display:block;height:100%;width:0;border-radius:2px;background:var(--w-p)}
+/* floating toolbar (第 115、121 节) */
+.aw-tb{position:absolute;left:50%;bottom:14px;translate:-50% 0;display:flex;align-items:center;gap:2px;height:64px;padding:0 10px;border-radius:32px;background:var(--w-c);box-shadow:0 1px 3px rgba(0,0,0,.15),0 6px 12px 3px rgba(0,0,0,.1);z-index:4}
+.aw-tb .sep{width:1px;height:24px;margin:0 6px;background:var(--w-ov)}
+.aw-tb .aw-ib.pri{width:56px;background:var(--lavender-container);color:var(--on-lavender-container)!important;border-radius:16px}
+.aw-tb .aw-ib.pri .icon{font-variation-settings:"FILL" 1,"wght" 500,"GRAD" 0,"opsz" 24}
+.aw-tb .aw-ib.pri:active{border-radius:10px}
+@keyframes aw-in{from{opacity:0;transform:scale(.85)}}
+/* action wheel (simplified) */
+.aw-wheel{position:absolute;inset:0 0 92px;display:grid;place-items:center;z-index:3;border-radius:24px 24px 0 0;background:color-mix(in srgb,var(--w-bg) 40%,transparent);backdrop-filter:blur(3px)}
+.aw-wheel[hidden]{display:none}
+.aw-wheel .w{position:relative;width:300px;height:300px;animation:aw-in .35s var(--spring-default)}
+.aw-wheel svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.aw-wheel path{fill:var(--w-c);stroke:var(--w-bg);stroke-width:4;transition:fill .15s}
+.aw-wheel path.hot,.aw-wheel path.is-hover{fill:var(--w-sc)}
+.aw-wheel .lbl{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;pointer-events:none;color:var(--w-on)}
+.aw-wheel .lbl .icon{font-size:24px;color:var(--w-p)}
+.aw-wheel .mid{position:absolute;left:50%;top:50%;translate:-50% -50%;width:72px;height:72px;border-radius:50%!important;background:var(--lavender-container)!important;color:var(--on-lavender-container)!important;display:grid;place-items:center}
+.aw-win .aw-empty,.aw-vp-msg{display:none}
+/* 2D flat mock figure (SVG, front view — no model loaded, not draggable) */
+.fig{position:absolute;left:50%;bottom:var(--feet,10%);height:var(--fh,70%);aspect-ratio:1/2;translate:-50% 0;transform-origin:50% 100%}
+.fig svg{display:block;width:100%;height:100%;overflow:visible;transition:filter .5s}
+.fig g{transform-box:view-box}
+.fig .bob{transform-origin:64px 256px}
+.fig .torso{transform-origin:64px 160px}
+.fig .head{transform-origin:64px 64px}
+.fig .armL{transform-origin:18px 72px}
+.fig .armR{transform-origin:110px 72px}
+.fig .legL{transform-origin:48px 160px}
+.fig .legR{transform-origin:80px 160px}
+.fig .item{display:none}
+.fig.holding .item{display:inline}
+.fig.pop{animation:aw-pop .8s var(--spring-default)}
+@keyframes aw-pop{from{transform:scale(.1);opacity:0}}
+/* locomotion */
+.fig.idle .armL{animation:aw-breL 3.2s ease-in-out infinite}
+.fig.idle .armR{animation:aw-breR 3.2s ease-in-out infinite}
+.fig.idle .head{animation:aw-look 6s ease-in-out infinite}
+.fig.walk .legL,.fig.walk .armR{animation:aw-sw10 .9s ease-in-out infinite}
+.fig.walk .legR,.fig.walk .armL{animation:aw-sw10 .9s ease-in-out -.45s infinite}
+.fig.walk .bob{animation:aw-bob .45s ease-in-out infinite}
+.fig.run .legL,.fig.run .armR{animation:aw-sw22 .52s ease-in-out infinite}
+.fig.run .legR,.fig.run .armL{animation:aw-sw22 .52s ease-in-out -.26s infinite}
+.fig.run .bob{animation:aw-bob2 .26s ease-in-out infinite}
+.fig.jump .bob{animation:aw-jump .75s cubic-bezier(.3,.6,.4,1)}
+.fig.jump .legL,.fig.jump .legR{animation:aw-tuck .75s ease-in-out}
+.fig.jump .armL{animation:aw-flapL .75s ease-in-out}
+.fig.jump .armR{animation:aw-flapR .75s ease-in-out}
+/* wheel actions (override locomotion while they play) */
+.fig.act-wave .armR{animation:aw-wave 1.8s ease-in-out}
+.fig.act-spin .bob{animation:aw-spin 1s ease-in-out}
+.fig.act-nod .head{animation:aw-nod 1.1s ease-in-out}
+.fig.act-dance .bob{animation:aw-sway .6s ease-in-out 4}
+.fig.act-dance .armL{animation:aw-danceL .6s ease-in-out 4}
+.fig.act-dance .armR{animation:aw-danceR .6s ease-in-out 4}
+.fig.act-bow .torso{animation:aw-bow 1.6s ease-in-out}
+.fig.act-sit .bob{animation:aw-sitB 2.4s ease-in-out}
+.fig.act-sit .legL,.fig.act-sit .legR{animation:aw-sitL 2.4s ease-in-out}
+@keyframes aw-breL{50%{transform:rotate(4deg)}}
+@keyframes aw-breR{50%{transform:rotate(-4deg)}}
+@keyframes aw-look{0%,100%{transform:rotate(0)}30%{transform:rotate(4deg)}70%{transform:rotate(-3deg)}}
+@keyframes aw-sw10{0%,100%{transform:rotate(10deg)}50%{transform:rotate(-10deg)}}
+@keyframes aw-sw22{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-22deg)}}
+@keyframes aw-bob{50%{transform:translateY(-4px)}}
+@keyframes aw-bob2{50%{transform:translateY(-9px)}}
+@keyframes aw-jump{0%{transform:translateY(0)}18%{transform:translateY(8px)}55%{transform:translateY(-90px)}88%{transform:translateY(3px)}100%{transform:translateY(0)}}
+@keyframes aw-tuck{0%,100%{transform:none}18%{transform:scaleY(.9)}55%{transform:scaleY(.82)}}
+@keyframes aw-flapL{0%,100%{transform:none}55%{transform:rotate(60deg)}}
+@keyframes aw-flapR{0%,100%{transform:none}55%{transform:rotate(-60deg)}}
+@keyframes aw-wave{0%,100%{transform:none}15%,45%,75%{transform:rotate(-155deg)}30%,60%,85%{transform:rotate(-125deg)}}
+@keyframes aw-spin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
+@keyframes aw-nod{0%,100%{transform:none}25%,75%{transform:translateY(5px) rotate(2deg)}50%{transform:translateY(-1px)}}
+@keyframes aw-sway{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(7deg) translateY(-10px)}}
+@keyframes aw-danceL{0%,100%{transform:rotate(150deg)}50%{transform:rotate(100deg)}}
+@keyframes aw-danceR{0%,100%{transform:rotate(-100deg)}50%{transform:rotate(-150deg)}}
+@keyframes aw-bow{0%,100%{transform:none}30%,65%{transform:scaleY(.84)}}
+@keyframes aw-sitB{0%,100%{transform:none}20%,80%{transform:translateY(52px)}}
+@keyframes aw-sitL{0%,100%{transform:none}20%,80%{transform:scaleY(.46)}}
+
+/* Material You cursor that takes over the demo window (antigravity.google CustomCursor 写法) */
+.aw-cursor{position:fixed;left:0;top:0;width:0;height:0;z-index:95;pointer-events:none;display:none}
+.aw-cursor.ready{display:block}
+.aw-cursor>div{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
+.aw-cursor .in{transform:scale(0);opacity:0;transition:transform .2s cubic-bezier(.55,.085,.68,.53),opacity .2s}
+.aw-cursor.on .in{transform:scale(1);opacity:1;transition:transform .3s cubic-bezier(.34,1.7,.64,1),opacity .15s}
+.aw-cursor .pr{transition:transform .35s var(--spring-fast)}
+.aw-cursor .c-arrow svg{position:absolute;left:-4px;top:-4px;width:30px;height:36px;overflow:visible;filter:drop-shadow(0 2px 3px rgba(60,20,60,.35))}
+.aw-cursor .c-arrow .in{transform-origin:0 0}
+.aw-cursor.hov .c-arrow .pr{transform:scale(.88) rotate(-6deg)}
+.aw-cursor .c-blob svg{position:absolute;left:-26px;top:-26px;width:52px;height:52px;overflow:visible}
+.aw-cursor .c-blob path{opacity:.5}
+.aw-cursor.hov .c-blob path{opacity:.7}
+.aw-cursor .c-pill .in{transform-origin:0 50%}
+.aw-cursor .c-pill .pl{position:absolute;left:0;top:-20px;display:flex;align-items:center;gap:6px;height:40px;padding:0 16px 0 12px;border-radius:20px;background:var(--pill-bg,#ffd6e3);color:var(--pill-fg,#5c1530);font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 2px 6px rgba(60,20,60,.18);transform:scale(0);opacity:0;transform-origin:0 50%;transition:transform .2s cubic-bezier(.55,.085,.68,.53),opacity .15s}
+.aw-cursor .c-pill .pl.show{transform:scale(1);opacity:1;transition:transform .35s cubic-bezier(.34,1.7,.64,1),opacity .15s}
+.aw-cursor .c-pill .icon{font-size:20px;font-variation-settings:"FILL" 1,"wght" 500,"GRAD" 0,"opsz" 24}
+/* app splash (reused look of 启动窗口, 第 105、107 节): badge on a morphing shape over a card */
+.aw-splash{--h:300;--sp-shape:oklch(.9 .075 var(--h));--sp-halo:oklch(.95 .045 calc(var(--h) + 40));--sp-active:oklch(.55 .16 var(--h));--sp-track:oklch(.88 .04 var(--h));position:absolute;left:50%;top:50%;width:360px;height:440px;margin:-220px 0 0 -180px;opacity:0;transform-origin:50% 55%;will-change:transform,opacity}
+.aw-sp-badge{position:absolute;left:50%;top:8px;width:216px;height:216px;margin-left:-108px;z-index:1;display:grid;place-items:center}
+.aw-sp-badge>svg{position:absolute;overflow:visible}
+.aw-sp-badge .halo{inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px)}
+.aw-sp-badge .halo path{fill:var(--sp-halo)}
+.aw-sp-badge .shp{inset:22px;width:calc(100% - 44px);height:calc(100% - 44px)}
+.aw-sp-badge .shp path{fill:var(--sp-shape)}
+.aw-sp-badge img{position:relative;width:46%;animation:aw-breathe 2.4s ease-in-out infinite}
+@keyframes aw-breathe{50%{transform:scale(1.05)}}
+.aw-sp-card{position:absolute;left:32px;right:32px;top:164px;bottom:16px;padding:76px 24px 20px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:28px;color:var(--on-surface);background:linear-gradient(to bottom,color-mix(in oklch,var(--sp-active) 7%,var(--surface-container-low)),var(--surface-container-low) 55%);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--sp-active) 14%,transparent),0 1px 3px rgba(0,0,0,.12),0 12px 32px -6px rgba(60,20,60,.22)}
+.aw-sp-card b{font-size:26px;font-weight:600;letter-spacing:0}
+.aw-sp-card small{font-size:14px;color:var(--on-surface-variant)}
+.aw-sp-card svg{width:216px;height:12px;margin-top:22px;overflow:visible}
+.aw-sp-card .trk{fill:none;stroke:var(--sp-track);stroke-width:4;stroke-linecap:round}
+.aw-sp-card .wv{fill:none;stroke:var(--sp-active);stroke-width:4;stroke-linecap:round}
+.aw-sp-bits{position:absolute;left:50%;top:50%;width:0;height:0}
+.aw-sp-bits svg{position:absolute;overflow:visible}
+@media (prefers-reduced-motion:reduce){.fig *,.fig{animation:none!important}}
 </style>
 </head>
 <body>
@@ -423,15 +727,7 @@ html:not([lang=en]) .en-only{display:none!important}
 <section class="hero">
   <div class="wrap">
     <div>
-      <span class="eyebrow"><b data-version>V1.1.23</b><span data-en="Windows desktop · Free &amp;amp; open source">Windows 桌面版 · 开源免费</span></span>
-      <a class="new-pill zh-only" href="#design"><span class="icon">auto_awesome</span>全新 Material 3 Expressive 界面<span class="icon">arrow_forward</span></a>
-      <h1><span data-en="See every frame&lt;br&gt;&lt;span class=&quot;accent&quot;&gt;of your YSM model&lt;/span&gt;">看清每一帧<br><span class="accent">YSM 模型</span></span></h1>
-      <p class="lead"><span data-en="YSM Tools helps you view and debug models. Open Yes Steve Model packs on your PC and preview the model, animations, action-wheel actions, sounds and cover exactly as they appear in the game — and manage your local model library.">查看、调试 Yes Steve Model 模型。动画、轮盘、声音、封面，与游戏一致。</span></p>
-      <div class="cta-meta">
-        <span><span class="icon">desktop_windows</span>Windows 10 / 11</span>
-        <span><span class="icon">admin_panel_settings</span><span data-en="No admin rights needed">无需管理员权限</span></span>
-        <span><span class="icon">gavel</span><span data-en="GPL-3.0 open source">GPL-3.0 开源</span></span>
-      </div>
+      <h1 class="hero-title"><span data-en="Play YSM models&lt;br&gt;without opening the game">不打开游戏，<br>也能游玩 YSM 模型</span></h1>
     </div>
 
     <div class="hero-art" aria-hidden="true">
@@ -445,21 +741,111 @@ html:not([lang=en]) .en-only{display:none!important}
       <div class="shape orbit o6" data-shape="circle"><span class="icon">palette</span></div>
     </div>
   </div>
+
+  <!-- Scroll-driven mock of the app (第 148 节): splash → window grows → a random cover loads → preview → closes. View only: a shield takes every click; hover shows labels. -->
+  <div class="app-demo" id="app-demo">
+   <div class="aw-sticky">
+    <div class="aw-frame" id="aw-frame" aria-hidden="true">
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+        <linearGradient id="aw-macaron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e57a9c"/><stop offset=".2" stop-color="#ee9a66"/><stop offset=".4" stop-color="#d6a828"/><stop offset=".6" stop-color="#4fb589"/><stop offset=".8" stop-color="#5b9be6"/><stop offset="1" stop-color="#a77bd9"/></linearGradient>
+      </defs></svg>
+      <div class="aw-splash" id="aw-splash">
+        <div class="aw-sp-bits"></div>
+        <div class="aw-sp-card"><b data-t="title">YSM工具</b><small id="aw-sp-ver"></small><svg viewBox="0 0 216 12"><path class="trk"/><path class="wv"/></svg></div>
+        <div class="aw-sp-badge"><svg class="halo" viewBox="-1 -1 2 2"><path/></svg><svg class="shp" viewBox="-1 -1 2 2"><path/></svg><img src="assets/app-logo.svg" alt=""></div>
+      </div>
+      <div class="aw-win" id="aw-win">
+        <div class="aw-cap">
+          <img src="assets/app-logo.svg" alt=""><span data-t="title">YSM工具</span>
+          <div class="aw-wc">
+            <button type="button" tabindex="-1" data-tip="min"><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button>
+            <button type="button" tabindex="-1" data-tip="max"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1.5"/></svg></button>
+            <button type="button" tabindex="-1" data-tip="close" class="x"><svg viewBox="0 0 10 10"><path d="M.5.5l9 9M9.5.5l-9 9"/></svg></button>
+          </div>
+        </div>
+        <div class="aw-head">
+          <div class="aw-brand"><span class="mk"><img src="assets/app-logo.svg" alt=""></span><span data-t="title">YSM工具</span></div>
+          <div class="aw-acts">
+            <button class="aw-ib" type="button" tabindex="-1" data-tip="import"><span class="icon">drive_folder_upload</span></button>
+            <button class="aw-ib" type="button" tabindex="-1" data-tip="zip"><span class="icon">folder_zip</span></button>
+            <button class="aw-ib" type="button" tabindex="-1" data-tip="lang"><span class="icon">translate</span></button>
+            <button class="aw-ib" type="button" tabindex="-1" data-tip="theme"><span class="icon">dark_mode</span></button>
+            <button class="aw-ib" type="button" tabindex="-1" data-tip="full"><span class="icon">fullscreen</span></button>
+          </div>
+        </div>
+        <div class="aw-body">
+          <nav class="aw-rail">
+            <div class="aw-rail-g open">
+              <button class="aw-ri" type="button" tabindex="-1" data-tip="viewer"><span class="ind"><span class="icon">view_in_ar</span></span><span data-t="viewer">查看器</span></button>
+              <div class="aw-rsub"><div>
+                <button class="aw-rs" type="button" tabindex="-1" data-tip="preview"><span class="icon">3d_rotation</span><span data-t="preview">预览</span></button>
+                <button class="aw-rs" type="button" tabindex="-1" data-tip="details"><span class="icon">info</span><span data-t="details">详情</span></button>
+                <button class="aw-rs" type="button" tabindex="-1" data-tip="settings"><span class="icon">settings</span><span data-t="settings">设置</span></button>
+              </div></div>
+            </div>
+            <button class="aw-ri" type="button" tabindex="-1" data-tip="library"><span class="ind"><span class="icon">photo_library</span></span><span data-t="library">模型库</span></button>
+          </nav>
+          <div class="aw-main">
+            <section class="aw-view aw-lib" data-view="library">
+              <div class="aw-lib-h"><h3 data-t="library">模型库</h3>
+                <div class="aw-search"><span class="icon">search</span><span data-t="search">搜索模型</span></div></div>
+              <div class="aw-chips"><span class="aw-chip on"><span class="icon">check</span><span data-t="all">全部</span></span><span class="aw-chip"><span class="icon">favorite</span><span data-t="fav">收藏</span></span><span class="aw-chip"><span class="icon">schedule</span><span data-t="recent">最近</span></span></div>
+              <div class="aw-grid" id="aw-grid"></div>
+            </section>
+            <section class="aw-view aw-viewer" data-view="viewer" hidden>
+              <div class="aw-vp" id="aw-vp">
+                <div class="aw-stage grid" id="aw-stage"></div>
+                <div class="aw-status" id="aw-status" hidden></div>
+                <div class="aw-load" id="aw-load" hidden><svg viewBox="-1 -1 2 2"><path/></svg><div class="aw-bar"><i></i></div><div class="aw-steps"></div></div>
+                <div class="aw-wheel" id="aw-wheel" hidden><div class="w"></div></div>
+                <div class="aw-tb" role="toolbar">
+                  <button class="aw-ib" type="button" tabindex="-1" data-loco="walk" data-tip="walk"><span class="icon">directions_walk</span></button>
+                  <button class="aw-ib" type="button" tabindex="-1" data-loco="run" data-tip="run"><span class="icon">directions_run</span></button>
+                  <button class="aw-ib" type="button" tabindex="-1" data-tip="jump"><span class="icon">keyboard_double_arrow_up</span></button>
+                  <span class="sep"></span>
+                  <button class="aw-ib pri" type="button" tabindex="-1" data-tip="wheel"><span class="icon">donut_large</span></button>
+                  <button class="aw-ib" type="button" tabindex="-1" data-tip="play"><span class="icon">sports_esports</span></button>
+                  <button class="aw-ib" type="button" tabindex="-1" data-tip="hold"><span class="icon">back_hand</span></button>
+                  <button class="aw-ib" type="button" tabindex="-1" data-tip="status"><span class="icon">monitor_heart</span></button>
+                  <button class="aw-ib" type="button" tabindex="-1" data-tip="config"><span class="icon">tune</span></button>
+                  <span class="sep"></span>
+                  <button class="aw-ib" type="button" tabindex="-1" data-tip="light"><span class="icon">light_mode</span></button>
+                  <button class="aw-ib" type="button" tabindex="-1" data-tip="reset"><span class="icon">accessibility_new</span></button>
+                  <button class="aw-ib" type="button" tabindex="-1" data-tip="mute"><span class="icon">volume_up</span></button>
+                  <button class="aw-ib" type="button" tabindex="-1" data-tip="full"><span class="icon">fullscreen</span></button>
+                  <button class="aw-ib" type="button" tabindex="-1" data-tip="more"><span class="icon">more_vert</span></button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+      <div class="aw-shield" id="aw-shield"></div>
+    </div>
+   </div>
+  </div>
+  <div class="aw-cursor" id="aw-cursor" aria-hidden="true">
+    <div class="c-blob"><div class="in"><div class="pr"><svg viewBox="-1 -1 2 2"><path fill="url(#awc-grad)"/></svg></div></div></div>
+    <div class="c-pill"><div class="in"><div class="pl"><span class="icon"></span><span class="tx"></span></div></div></div>
+    <div class="c-arrow"><div class="in"><div class="pr"><svg viewBox="-4 -4 30 36"><defs><linearGradient id="awc-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f48fb1"/><stop offset=".22" stop-color="#ffb38a"/><stop offset=".42" stop-color="#ffd966"/><stop offset=".62" stop-color="#7fd8a8"/><stop offset=".82" stop-color="#82b4ff"/><stop offset="1" stop-color="#c49bff"/></linearGradient></defs><path d="M1.2 1.6C1.2.4 2.5-.2 3.4.6l16.1 13.6c1 .8.4 2.4-.9 2.4h-6.9l3.9 8.1c.4.8 0 1.7-.8 2.1l-2.2 1c-.8.4-1.7 0-2.1-.8l-3.8-8.2-4.3 4.6c-.9.9-2.4.3-2.4-1z" fill="url(#awc-grad)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div></div></div>
+  </div>
+  <div class="cta-hold">
   <div class="cta-stage" id="cta-stage">
     <div class="cta">
         <a class="btn filled lg" id="hero-dl" href="https://github.com/lspsemi/YSMTools/releases/latest" data-particles-click="thanks"><span class="icon">download</span><span data-en="Download for Windows">下载 Windows 版</span></a>
         <a class="btn outlined lg" href="https://github.com/lspsemi/YSMTools" target="_blank" rel="noopener" data-particles="braces"><span class="icon outlined">code</span><span data-en="Source code">源代码</span></a>
     </div>
   </div>
+  </div>
 </section>
 
 <!-- ================= HIGHLIGHTS ================= -->
 <div class="strip">
   <div class="wrap">
-    <div class="hl"><div class="shape" data-shape="cookie9"><span class="icon">verified</span></div><div><strong><span data-en="Matches the game">与游戏一致</span></strong><small><span data-en="Animation and Molang behave like ModernYSM">对齐 ModernYSM</span></small></div></div>
-    <div class="hl"><div class="shape" data-shape="flower8" style="--shape-fill:var(--mint-container)"><span class="icon" style="color:var(--on-mint-container)">lock</span></div><div><strong><span data-en="Encrypted .ysm stays in memory">加密 .ysm 不落盘</span></strong><small><span data-en="Neither the file nor the decrypted data is written to disk">不写入磁盘</span></small></div></div>
-    <div class="hl"><div class="shape" data-shape="clover4" style="--shape-fill:var(--sky-container)"><span class="icon" style="color:var(--on-sky-container)">bolt</span></div><div><strong><span data-en="Smooth playback">流畅播放</span></strong><small><span data-en="Even models with many keyframes play smoothly">关键帧再多也不卡</span></small></div></div>
-    <div class="hl"><div class="shape" data-shape="sunny" style="--shape-fill:var(--sun-container)"><span class="icon" style="color:var(--on-sun-container)">translate</span></div><div><strong><span data-en="Multilingual UI">多语言界面</span></strong><small><span data-en="Chinese and English built in, more via language files">中英文，可外挂</span></small></div></div>
+    <div class="hl"><div class="shape" data-shape="cookie9"><span class="icon">verified</span></div><div><strong><span data-en="Matches the game">与游戏一致</span></strong></div></div>
+    <div class="hl"><div class="shape" data-shape="flower8"><span class="icon">lock</span></div><div><strong><span data-en="Encrypted .ysm stays in memory">加密 .ysm 不落盘</span></strong></div></div>
+    <div class="hl"><div class="shape" data-shape="clover4"><span class="icon">bolt</span></div><div><strong><span data-en="Smooth playback">流畅播放</span></strong></div></div>
+    <div class="hl"><div class="shape" data-shape="sunny"><span class="icon">translate</span></div><div><strong><span data-en="Multilingual UI">多语言界面</span></strong></div></div>
   </div>
 </div>
 
@@ -469,7 +855,6 @@ html:not([lang=en]) .en-only{display:none!important}
     <div class="sec-head reveal">
       <span class="sec-label"><span class="icon">auto_awesome</span>全新界面</span>
       <h2>焕然一新<br><span class="accent">M3 Expressive</span></h2>
-      <p>更圆润，更灵动，更顺手。</p>
     </div>
 
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -477,7 +862,7 @@ html:not([lang=en]) .en-only{display:none!important}
     </defs></svg>
 
     <div class="bento">
-      <article class="card c-plain span4 reveal">
+      <article class="card mc m6 span4 reveal">
         <div class="stage view3d">
           <div class="grid" aria-hidden="true"></div>
           <img class="logo" src="assets/app-logo.svg" alt="">
@@ -494,10 +879,9 @@ html:not([lang=en]) .en-only{display:none!important}
           </div>
         </div>
         <h3>浮动工具栏</h3>
-        <p>浮在 3D 视图底部。选中时，背后转起一朵形状。</p>
       </article>
 
-      <article class="card c-plain span2 reveal">
+      <article class="card mc m1 span2 reveal">
         <div class="stage cover-stage">
           <button class="cover" type="button" aria-label="封面示意" style="--c1:#ffd6e3;--c2:#ffe9b8">
             <svg class="ring" viewBox="0 0 102 165" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="102" height="165" rx="22" pathLength="1008"/></svg>
@@ -509,19 +893,17 @@ html:not([lang=en]) .en-only{display:none!important}
           </button>
         </div>
         <h3>马卡龙封面</h3>
-        <p>悬停流动虚线，点击合为实线。</p>
       </article>
 
-      <article class="card c-plain span2 reveal">
+      <article class="card mc m3 span2 reveal">
         <div class="stage tip-stage">
           <div class="tip" id="tip">居中模型</div>
           <span class="tip-anchor" aria-hidden="true"><span class="icon" id="tip-icon">center_focus_strong</span></span>
         </div>
         <h3>提示气泡</h3>
-        <p>马卡龙配色，跟着指针。</p>
       </article>
 
-      <article class="card c-plain span2 reveal">
+      <article class="card mc m4 span2 reveal">
         <div class="stage">
           <div class="cbg" id="cbg" role="group" aria-label="连接按钮组示意">
             <button type="button"><span class="icon">directions_walk</span>走</button>
@@ -530,16 +912,14 @@ html:not([lang=en]) .en-only{display:none!important}
           </div>
         </div>
         <h3>连接按钮组</h3>
-        <p>选中项变圆，点点看。</p>
       </article>
 
-      <article class="card c-plain span2 reveal">
+      <article class="card mc m5 span2 reveal">
         <div class="stage font-stage" aria-hidden="true"><span>Aa</span></div>
         <h3>新字体</h3>
-        <p>Google Sans Flex，圆角标题。</p>
       </article>
 
-      <article class="card c-primary span6 reveal">
+      <article class="card mc m2 span6 reveal">
         <h3>处处换新</h3>
         <div class="everywhere">
           <span class="chip"><span class="icon">checkroom</span>模型库</span>
@@ -564,14 +944,12 @@ html:not([lang=en]) .en-only{display:none!important}
     <div class="sec-head reveal">
       <span class="sec-label"><span class="icon">auto_awesome</span><span data-en="Features">功能特性</span></span>
       <h2><span data-en="From import to debugging,&lt;br&gt;one tool does it all">从导入到调试，<br>一个工具就够了</span></h2>
-      <p><span data-en="View models, try actions, hear sounds, make covers, manage your library and inspect Molang — all in one window.">看模型、试动作、做封面、管模型库、查 Molang。</span></p>
     </div>
 
     <div class="bento">
-      <article class="card c-primary span4 reveal">
+      <article class="card mc m1 span4 reveal">
         <div class="shape ic" data-shape="cookie9"><span class="icon">file_open</span></div>
         <h3><span data-en="Just drag it in">拖进来就能看</span></h3>
-        <p><span data-en="Import with the buttons or drag and drop. Double-click a &lt;code&gt;.ysm&lt;/code&gt; file to open it; if the app is already running, it opens in the existing window instead of starting a second copy.">按钮导入、拖放、双击 <code>.ysm</code>，都行。</span></p>
         <div class="chips">
           <span class="chip"><span class="icon">folder</span><span data-en="Model folders">模型文件夹</span></span>
           <span class="chip"><span class="icon">folder_zip</span><span data-en="ZIP (incl. GBK file names)">ZIP（含 GBK 文件名）</span></span>
@@ -580,66 +958,37 @@ html:not([lang=en]) .en-only{display:none!important}
         </div>
       </article>
 
-      <article class="card c-sky span2 reveal">
+      <article class="card mc m5 span2 reveal">
         <div class="shape ic" data-shape="clover4"><span class="icon">view_in_ar</span></div>
         <h3><span data-en="Rendering &amp;amp; animation true to the game">渲染与动画对齐游戏</span></h3>
-        <ul>
-          <li><span data-en="Bedrock geometry, box UV, multiple textures, glow layer">基岩版几何、箱型 UV、多贴图、发光图层</span></li>
-          <li><span data-en="Animation controllers, parallel slots, state transition blending">动画控制器、parallel 槽位、状态过渡混合</span></li>
-          <li><span data-en="Molang: &lt;code&gt;??&lt;/code&gt;, &lt;code&gt;bone_rot&lt;/code&gt;, &lt;code&gt;perlin_noise&lt;/code&gt;, blinking, head turning">Molang：<code>??</code>、<code>bone_rot</code>、<code>perlin_noise</code>、眨眼、头部转动</span></li>
-        </ul>
       </article>
 
-      <article class="card c-tertiary span2 reveal">
+      <article class="card mc m2 span2 reveal">
         <div class="shape ic" data-shape="flower8"><span class="icon">donut_large</span></div>
         <h3><span data-en="Wheel, actions &amp;amp; sounds">轮盘、动作与声音</span></h3>
-        <ul>
-          <li><span data-en="Categorized action wheel paged with the mouse wheel; model settings as forms">分类轮盘，滚轮翻页</span></li>
-          <li><span data-en="Export the wheel as an image or a multi-page PDF">导出图片或多页 PDF</span></li>
-          <li><span data-en="Sound channels and &lt;code&gt;play_sound&lt;/code&gt; parameters">按声道播放，支持 <code>play_sound</code></span></li>
-          <li><span data-en="Held-item menu (incl. TaCZ guns)">手持物品（含 TaCZ 枪械）</span></li>
-        </ul>
       </article>
 
-      <article class="card c-mint span2 reveal">
+      <article class="card mc m4 span2 reveal">
         <div class="shape ic" data-shape="sunny"><span class="icon">settings_backup_restore</span></div>
         <h3><span data-en="One-click config saving">配置一键保存</span></h3>
-        <p><span data-en="Save every setting of a model and restore it on the next load; export it as &lt;code&gt;.json&lt;/code&gt; for others to import.">一键保存，下次自动恢复，可导出 <code>.json</code>。</span></p>
       </article>
 
-      <article class="card c-sun span2 reveal">
+      <article class="card mc m3 span2 reveal">
         <div class="shape ic" data-shape="cookie6"><span class="icon">add_photo_alternate</span></div>
         <h3><span data-en="Covers &amp;amp; export">封面与导出</span></h3>
-        <ul>
-          <li><span data-en="Covers get their own renderer; pick the frame live in “Adjust cover”">独立渲染，实时挑帧</span></li>
-          <li><span data-en="&lt;code&gt;gui_hover&lt;/code&gt; / &lt;code&gt;gui_focus&lt;/code&gt; and the selection sound"><code>gui_hover</code> / <code>gui_focus</code> 与选中音效</span></li>
-          <li><span data-en="Save screenshots as PNG; export covers as GIF, APNG or MP4">PNG 截图，GIF / APNG / MP4 动图</span></li>
-        </ul>
       </article>
 
-      <article class="card c-secondary span3 reveal">
+      <article class="card mc m6 span3 reveal">
         <div class="shape ic" data-shape="cookie12"><span class="icon">checkroom</span></div>
         <h3><span data-en="YSM Wardrobe · model library">YSM 衣橱 · 模型库</span></h3>
-        <ul>
-          <li><span data-en="Grid / details views, paging that remembers your place, drag-and-drop import">网格 / 列表视图，拖放导入</span></li>
-          <li><span data-en="Rename, set icons and mount into the game in one click; multiple game folders, batch mount and delete">一键挂载到游戏，支持多目录、批量操作</span></li>
-          <li><span data-en="Press &lt;code&gt;L&lt;/code&gt; in the 3D view to switch models">按 <code>L</code> 快速切换</span></li>
-          <li><span data-en="Windows Explorer shows covers as &lt;code&gt;.ysm&lt;/code&gt; thumbnails">资源管理器显示封面缩略图</span></li>
-        </ul>
       </article>
 
-      <article class="card c-plain span3 reveal">
+      <article class="card mc rainbow span3 reveal">
         <div class="shape ic" data-shape="flower8"><span class="icon">palette</span></div>
         <h3><span data-en="Material 3, colored by your model">Material 3，随模型取色</span></h3>
-        <p><span data-en="The theme is picked from the model texture, in light or dark mode — even the logo follows. Adjust lighting, exposure, tone mapping and bloom.">主题取自模型贴图，浅色 / 深色，Logo 同步变色。</span></p>
         <div class="swatches" aria-hidden="true">
-          <i style="background:#874c8a"></i><i style="background:#ffd6fb"></i><i style="background:#2f6b4f"></i><i style="background:#d4f3e2"></i><i style="background:#3a5ba9"></i><i style="background:#dbe5ff"></i><i style="background:#8a4f45"></i><i style="background:#ffdad3"></i>
+          <i style="--s:var(--macaron-1)"></i><i style="--s:var(--macaron-2)"></i><i style="--s:var(--macaron-3)"></i><i style="--s:var(--macaron-4)"></i><i style="--s:var(--macaron-5)"></i><i style="--s:var(--macaron-6)"></i>
         </div>
-        <ul style="margin-top:18px">
-          <li class="en-only"><span data-en="Move the toolbar and cover into their own windows and pin them on top">工具栏和封面可移到独立窗口，并可置顶</span></li>
-          <li><span data-en="Full screen for the whole app (F11) or just the 3D view">F11 全屏，或只全屏 3D 视图</span></li>
-          <li><span data-en="Benchmark overlay: frame-rate graph and render statistics">Benchmark：帧率曲线与渲染统计</span></li>
-        </ul>
       </article>
     </div>
   </div>
@@ -651,27 +1000,16 @@ html:not([lang=en]) .en-only{display:none!important}
     <div class="sec-head reveal">
       <span class="sec-label"><span class="icon">sports_esports</span><span data-en="Play mode &amp;amp; debugging">操控模式与模型调试</span></span>
       <h2><span data-en="Run, jump, fly and swim&lt;br&gt;just like in the game">像在游戏里一样<br>跑、跳、飞、游泳</span></h2>
-      <p><span data-en="Check the animations for every state without launching the game; the main animation follows the game’s state priority.">不进游戏，检查各状态动画。</span></p>
     </div>
 
     <div class="bento">
-      <article class="card c-primary span3 reveal">
+      <article class="card mc m1 span6 reveal">
         <div class="play">
           <div>
             <div class="shape ic" data-shape="cookie9"><span class="icon">directions_run</span></div>
             <h3><span data-en="First- / third-person play">第一 / 第三人称游玩</span></h3>
-            <ul>
-              <li><span data-en="Move with WASD; jump, sneak, sprint and fly">WASD 移动，跳跃、潜行、疾跑、飞行</span></li>
-              <li><span data-en="Elytra gliding; press X to enter or leave water and swim">鞘翅滑翔，X 进出水中</span></li>
-              <li><span data-en="F5 switches perspective; first person shows the arms">F5 切换人称</span></li>
-              <li><span data-en="Alt + left / right click to attack and use; K opens the item panel">Alt + 左 / 右键攻击、使用，K 物品面板</span></li>
-              <li><span data-en="Player status menu: health, armor, effects, weather, biome">状态菜单：生命、盔甲、效果、天气、群系</span></li>
-            </ul>
           </div>
-        </div>
-      </article>
-
-      <article class="card c-plain span3 reveal" style="display:grid;align-content:center">
+          <div>
         <div class="keys" id="keys" aria-label="键位示意" data-en-aria-label="Key layout">
           <div class="krow">
             <span class="key" data-k="F1">F1</span><span class="key ghost"></span><span class="key" data-k="F5">F5</span><span class="key ghost"></span><span class="key" data-k="H">H</span><span class="key" data-k="K">K</span>
@@ -689,12 +1027,16 @@ html:not([lang=en]) .en-only{display:none!important}
         <div class="keylegend">
           <span><kbd>F5</kbd><span data-en="Perspective">切换人称</span></span><span><kbd>X</kbd><span data-en="Water">进出水中</span></span><span><kbd>K</kbd><span data-en="Items">物品面板</span></span><span><kbd>H</kbd><span data-en="Key hints">键位提示</span></span><span><kbd>F1</kbd><span data-en="Hide UI">隐藏界面</span></span><span><kbd>L</kbd><span data-en="Switch model">切换模型</span></span>
         </div>
+          </div>
+        </div>
       </article>
 
-      <article class="card c-inverse span4 reveal">
+      <article class="card mc m6 span6 reveal">
+        <div class="play">
+          <div>
         <div class="shape ic" data-shape="flower8"><span class="icon">data_object</span></div>
         <h3><span data-en="Molang inspector">Molang 监视器</span></h3>
-        <p><span data-en="A separate window with live values of &lt;code&gt;v.&lt;/code&gt; / &lt;code&gt;ctrl.&lt;/code&gt; / &lt;code&gt;ysm.&lt;/code&gt; / &lt;code&gt;q.&lt;/code&gt; variables and your own expressions. Run assignments, see every controller’s state and transition conditions, graph values per frame, and lock variables so no script can change them.">实时查看 <code>v.</code> / <code>ctrl.</code> / <code>ysm.</code> / <code>q.</code>，赋值、看控制器、画曲线、锁变量。</span></p>
+          </div>
         <div class="inspector" aria-hidden="true">
           <div class="bar"><span class="icon">monitoring</span><span data-en="Watch">监视表达式</span><span class="icon pin">push_pin</span></div>
           <div class="vars" id="vars">
@@ -705,12 +1047,12 @@ html:not([lang=en]) .en-only{display:none!important}
           </div>
           <svg class="spark" id="spark" viewBox="0 0 300 64" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg>
         </div>
+        </div>
       </article>
 
-      <article class="card c-sky span2 reveal">
+      <article class="card mc m5 span6 row reveal">
         <div class="shape ic" data-shape="cookie6"><span class="icon">translate</span></div>
         <h3><span data-en="Languages">多语言</span></h3>
-        <p><span data-en="Simplified Chinese is built in and English ships with the app. Other languages are external &lt;code&gt;.lang&lt;/code&gt; files: copy &lt;code&gt;lang/en.lang&lt;/code&gt;, translate it and put it in the &lt;code&gt;lang&lt;/code&gt; folder next to the program.">内置中英文，其他语言放进 <code>lang</code> 文件夹即可。</span></p>
       </article>
     </div>
   </div>
@@ -724,9 +1066,9 @@ html:not([lang=en]) .en-only{display:none!important}
       <h2><span data-en="Download, open, play">下载、打开、开玩</span></h2>
     </div>
     <div class="steps">
-      <div class="step reveal"><div class="shape num" data-shape="cookie9">1</div><h3><span data-en="Install">安装</span></h3><p><span data-en="Run the installer. It installs for the current user — no administrator rights needed.">运行安装包，无需管理员权限。</span></p></div>
-      <div class="step reveal"><div class="shape num" data-shape="flower8">2</div><h3><span data-en="Open a model">打开模型</span></h3><p><span data-en="Drag a model folder, ZIP or &lt;code&gt;.ysm&lt;/code&gt; into the window, or just double-click a &lt;code&gt;.ysm&lt;/code&gt; file.">拖入文件夹、ZIP 或 <code>.ysm</code>。</span></p></div>
-      <div class="step reveal"><div class="shape num" data-shape="clover4">3</div><h3><span data-en="View &amp;amp; debug">查看与调试</span></h3><p><span data-en="Try actions on the wheel, play in play mode, tune the cover, and track down issues with the Molang inspector.">试动作、游玩、调封面、查 Molang。</span></p></div>
+      <div class="step reveal"><div class="shape num" data-shape="cookie9">1</div><h3><span data-en="Install">安装</span></h3></div>
+      <div class="step reveal"><div class="shape num" data-shape="flower8">2</div><h3><span data-en="Open a model">打开模型</span></h3></div>
+      <div class="step reveal"><div class="shape num" data-shape="clover4">3</div><h3><span data-en="View &amp;amp; debug">查看与调试</span></h3></div>
     </div>
   </div>
 </section>
@@ -739,7 +1081,7 @@ html:not([lang=en]) .en-only{display:none!important}
       <div style="position:relative">
         <span class="sec-label"><span class="icon">download</span><span data-en="Download">下载</span></span>
         <h2 style="margin-top:10px"><span data-en="Get YSM Tools">获取 YSM工具</span></h2>
-        <svg class="wavy" viewBox="0 0 360 14" preserveAspectRatio="none" aria-hidden="true"><path class="track" d="M250 7 H356"/><path class="wave" id="wave"/></svg>
+        <svg class="wavy" viewBox="0 0 360 14" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="waveGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="250" y2="0"><stop offset="0" stop-color="#e57a9c"/><stop offset=".3" stop-color="#ee9a66"/><stop offset=".5" stop-color="#d6a828"/><stop offset=".7" stop-color="#4fb589"/><stop offset=".85" stop-color="#5b9be6"/><stop offset="1" stop-color="#9d7fe0"/></linearGradient></defs><path class="track" d="M250 7 H356"/><path class="wave" id="wave"/></svg>
         <p class="lead"><span data-en="Current version &lt;strong data-version&gt;V1.1.23&lt;/strong&gt;. The installer is on GitHub; download and run &lt;code&gt;YSMTools_&amp;lt;version&amp;gt;_x64-setup.exe&lt;/code&gt;.">当前版本 <strong data-version>V1.1.23</strong>。</span></p>
         <div class="cta">
           <a class="btn filled lg" href="https://github.com/lspsemi/YSMTools/releases/latest" target="_blank" rel="noopener"><span class="icon">install_desktop</span><span data-en="Download installer">下载安装包</span></a>        </div>
@@ -749,10 +1091,10 @@ html:not([lang=en]) .en-only{display:none!important}
         </div>
       </div>
       <div class="req">
-        <div><span class="icon">desktop_windows</span><p style="margin:0"><strong><span data-en="Windows 10 / 11 (64-bit)">Windows 10 / 11（64 位）</span></strong><span><span data-en="Built with Tauri 2: small and fast to start">Tauri 2，小而快</span></span></p></div>
-        <div><span class="icon">public</span><p style="margin:0"><strong><span data-en="WebView2 runtime">WebView2 运行时</span></strong><span><span data-en="Already included in Windows 10 / 11">系统已自带</span></span></p></div>
-        <div><span class="icon">person</span><p style="margin:0"><strong><span data-en="Per-user install">按当前用户安装</span></strong><span><span data-en="No administrator rights; your game files are not touched">免管理员，不动游戏文件</span></span></p></div>
-        <div><span class="icon">link</span><p style="margin:0"><strong><span data-en=".ysm file association">关联 .ysm 文件</span></strong><span><span data-en="Double-click to open; covers as Explorer thumbnails">双击打开，显示封面缩略图</span></span></p></div>
+        <div><span class="icon">desktop_windows</span><p style="margin:0"><strong><span data-en="Windows 10 / 11 (64-bit)">Windows 10 / 11（64 位）</span></strong></p></div>
+        <div><span class="icon">public</span><p style="margin:0"><strong><span data-en="WebView2 runtime">WebView2 运行时</span></strong></p></div>
+        <div><span class="icon">person</span><p style="margin:0"><strong><span data-en="Per-user install">按当前用户安装</span></strong></p></div>
+        <div><span class="icon">link</span><p style="margin:0"><strong><span data-en=".ysm file association">关联 .ysm 文件</span></strong></p></div>
       </div>
     </div>
   </div>
@@ -764,7 +1106,6 @@ html:not([lang=en]) .en-only{display:none!important}
     <div class="sec-head reveal">
       <span class="sec-label"><span class="icon">update</span><span data-en="Changelog">更新日志</span></span>
       <h2><span data-en="What’s new">最近更新了什么</span></h2>
-      <p><span data-en="New features, improvements and fixes are posted here as development goes on.">随开发持续更新。</span></p>
     </div>
     <div class="cl" id="cl" aria-live="polite"></div>
   </div>
@@ -787,7 +1128,7 @@ html:not([lang=en]) .en-only{display:none!important}
       <details class="reveal"><summary><span class="icon">translate</span><span data-en="How do I add an interface language?">怎样添加新的界面语言？</span><span class="icon chev">expand_more</span></summary>
         <div class="ans"><p><span data-en="Copy &lt;code&gt;lang/en.lang&lt;/code&gt; from the program folder, edit its language info, translate the entries, put it back in the &lt;code&gt;lang&lt;/code&gt; folder, then switch with the language button in the top bar.">复制 <code>lang/en.lang</code>，翻译后放回 <code>lang</code> 文件夹。</span></p></div></details>
       <details class="reveal"><summary><span class="icon">gavel</span><span data-en="Is it free to use and modify?">可以免费使用和修改吗？</span><span class="icon chev">expand_more</span></summary>
-        <div class="ans"><p><span data-en="Yes. YSM Tools is open source under GPL-3.0-or-later, hosted on GitHub and Codeberg. It is a community project, not an official Yes Steve Model product.">可以。GPL-3.0-or-later 开源。社区项目，非 Yes Steve Model 官方出品。</span></p></div></details>
+        <div class="ans"><p><span data-en="Yes. YSM Tools is open source under GPL-3.0-or-later, hosted on GitHub. It is a community project, not an official Yes Steve Model product.">可以。GPL-3.0-or-later 开源。社区项目，非 Yes Steve Model 官方出品。</span></p></div></details>
     </div>
   </div>
 </section>
@@ -798,13 +1139,11 @@ html:not([lang=en]) .en-only{display:none!important}
   <div class="wrap">
     <div>
       <a class="brand" href="#top"><span class="shape brand-mark" data-shape="random"><img src="assets/app-logo.svg" alt="" width="28" height="28"></span><span data-en="YSM Tools">YSM工具</span></a>
-      <p><span data-en="A helper for viewing and debugging models. Rendered with Vite + Three.js, packaged for Windows with Tauri 2.">查看与调试 YSM 模型的助手。</span></p>
     </div>
     <div>
       <h4><span data-en="Links">链接</span></h4>
       <nav aria-label="外部链接" data-en-aria-label="External links">
         <a href="https://github.com/lspsemi/YSMTools" target="_blank" rel="noopener"><span class="icon outlined">code</span><span data-en="Source on GitHub">GitHub 源代码</span></a>
-        <a href="https://codeberg.org/MioNext/YesSteveModelTestTools" target="_blank" rel="noopener"><span class="icon outlined">code</span><span data-en="Source on Codeberg">Codeberg 源代码</span></a>
         <a href="https://github.com/lspsemi/YSMTools/releases/latest" target="_blank" rel="noopener"><span class="icon outlined">deployed_code</span><span data-en="Latest release">最新版本</span></a>
         <a href="https://github.com/lspsemi/YSMTools/issues" target="_blank" rel="noopener"><span class="icon outlined">bug_report</span><span data-en="Report an issue">反馈问题</span></a>
       </nav>
@@ -1251,8 +1590,8 @@ html:not([lang=en]) .en-only{display:none!important}
         precision highp float;
         attribute vec2 aPos; attribute float aScale; attribute float aVel; attribute float aFade;
         uniform vec2 uRes; uniform vec2 uMid; uniform vec2 uPulseAt; uniform float uU; uniform float uTime;
-        uniform float uHover; uniform float uPulse; uniform float uPS; uniform float uDpr;
-        varying float vVel; varying float vScale; varying float vFade;
+        uniform float uHover; uniform float uPulse; uniform float uPulseAmp; uniform float uRingTint; uniform float uPulseReach; uniform float uPS; uniform float uDpr;
+        varying float vVel; varying float vScale; varying float vFade; varying float vRing; varying float vHue;
         ${NOISE}
         void main() {
           vec2 p = (aPos - uMid) / uU;                                   // field units, like the original's [-1, 1]
@@ -1260,28 +1599,36 @@ html:not([lang=en]) .en-only{display:none!important}
           float nX2 = snoise(vec3(p * .5, uTime * .15 + 45.)), nY2 = snoise(vec3(p * .5, uTime * .15 + 87.));
           vec2 q = (aPos - uPulseAt) / uU;                               // pulse ring around the figure
           float c = length(q);
-          float t = (smoothstep(uPulse - .25, uPulse, c) - smoothstep(uPulse, uPulse + .25, c)) * smoothstep(1., 0., c);
-          vec2 off = q * t * .02;
+          float pr = uPulse * uPulseReach;                                // ring radius: reach 1 normally, wider for the success burst
+          float t = (smoothstep(pr - .25, pr, c) - smoothstep(pr, pr + .25, c)) * smoothstep(uPulseReach, 0., c);
+          vec2 off = q * t * uPulseAmp;
           float d = smoothstep(0., .9, aVel) * uHover;
           off += vec2(nX, nY) * .005 * d + vec2(nX2, nY2) * .02;
           vec2 px = aPos + off * uU;
           vec2 clip = px / uRes * 2.0 - 1.0;
           gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
-          gl_PointSize = (aScale * 7. * .5 * uPS + 1.) * uDpr;           // light scheme: min size 1 px
-          vVel = aVel; vScale = aScale; vFade = aFade;
+          gl_PointSize = (aScale * 7. * .5 * uPS + 1.) * uDpr * (1. + t * uRingTint * 1.6);   // light scheme: min size 1 px; burst ring dots swell
+          vVel = aVel; vScale = aScale; vFade = aFade; vRing = t * uRingTint;
+          vHue = (px.x + px.y * .45) / uU * .7 - uTime * .02;   // diagonal macaron rainbow band, drifting slowly
         }`;
       const FS = `
         precision mediump float;
-        uniform vec3 uC1; uniform vec3 uC2; uniform vec3 uC3; uniform vec3 uInk;
-        varying float vVel; varying float vScale; varying float vFade;
+        uniform vec3 uM[6];                                            // --macaron-1..6, looped as a rainbow
+        uniform float uSoft;                                           // how far resting dots lean to white (pastel)
+        varying float vVel; varying float vScale; varying float vFade; varying float vRing; varying float vHue;
+        vec3 rainbow(float h) {
+          float t = fract(h) * 6.; vec3 c = vec3(0.);
+          for (int i = 0; i < 6; i++) c += uM[i] * max(0., 1. - abs(mod(t - float(i) + 3., 6.) - 3.));
+          return c;
+        }
         void main() {
           vec2 uv = gl_PointCoord - .5;
           float disc = smoothstep(.5, .45, length(uv));
           float a = disc * smoothstep(.1, .2, vScale) * max(vFade, clamp(vVel, 0., 1.));
           if (a < .01) discard;
-          float v = clamp(vVel, 0., 1.), h = .8;
-          vec3 col = mix(mix(uC1, uC2, v / h), mix(uC2, uC3, (v - h) / (1. - h)), step(h, v));
-          col = mix(uInk, col, v);                                       // ink at rest, colour on the figure
+          float v = clamp(max(vVel, vRing), 0., 1.);                  // vRing: the success burst deepens the dots it passes
+          vec3 c = rainbow(vHue);
+          vec3 col = mix(mix(c, vec3(1.), uSoft), c, v);                 // uSoft lifts resting dots toward pastel; full macaron on the figure
           gl_FragColor = vec4(col * a, a);
         }`;
       const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
@@ -1291,8 +1638,10 @@ html:not([lang=en]) .en-only{display:none!important}
       const U = n => gl.getUniformLocation(prog, n), A = n => gl.getAttribLocation(prog, n);
       const hexv = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
       const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-      gl.uniform3fv(U('uC1'), hexv('#7f747c')); gl.uniform3fv(U('uC2'), hexv('#e57a9c')); gl.uniform3fv(U('uC3'), hexv(css('--primary') || '#874c8a'));
-      gl.uniform3fv(U('uInk'), hexv(css('--on-surface') || '#201a1e'));
+      const MAC = ['#e57a9c', '#ee9a66', '#d6a828', '#4fb589', '#5b9be6', '#9d7fe0'];   // fallbacks = :root --macaron-1..6 (第 154 节)
+      gl.uniform3fv(U('uM'), MAC.flatMap((f, i) => hexv(css('--macaron-' + (i + 1)) || f)));
+      gl.uniform1f(U('uSoft'), 0.);
+      gl.uniform1f(U('uPulseAmp'), .02); gl.uniform1f(U('uPulseReach'), 1);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       const bufs = {}, attr = (name, size) => {
         const b = gl.createBuffer(), loc = A(name);
@@ -1332,15 +1681,29 @@ html:not([lang=en]) .en-only{display:none!important}
       const probe = document.createElement('canvas').getContext('2d');
       probe.lineCap = 'round'; probe.lineJoin = 'round';
       const SHAPES2 = {
-        arrow(fh) {                                                    // hollow "↗": points at the browser's download button
-          const thick = fh * .12, line = Math.max(5, fh * .02), a = (fh - thick) / 2, hd = a * .9, path = new Path2D();
-          path.moveTo(-a, a); path.lineTo(a, -a);
-          path.moveTo(a - hd, -a); path.lineTo(a, -a); path.lineTo(a, -a + hd);
+        monitor(fh, icon) {                                            // download done: a desktop monitor, first showing ⤓ then ✓
+          const line = Math.max(6, fh * .05), sw = fh * 1.3, shh = fh * .74, top = -fh / 2, r = fh * .07;
+          const frame = new Path2D(), mark = new Path2D();
+          frame.roundRect(-sw / 2, top, sw, shh, r);
+          const neckT = top + shh, baseY = fh / 2 - line / 2;
+          frame.moveTo(-fh * .07, neckT); frame.lineTo(-fh * .1, baseY); frame.moveTo(fh * .07, neckT); frame.lineTo(fh * .1, baseY);
+          frame.moveTo(-fh * .3, baseY); frame.lineTo(fh * .3, baseY);
+          const cy = top + shh / 2, k = shh * .3;                     // icon inside the screen
+          if (icon === 'dl') {
+            mark.moveTo(0, cy - k); mark.lineTo(0, cy + k * .45);
+            mark.moveTo(-k * .55, cy - k * .1); mark.lineTo(0, cy + k * .45); mark.lineTo(k * .55, cy - k * .1);
+            mark.moveTo(-k * .8, cy + k * .95); mark.lineTo(k * .8, cy + k * .95);
+          } else {
+            mark.moveTo(-k * .85, cy + k * .05); mark.lineTo(-k * .25, cy + k * .65); mark.lineTo(k * .9, cy - k * .6);
+          }
+          const tick = Math.max(10, fh * .11);
           return {
-            w: fh, h: fh,
-            ink: (x, y) => (probe.lineWidth = thick, probe.isPointInStroke(path, x, y)) && !(probe.lineWidth = thick - line * 2, probe.isPointInStroke(path, x, y))
+            w: sw + line, h: fh + line,
+            ink: (x, y) => (probe.lineWidth = line, probe.isPointInStroke(frame, x, y)) || (probe.lineWidth = tick, probe.isPointInStroke(mark, x, y))
           };
         },
+        pcdl(fh) { return SHAPES2.monitor(fh, 'dl'); },
+        pcok(fh) { return SHAPES2.monitor(fh, 'ok'); },
         thanks(size) {                                                 // "感谢使用" (or "Thank you"), as dots on the letters
           const str = document.documentElement.lang === 'en' ? 'Thank you' : '感谢使用';
           const font = px => `800 ${px}px "Google Sans Flex", "Microsoft YaHei", "PingFang SC", sans-serif`;
@@ -1429,11 +1792,11 @@ html:not([lang=en]) .en-only{display:none!important}
         const room = left - gap - 16 >= Math.max(wl, wr) * .9;
         const tSize = Math.min(SH * .24, 230), top = c.top - s.top;
         const thanks = { cx: SW / 2, cy: Math.max(tSize * .7, top - 40 - tSize * .55), fh: tSize };
-        const aSize = Math.min(SH * .26, SW * .32, 220);
-        const arrow = { cx: SW - Math.max(aSize * .6 + 24, SW * .12), cy: Math.max(aSize * .6 + 16, SH * .2), fh: aSize };
+        const cSize = Math.min(SH * .34, SW * .4, 250);
+        const pc = { cx: SW / 2, cy: Math.max(cSize * .6, top - 32 - cSize * .5), fh: cSize };
         layout = room
-          ? { thanks, arrow, split: (left + right) / 2, logo: { cx: left - gap - wl / 2, cy, fh }, braces: { cx: right + gap + wr / 2, cy, fh } }
-          : { thanks, arrow, split: (left + right) / 2, logo: { cx: SW / 2, cy, fh: Math.min(fh, SW * .6) }, braces: { cx: SW / 2, cy, fh: Math.min(fh, SW * .55) } };
+          ? { thanks, pcdl: pc, pcok: pc, split: (left + right) / 2, logo: { cx: left - gap - wl / 2, cy, fh }, braces: { cx: right + gap + wr / 2, cy, fh } }
+          : { thanks, pcdl: pc, pcok: pc, split: (left + right) / 2, logo: { cx: SW / 2, cy, fh: Math.min(fh, SW * .6) }, braces: { cx: SW / 2, cy, fh: Math.min(fh, SW * .55) } };
         return layout;
       }
       function figureOf(name) {
@@ -1460,19 +1823,29 @@ html:not([lang=en]) .en-only{display:none!important}
       const out3 = x => 1 - Math.pow(1 - x, 3), out2 = x => 1 - (1 - x) * (1 - x);
       const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
       const tweenHover = to => { hoverFrom = hover; hoverTo = to; hoverT0 = performance.now(); };
-      const firePulse = delay => { pulseT0 = performance.now(); pulseDelay = delay; };
+      // amp: ring push (field units); tint: how much the ring colours the dots it passes (success burst only).
+      const firePulse = (delay, amp = .02, tint = 0, reach = 1) => {
+        pulseT0 = performance.now(); pulseDelay = delay;
+        gl.uniform1f(U('uPulseAmp'), amp); gl.uniform1f(U('uRingTint'), tint); gl.uniform1f(U('uPulseReach'), reach);
+      };
+      const burst = delay => firePulse(delay, .22, 1, 2.2);   // success: strong, wide, coloured shock ring
+      let figC = { x: 0, y: 0 };
       function setFigure(name) {
         const f = figureOf(name);
-        figure = name; nearX = f.near.x; nearY = f.near.y;
+        figure = name; nearX = f.near.x; nearY = f.near.y; figC = { x: f.cx, y: f.cy };
         gl.uniform2f(U('uPulseAt'), f.cx, f.cy);
       }
+      // Bring the current figure in. The success figure (monitor with ✓) bursts once its dots have gathered:
+      // a strong, wide, coloured shock ring sweeps outward and the figure pops (see `pop` in frame).
+      const arrive = () => { tweenHover(1); figure === 'pcok' ? burst(.75) : firePulse(.1); };
       let wanted = null;
       function want(name) {
         if (name === wanted && !(name === 'thanks' && figure === 'thanks')) return;
         wanted = name;
         if (!name) { pending = null; tweenHover(0); firePulse(0); return; }
-        if (!figure || hover < .05) { pending = null; setFigure(name); tweenHover(1); firePulse(.1); return; }
-        if (name === figure) { pending = null; tweenHover(1); firePulse(.1); return; }
+        if (!figure || hover < .05) { pending = null; setFigure(name); arrive(); return; }
+        if (name === figure) { pending = null; arrive(); return; }
+        if (figure === 'pcdl' && name === 'pcok') { pending = null; setFigure(name); tweenHover(1); burst(.85); return; }   // same monitor: swap the icon in place
         pending = name; tweenHover(0); firePulse(0);                   // let the old figure go first, then morph
       }
 
@@ -1484,12 +1857,12 @@ html:not([lang=en]) .en-only{display:none!important}
         const dt = dtS * 60;
         time += dtS;
         hover = hoverFrom + (hoverTo - hoverFrom) * out3(Math.min(1, (now - hoverT0) / 500));
-        if (pending && hover < .05) { setFigure(pending); pending = null; tweenHover(1); firePulse(.1); }
+        if (pending && hover < .05) { setFigure(pending); pending = null; arrive(); }
         const pt = (now - pulseT0) / 1000 - pulseDelay;
         pulse = pt < 0 ? 0 : out2(Math.min(1, pt / 2));
         const h2 = hover * hover, T = time * .5;
         const R = .15 * UNIT, STEP = .002 * UNIT, near9 = .001 * UNIT, ks = 1 - Math.pow(.9, dt);
-        const bob = figure === 'arrow' ? (1 - Math.cos(now / 1000 * Math.PI * 2 / 1.1)) * 7 : 0;   // px along ↗
+        const pop = figure === 'pcok' && pt >= 0 && pt < .5 ? Math.sin(pt / .5 * Math.PI) * .2 * hover : 0;   // tick pop on burst
         for (let i = 0; i < N; i++) {
           const lf = life[i], lt = (seed[i] * 100 + T) % lf;
           if (lt < lastLt[i]) { posX[i] = refX[i]; posY[i] = refY[i]; scale[i] = 0; }   // lifetime wrapped: respawn at home
@@ -1502,7 +1875,7 @@ html:not([lang=en]) .en-only{display:none!important}
           const ts = sstep(.01, .5, lt) - sstep(.5, 1, lt / lf) + sstep(.1, 0, sstep(.001, .1, du)) * 1.5 * hover;
           scale[i] += (ts - scale[i]) * ks;
           vel[i] = sstep(R, near9, dist) * hover;
-          drawPos[i * 2] = posX[i] + bob * vel[i]; drawPos[i * 2 + 1] = posY[i] - bob * vel[i];
+          drawPos[i * 2] = posX[i] + (posX[i] - figC.x) * pop * vel[i]; drawPos[i * 2 + 1] = posY[i] + (posY[i] - figC.y) * pop * vel[i];
         }
         upload('aPos', drawPos); upload('aScale', scale); upload('aVel', vel);
         gl.uniform1f(U('uTime'), time); gl.uniform1f(U('uHover'), hover); gl.uniform1f(U('uPulse'), pulse);
@@ -1516,8 +1889,8 @@ html:not([lang=en]) .en-only{display:none!important}
       }, { rootMargin: '150px 0px' }).observe(stage);
 
       // Hover anywhere on the stage: a button picks its own figure; blank space picks by side (left: logo, right: braces).
-      // Clicking a button with data-particles-click (download) holds that figure ("感谢使用") for 6 s, then a
-      // bobbing particle arrow points up-right at the browser's download button for 5 s.
+      // Clicking a button with data-particles-click (download) holds that figure ("感谢使用") for 6 s, then the dots
+      // gather into a desktop monitor showing ⤓ (2.2 s), the ⤓ turns into ✓ and everything bursts outward in colour (3.8 s).
       const nameOf = b => b.dataset.particles || 'logo';
       let holdUntil = 0, holdTimer = 0, lastWant = null;
       const ask = name => { lastWant = name; if (N && performance.now() >= holdUntil) want(name); };
@@ -1533,11 +1906,14 @@ html:not([lang=en]) .en-only{display:none!important}
         b.addEventListener('blur', () => ask(null));
         if (b.dataset.particlesClick) b.addEventListener('click', () => {
           if (!N) return;
-          holdUntil = performance.now() + 11000; want(b.dataset.particlesClick);
+          holdUntil = performance.now() + 12000; want(b.dataset.particlesClick);
           clearTimeout(holdTimer);
           holdTimer = setTimeout(() => {
-            want('arrow');
-            holdTimer = setTimeout(() => { holdUntil = 0; want(lastWant); }, 5000);
+            want('pcdl');
+            holdTimer = setTimeout(() => {
+              want('pcok');
+              holdTimer = setTimeout(() => { holdUntil = 0; want(lastWant); }, 3800);
+            }, 2200);
           }, 6000);
         });
       });
@@ -1569,8 +1945,9 @@ html:not([lang=en]) .en-only{display:none!important}
   const onScroll = () => {
     bar.classList.toggle('scrolled', scrollY > 8);
     // Inside the full-screen particle stage the app bar slides away; it comes back once the stage scrolls out.
-    const r = ctaStage && ctaStage.getBoundingClientRect();
-    bar.classList.toggle('away', !!r && r.top < innerHeight * .3 && r.bottom > innerHeight * .5);
+    // Same for the scroll-driven app demo (第 148 节).
+    const inside = el => { const r = el && el.getBoundingClientRect(); return !!r && r.top < innerHeight * .3 && r.bottom > innerHeight * .5; };
+    bar.classList.toggle('away', inside(ctaStage) || inside(document.getElementById('app-demo')));
   };
   addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll();
 
@@ -1599,6 +1976,21 @@ html:not([lang=en]) .en-only{display:none!important}
       if (e.isIntersecting) { keyStep(); keyTimer = setInterval(keyStep, 800); }
     }).observe(keysEl);
   }
+  // Real presses: pointer on a keycap, or the matching key on the keyboard while the keycaps are on screen.
+  const codeKey = { KeyW: 'W', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyH: 'H', KeyK: 'K', KeyL: 'L', KeyX: 'X', F1: 'F1', F5: 'F5', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', Space: 'Space' };
+  let keysVisible = false;
+  new IntersectionObserver(([e]) => { keysVisible = e.isIntersecting; }).observe(keysEl);
+  const press = (k, on) => k && k.classList.toggle('press', on);
+  keysEl.addEventListener('pointerdown', e => { const k = e.target.closest('.key[data-k]'); if (k) { press(k, true); k.setPointerCapture?.(e.pointerId); } });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => keysEl.addEventListener(t, e => press(e.target.closest('.key[data-k]'), false)));
+  addEventListener('keydown', e => {
+    const k = keysVisible && !e.target.closest?.('input,textarea,[contenteditable]') && keys[codeKey[e.code]];
+    if (!k) return;
+    press(k, true);
+    if (e.code === 'Space') e.preventDefault(); // keep the keycaps in view; F1/F5 keep their browser meaning
+  });
+  addEventListener('keyup', e => press(keys[codeKey[e.code]], false));
+  addEventListener('blur', () => Object.values(keys).forEach(k => press(k, false)));
 
   /* ---- Molang inspector illustration: live-looking values + curve ---- */
   const spark = document.getElementById('spark'), area = spark.querySelector('.area'), line = spark.querySelector('.line');
@@ -1642,11 +2034,348 @@ html:not([lang=en]) .en-only{display:none!important}
   /* ---- Copy command ---- */
   const toast = document.getElementById('toast');
   const show = msg => { toast.textContent = msg; toast.classList.add('show'); clearTimeout(show.t); show.t = setTimeout(() => toast.classList.remove('show'), 2200); };
+  addEventListener('dragstart', e => e.preventDefault());
   document.getElementById('copy').addEventListener('click', async () => {
     const text = [...document.querySelectorAll('#cmd code')].map(c => c.textContent).join(' && ');
     try { await navigator.clipboard.writeText(text); show(msg('copied')); }
-    catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('cmd')); getSelection().removeAllRanges(); getSelection().addRange(r); show(msg('selected')); }
+    catch {
+      const ta = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;user-select:text;-webkit-user-select:text';
+      document.body.append(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch {}
+      ta.remove(); show(msg(ok ? 'copied' : 'selected'));
+    }
   });
+})();
+</script>
+<script>
+/* ---- Hero app demo: scroll-driven mock of YSM Tools + Material You cursor (第 148 节) ----
+   .app-demo is a tall track with a sticky stage. Scroll progress p (0–1) drives a fixed
+   timeline: app splash → window opens and grows → a random cover is picked → loading →
+   preview → window closes, then the page goes on to the download stage. Everything is
+   computed from p, so scrolling back plays it in reverse.
+   View only: #aw-shield covers the stage and takes every click; the cursor reads what is
+   under it (elementsFromPoint) to show labels and the hover look (.is-hover). */
+(() => {
+  const demo = document.getElementById('app-demo'), frame = document.getElementById('aw-frame');
+  if (!demo || !frame) return;
+  const win = document.getElementById('aw-win'), splash = document.getElementById('aw-splash'), shield = document.getElementById('aw-shield');
+  const icon = n => `<span class="icon">${n}</span>`;
+
+  /* ---------- text (zh, en) ---------- */
+  const T = {
+    title: ['YSM工具', 'YSM Tools'], min: ['最小化', 'Minimize'], max: ['最大化', 'Maximize'], close: ['关闭', 'Close'],
+    import: ['导入模型文件夹', 'Import model folder'], zip: ['导入 ZIP 或 YSM 模型', 'Import ZIP or YSM model'], lang: ['语言', 'Language'], theme: ['切换主题', 'Toggle theme'], full: ['全屏', 'Full screen'],
+    viewer: ['查看器', 'Viewer'], preview: ['预览', 'Preview'], details: ['详情', 'Details'], settings: ['设置', 'Settings'], library: ['模型库', 'Library'],
+    search: ['搜索模型', 'Search models'], all: ['全部', 'All'], fav: ['收藏', 'Favorites'], recent: ['最近', 'Recent'], add: ['导入模型', 'Import model'], load: ['加载', 'Load'],
+    walk: ['走', 'Walk'], run: ['跑', 'Run'], jump: ['跳', 'Jump'], wheel: ['动作轮盘', 'Action wheel'], play: ['操控模式', 'Play mode'], hold: ['手持物品', 'Held item'],
+    status: ['角色状态', 'Character status'], config: ['模型配置', 'Model config'], light: ['光照调节', 'Lighting'], reset: ['重置姿势', 'Reset pose'], mute: ['静音', 'Mute'], more: ['更多', 'More'],
+    s1: ['读取模型包…', 'Reading model pack…'], s2: ['解析动画与 Molang…', 'Parsing animations & Molang…'], s3: ['生成封面…', 'Building cover…'],
+    wave: ['挥手', 'Wave'], spin: ['转圈', 'Spin'], nod: ['点头', 'Nod'], dance: ['跳舞', 'Dance'], bow: ['鞠躬', 'Bow'], sit: ['坐下', 'Sit'], closeWheel: ['关闭轮盘', 'Close wheel'],
+    n_cherry: ['樱桃', 'Cherry'], n_mint: ['薄荷', 'Mint'], n_yuzu: ['柚子', 'Yuzu']
+  };
+  const isEn = () => document.documentElement.lang === 'en';
+  const t = k => (T[k] ? T[k][isEn() ? 1 : 0] : k);
+  const applyText = (root = frame) => root.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+
+  /* ---------- mock characters: flat 2D SVG figures, no model files ---------- */
+  const CHARS = [
+    { id: 'cherry', hair: '#e57a9c', skin: '#ffe3d4', shirt: '#fff2f7', accent: '#c1589a', pants: '#874c8a', shoe: '#4a2a4c', blush: '#f7a8bf', c1: '#ffd6e3', c2: '#ffe9b8' },
+    { id: 'mint', hair: '#3fa77a', skin: '#ffe6d6', shirt: '#e8f0ff', accent: '#5b9be6', pants: '#33507e', shoe: '#1d2c47', blush: '#f3b4a8', c1: '#d4f3e2', c2: '#dbe5ff' },
+    { id: 'yuzu', hair: '#e8894f', skin: '#ffe4cf', shirt: '#fff6dc', accent: '#d6a828', pants: '#8a4f45', shoe: '#4a2a22', blush: '#f5ad8f', c1: '#ffe9b8', c2: '#ffdad3' }
+  ];
+  function figure(c) {
+    const R = (x, y, w, h, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+    const sh = (x, y, w, h) => R(x, y, w, h, 'rgba(40,10,40,.1)');
+    const eye = '#2b2230';
+    const el = document.createElement('div');
+    el.className = 'fig idle';
+    el.innerHTML = `<svg viewBox="0 0 128 256" aria-hidden="true"><ellipse cx="64" cy="254" rx="50" ry="7" fill="rgba(40,10,40,.16)"/><g class="bob">
+      <g class="legL">${R(32, 160, 32, 96, c.pants)}${R(32, 240, 32, 16, c.shoe)}${sh(56, 160, 8, 96)}</g>
+      <g class="legR">${R(64, 160, 32, 96, c.pants)}${R(64, 240, 32, 16, c.shoe)}${sh(88, 160, 8, 96)}</g>
+      <g class="torso">${R(32, 64, 64, 96, c.shirt)}${R(57, 64, 14, 22, c.accent)}${R(32, 144, 64, 7, c.accent)}${sh(88, 64, 8, 96)}
+        <g class="armL">${R(4, 68, 28, 96, c.skin)}${R(4, 68, 28, 34, c.shirt)}${R(4, 100, 28, 4, c.accent)}${sh(26, 68, 6, 96)}</g>
+        <g class="armR">${R(96, 68, 28, 96, c.skin)}${R(96, 68, 28, 34, c.shirt)}${R(96, 100, 28, 4, c.accent)}${sh(118, 68, 6, 96)}<g class="item" transform="rotate(28 110 160)"><rect x="106" y="112" width="8" height="64" rx="4" fill="url(#aw-macaron)"/><circle cx="110" cy="108" r="10" fill="#ffd966"/></g></g>
+        <g class="head">${R(32, 0, 64, 64, c.skin)}${R(32, 0, 64, 16, c.hair)}${R(32, 0, 10, 34, c.hair)}${R(86, 0, 10, 34, c.hair)}${R(47, 30, 10, 13, eye)}${R(71, 30, 10, 13, eye)}${R(47, 30, 5, 5, '#fff')}${R(71, 30, 5, 5, '#fff')}${R(41, 47, 9, 4, c.blush)}${R(78, 47, 9, 4, c.blush)}${R(60, 52, 8, 3, '#c9846f')}${sh(88, 16, 8, 48)}</g>
+      </g></g></svg>`;
+    return el;
+  }
+  const place = (el, fh, feet) => { el.style.setProperty('--fh', fh); el.style.setProperty('--feet', feet); return el; };
+
+  /* M3 Expressive polar shape r = 1 + a·cos nθ (sharp = pointier petals) */
+  const shape = (n, a, rot = 0, sharp = false, r0 = .78) => {
+    let d = '';
+    for (let i = 0; i <= 120; i++) {
+      const th = i / 120 * Math.PI * 2;
+      let k = Math.cos(n * (th + rot));
+      if (sharp) k = Math.sign(k) * Math.pow(Math.abs(k), .6);
+      const r = r0 * (1 + a * k);
+      d += (i ? 'L' : 'M') + (r * Math.cos(th)).toFixed(3) + ' ' + (r * Math.sin(th)).toFixed(3);
+    }
+    return d + 'Z';
+  };
+
+  /* ---------- library ---------- */
+  const grid = document.getElementById('aw-grid');
+  for (const c of CHARS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.tabIndex = -1; b.className = 'aw-card'; b.dataset.card = c.id;
+    b.style.cssText = `--c1:${c.c1};--c2:${c.c2}`;
+    b.innerHTML = `<div class="cv"></div><div class="meta"><b data-t="n_${c.id}"></b></div>`;
+    b.querySelector('.cv').append(place(figure(c), '72%', '9%'));
+    grid.append(b);
+  }
+  const add = document.createElement('button');
+  add.type = 'button'; add.tabIndex = -1; add.className = 'aw-card add'; add.dataset.tip = 'add';
+  add.innerHTML = `${icon('add_photo_alternate')}<span data-t="add"></span>`;
+  grid.append(add);
+  function sizeRings() {
+    grid.querySelectorAll('.aw-card:not(.add)').forEach(el => {
+      const w = el.offsetWidth, h = el.offsetHeight;
+      if (!w) return;
+      el.querySelector('.ring')?.remove();
+      // pathLength = whole dash periods (18+14=32) so the dash pattern closes at the start corner without a gap
+      const per = 2 * (w + h - 8) - (8 - 2 * Math.PI) * 24;
+      const len = Math.max(32, Math.round(per / 32) * 32);
+      el.insertAdjacentHTML('beforeend', `<svg class="ring" viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="24" pathLength="${len}"/></svg>`);
+    });
+  }
+
+  /* ---------- action wheel (one page, six actions) ---------- */
+  const WHEEL = [['wave', 'waving_hand'], ['spin', 'autorenew'], ['nod', 'sentiment_satisfied'], ['dance', 'music_note'], ['bow', 'emoji_people'], ['sit', 'chair']];
+  // icon list for tools/update-site-icons.mjs:
+  // icon('waving_hand') icon('autorenew') icon('sentiment_satisfied') icon('music_note') icon('emoji_people') icon('chair') icon('play_circle')
+  const wheel = document.getElementById('aw-wheel');
+  {
+    const R = 150, r = 52, n = WHEEL.length;
+    let svg = '<svg viewBox="-150 -150 300 300">', labels = '';
+    WHEEL.forEach(([k, ic], i) => {
+      const a0 = (i / n - .25 - .5 / n) * Math.PI * 2, a1 = a0 + Math.PI * 2 / n, am = (a0 + a1) / 2;
+      const pt = (rad, a) => `${(rad * Math.cos(a)).toFixed(2)} ${(rad * Math.sin(a)).toFixed(2)}`;
+      svg += `<path data-wact="${k}" data-tip="${k}" d="M${pt(r, a0)}L${pt(R, a0)}A${R} ${R} 0 0 1 ${pt(R, a1)}L${pt(r, a1)}A${r} ${r} 0 0 0 ${pt(r, a0)}Z"/>`;
+      labels += `<span class="lbl" style="left:${150 + 101 * Math.cos(am)}px;top:${150 + 101 * Math.sin(am)}px">${icon(ic)}<span data-t="${k}"></span></span>`;
+    });
+    wheel.querySelector('.w').innerHTML = svg + '</svg>' + labels + `<button class="mid" type="button" tabindex="-1" data-tip="closeWheel">${icon('close')}</button>`;
+  }
+
+  /* ---------- splash (same look as the app's 启动窗口) ---------- */
+  splash.style.setProperty('--h', (Math.random() * 360).toFixed(1));
+  document.getElementById('aw-sp-ver').textContent = document.querySelector('[data-version]')?.textContent || '';
+  const spShape = splash.querySelector('.shp path'), spHalo = splash.querySelector('.halo path');
+  const spWave = splash.querySelector('.wv'), spTrack = splash.querySelector('.trk');
+  const MAC = ['#f4a3bd', '#ffc29b', '#ffd966', '#8fd9b0', '#9cc0ff', '#c9a8f5'];
+  const bits = [];
+  {
+    const box = splash.querySelector('.aw-sp-bits'), CARD = { l: -148, r: 148, t: -56, b: 204 }, BADGE = { x: 0, y: -104, r: 108 };
+    const radii = Array.from({ length: 11 }, () => 12 + Math.random() * 20).sort((a, b) => b - a);
+    for (const r of radii) {
+      for (let k = 0; k < 300; k++) {
+        const x = (Math.random() * 2 - 1) * (300 - r), y = (Math.random() * 2 - 1) * (280 - r);
+        const dx = Math.max(CARD.l - x, 0, x - CARD.r), dy = Math.max(CARD.t - y, 0, y - CARD.b);
+        if (Math.hypot(dx, dy) < r + 10 || Math.hypot(x - BADGE.x, y - BADGE.y) < BADGE.r + r + 10 || bits.some(o => Math.hypot(o.x - x, o.y - y) < o.r + r + 12)) continue;
+        const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        el.setAttribute('viewBox', '-1 -1 2 2');
+        el.style.cssText = `left:${x - r}px;top:${y - r}px;width:${2 * r}px;height:${2 * r}px`;
+        const [n, a, sharp] = [[4, .16, 0], [6, .07, 0], [8, .1, 1], [9, .06, 0], [12, .045, 0]][bits.length % 5];
+        el.innerHTML = `<path fill="${MAC[bits.length % MAC.length]}" d="${shape(n, a, Math.random(), !!sharp, .95)}"/>`;
+        box.append(el);
+        bits.push({ x, y, r, el, d: Math.hypot(x, y), rot: Math.random() * 360 });
+        break;
+      }
+    }
+    bits.sort((a, b) => a.d - b.d);
+  }
+  // the badge shape keeps morphing like the app (time-based, only while the splash shows)
+  const SEQ = [[9, .06, 0], [5, .1, 0], [10, .05, 1], [4, .16, 0], [8, .1, 1], [12, .045, 0]];
+  let spRaf = 0, spVisible = false;
+  function spTick(now) {
+    const ph = now / 900, i = Math.floor(ph) % SEQ.length, f = ph % 1, [n, a, sharp] = SEQ[i];
+    spShape.setAttribute('d', shape(n, a * Math.sin(f * Math.PI) * 1.6, now / 3000, !!sharp, .95));
+    spHalo.setAttribute('d', shape(SEQ[(i + 3) % SEQ.length][0], .05, -now / 4000, false, .98));
+    spRaf = spVisible ? requestAnimationFrame(spTick) : 0;
+  }
+  function drawWave(v) {
+    const W = 216, end = Math.max(0, Math.min(1, v)) * (W - 6), amp = v > .985 ? 0 : 3, ph = v * 18;
+    let d = 'M3 6';
+    for (let x = 3; x <= end; x += 2) d += `L${x.toFixed(1)} ${(6 + amp * Math.sin(x / 6 + ph)).toFixed(2)}`;
+    spWave.setAttribute('d', end > 3 ? d : '');
+    spTrack.setAttribute('d', end + 8 < W - 3 ? `M${Math.max(3, end + 8)} 6L${W - 3} 6` : '');
+  }
+
+  /* ---------- timeline ---------- */
+  const pick = CHARS[Math.floor(Math.random() * CHARS.length)];
+  const pickCard = grid.querySelector(`[data-card="${pick.id}"]`);
+  const stage = document.getElementById('aw-stage'), status = document.getElementById('aw-status');
+  const load = document.getElementById('aw-load'), loadPath = load.querySelector('path'), bar = load.querySelector('.aw-bar i'), steps = load.querySelector('.aw-steps');
+  const walkBtn = win.querySelector('[data-loco="walk"]'), wheelBtn = win.querySelector('.aw-tb .pri'), wavePath = wheel.querySelector('[data-wact="wave"]');
+  const views = win.querySelectorAll('.aw-view');
+  let fig = null, k = 1;
+  const S = {};
+  const once = (key, val, fn) => { if (S[key] !== val) { S[key] = val; fn(val); } };
+  const seg = (p, a, b) => Math.min(1, Math.max(0, (p - a) / (b - a)));
+  const out3 = x => 1 - (1 - x) ** 3, in2 = x => x * x, inOut = x => (x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
+  const backOut = x => 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2;
+
+  function layout() {
+    k = Math.min(1.5, frame.clientWidth / 1120, frame.clientHeight / 700);
+    sizeRings();
+  }
+  function setView(v) {
+    views.forEach(el => { el.hidden = el.dataset.view !== v; });
+    win.querySelector('.aw-ri[data-tip="library"]').classList.toggle('on', v === 'library');
+    win.querySelector('.aw-ri[data-tip="viewer"]').classList.toggle('on', v === 'viewer');
+    win.querySelector('.aw-rs[data-tip="preview"]').classList.toggle('on', v === 'viewer');
+  }
+  function render() {
+    raf = 0;
+    const r = demo.getBoundingClientRect(), range = Math.max(1, r.height - innerHeight);
+    const pRaw = -r.top / range, p = Math.min(1, Math.max(0, pRaw));
+
+    // 1. splash lands, fills its progress bar, then leaves
+    const sIn = seg(pRaw, -.12, .03), sOut = seg(p, .13, .18), sAlpha = out3(sIn) * (1 - out3(sOut));
+    splash.style.opacity = sAlpha.toFixed(3);
+    splash.style.transform = `translateY(${((1 - out3(sIn)) * 90 - sOut * 30).toFixed(1)}px) rotate(${((1 - out3(sIn)) * -8).toFixed(2)}deg) scale(${(k * (.6 + .4 * backOut(sIn)) * (1 - .12 * sOut)).toFixed(4)})`;
+    bits.forEach((b, i) => {
+      const v = out3(seg(pRaw, -.06 + i * .006, -.01 + i * .006)) * (1 - out3(sOut));
+      b.el.style.opacity = v.toFixed(3);
+      b.el.style.transform = `translateY(${((1 - v) * 30).toFixed(1)}px) rotate(${(b.rot + p * 900).toFixed(1)}deg) scale(${(.5 + .5 * v).toFixed(3)})`;
+    });
+    drawWave(seg(p, .02, .13));
+    spVisible = sAlpha > .01;
+    if (spVisible && !spRaf) spRaf = requestAnimationFrame(spTick);
+
+    // 2. the window opens small, grows to full size; 7. closes at the end
+    // the window "launches" once p passes .17: a time-based open animation (.opening) on top of the scroll scale
+    const opened = p >= .17, grow = seg(p, .2, .38), wOut = seg(p, .86, .96);
+    once('open', opened, v => { win.classList.remove('opening'); if (v) { void win.offsetWidth; win.classList.add('opening'); } });
+    win.style.opacity = opened ? (1 - out3(wOut)).toFixed(3) : '0';
+    win.style.transform = `translateY(${(-in2(wOut) * 60).toFixed(1)}px) scale(${(k * (.42 + .58 * inOut(grow)) * (1 - .3 * in2(wOut))).toFixed(4)})`;
+    win.style.visibility = opened && wOut < 1 ? '' : 'hidden';
+
+    // 3. a random cover is picked in the library
+    once('view', p < .48 ? 'library' : 'viewer', setView);
+    once('pick', p >= .39 && p < .48, v => pickCard.classList.toggle('pick', v));
+    once('press', p >= .45 && p < .48, v => pickCard.classList.toggle('press', v));
+
+    // 4. loading (shape morph + bar follow the scroll)
+    const lp = seg(p, .48, .62), loading = p >= .48 && lp < 1;
+    once('loading', loading, v => { load.hidden = !v; });
+    if (loading) {
+      const NS = [9, 4, 8, 6, 12], ph = lp * NS.length * 1.4, si = Math.floor(ph) % NS.length;
+      loadPath.setAttribute('d', shape(NS[si], .14 * Math.sin((ph % 1) * Math.PI), lp * 6, si % 2 === 0));
+      bar.style.width = (lp * 100).toFixed(1) + '%';
+      once('step', lp < .4 ? 's1' : lp < .75 ? 's2' : 's3', v => { steps.dataset.t = v; steps.textContent = t(v); });
+    }
+
+    // 5. preview: the figure pops in, walks, the wheel opens and it waves
+    once('fig', p >= .62, v => {
+      if (v) {
+        fig = place(figure(pick), '300px', '128px');
+        fig.classList.add('pop');
+        setTimeout(() => fig && fig.classList.remove('pop'), 900);
+        stage.append(fig);
+        status.innerHTML = `<span>${icon('check_circle')}<span data-t="n_${pick.id}"></span></span>`;
+        applyText(status);
+        S.loco = S.act = undefined;
+      } else { fig?.remove(); fig = null; }
+      status.hidden = !v;
+    });
+    if (fig) {
+      once('loco', p >= .66 && p < .72 ? 'walk' : 'idle', v => { fig.classList.remove('idle', 'walk'); fig.classList.add(v); walkBtn.classList.toggle('on', v === 'walk'); });
+      once('act', p >= .79 && p < .9, v => fig.classList.toggle('act-wave', v));
+    }
+    once('wheel', p >= .73 && p < .79, v => { wheel.hidden = !v; wheelBtn.classList.toggle('on', v); });
+    once('hot', p >= .76 && p < .79, v => wavePath.classList.toggle('hot', v));
+    refreshHover();
+  }
+  let raf = 0;
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(render); };
+  addEventListener('scroll', schedule, { passive: true });
+  new MutationObserver(() => { applyText(); if (S.step) steps.textContent = t(S.step); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
+  /* ---------- Material You cursor (view only: hover shows labels, clicks do nothing) ----------
+     Same approach as antigravity.google CustomCursor: hide the native cursor over the area,
+     follow with a 0.35s power2.out-like ease, pop in with back.out(1.7), pop out with power2.in. */
+  const cur = document.getElementById('aw-cursor');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const A = cur.querySelector('.c-arrow'), B = cur.querySelector('.c-blob'), P = cur.querySelector('.c-pill');
+  const blobPath = B.querySelector('path'), pill = P.querySelector('.pl'), pillTx = pill.querySelector('.tx'), pillIc = pill.querySelector('.icon');
+  const grad = document.getElementById('awc-grad');
+  const PILLS = [['#ffd6e3', '#5c1530'], ['#ffe2cc', '#4a2410'], ['#ffe9b8', '#2c1f00'], ['#d4f3e2', '#0d2c1f'], ['#dbe5ff', '#0f1c3d'], ['#ecdcff', '#2a1052']];
+  let tx = -1, ty = -1, ax = 0, ay = 0, bx = 0, by = 0, inside = false, cRaf = 0, last = 0, amp = .05, ampT = .05, bs = 1, bsT = 1, rot = 0, hue = 0, hoverKey = '', offUntil = 0, hovered = null;
+  cur.classList.toggle('ready', fine.matches);
+  fine.addEventListener?.('change', () => cur.classList.toggle('ready', fine.matches));
+
+  const overWin = (x, y) => {
+    if (+win.style.opacity < .3 || win.style.visibility === 'hidden') return false;
+    const r = win.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+  const under = (x, y) => document.elementsFromPoint(x, y).find(n => n !== shield && win.contains(n));
+  function target(el) {
+    const b = el && el.closest('button,[data-wact]');
+    if (!b || !win.contains(b)) return null;
+    let label = b.dataset.card ? t('load') + ' · ' + t('n_' + b.dataset.card) : t(b.dataset.tip || '');
+    if (b.closest('.aw-rail') || b.classList.contains('add')) label = '';   // already show their text
+    const ic = b.dataset.card ? 'play_circle' : b.dataset.wact ? (WHEEL.find(w => w[0] === b.dataset.wact) || [])[1] : (b.querySelector('.icon')?.textContent || '');
+    return { key: (b.dataset.card || b.dataset.tip || b.dataset.wact || 'b') + label, label, ic, el: b };
+  }
+  function setHover(h) {
+    const el = h ? h.el : null;
+    if (el !== hovered) { hovered?.classList.remove('is-hover'); el?.classList.add('is-hover'); hovered = el; }
+    cur.classList.toggle('hov', !!h);
+    ampT = h ? .16 : .05; bsT = h ? 1.35 : 1;
+    const key = h ? h.key : '';
+    if (key === hoverKey) return;
+    hoverKey = key;
+    if (h && h.label) {
+      let sum = 0; for (const ch of h.label) sum += ch.codePointAt(0);
+      const [bg, fg] = PILLS[sum % PILLS.length];
+      pill.style.setProperty('--pill-bg', bg); pill.style.setProperty('--pill-fg', fg);
+      pillTx.textContent = h.label; pillIc.textContent = h.ic || ''; pillIc.hidden = !h.ic;
+      pill.classList.add('show');
+    } else pill.classList.remove('show');
+  }
+  function loop(now) {
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    const kA = reduce ? 1 : 1 - Math.exp(-dt / .012), kB = reduce ? 1 : 1 - Math.exp(-dt / .09), kS = 1 - Math.exp(-dt / .14);
+    ax += (tx - ax) * kA; ay += (ty - ay) * kA;
+    bx += (tx - bx) * kB; by += (ty - by) * kB;
+    amp += (ampT - amp) * kS; bs += (bsT - bs) * kS;
+    rot += dt * (hoverKey ? 70 : 30); hue = (hue + dt * 50) % 360;
+    A.style.transform = `translate3d(${ax}px,${ay}px,0)`;
+    B.style.transform = `translate3d(${bx}px,${by}px,0) scale(${bs})`;
+    P.style.transform = `translate3d(${bx + 22}px,${by + 26}px,0)`;
+    blobPath.setAttribute('d', shape(8, amp, rot * Math.PI / 180, amp > .1));
+    grad.setAttribute('gradientTransform', `rotate(${hue.toFixed(1)} .5 .5)`);
+    cRaf = inside || now < offUntil ? requestAnimationFrame(loop) : 0;
+  }
+  function enter() {
+    if (inside) return;
+    inside = true; shield.style.cursor = 'none';
+    ax = bx = tx; ay = by = ty;
+    cur.classList.add('on');
+    if (!cRaf) { last = 0; cRaf = requestAnimationFrame(loop); }
+  }
+  function leave() {
+    if (!inside) return;
+    inside = false; shield.style.cursor = ''; offUntil = performance.now() + 300;
+    cur.classList.remove('on'); setHover(null);
+  }
+  function refreshHover() {
+    if (tx < 0 || !fine.matches) return;
+    if (!overWin(tx, ty)) return leave();
+    enter();
+    setHover(target(under(tx, ty)));
+  }
+  shield.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; tx = e.clientX; ty = e.clientY; refreshHover(); }, { passive: true });
+  shield.addEventListener('pointerleave', () => { tx = ty = -1; leave(); });
+  // view only: nothing under the shield can be clicked, focused or selected
+  for (const type of ['click', 'dblclick', 'contextmenu', 'mousedown', 'pointerdown']) shield.addEventListener(type, e => e.preventDefault());
+
+  new ResizeObserver(() => { layout(); schedule(); }).observe(frame);
+  layout(); applyText(); render();
 })();
 </script>
 </body>
