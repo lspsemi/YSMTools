@@ -42,7 +42,7 @@ const CHANGELOG = 'site/changelog.json';
 const PUBLIC_CHANGELOG_LIMIT = 5;
 const SITE_HTML = 'site/index.html';
 const EXCLUDE = ['AGENTS.md', 'CLAUDE.md', 'docs', '.claude', 'output', '介绍视频', '打包软件.bat', '发布到GitHub.bat', 'tools/ysmtools-menu.mjs', 'public/__test__'];
-const SITE_PATHS = ['site', '.github/workflows/pages.yml', 'tools/update-site-icons.mjs', 'tools/ysmtools.mjs', 'tools/publish-site-changelog.mjs'];
+const SITE_PATHS = ['site', '.github/workflows/pages.yml', 'tools/update-site-icons.mjs', 'tools/update-site-fonts.mjs', 'tools/ysmtools.mjs', 'tools/publish-site-changelog.mjs'];
 const INSTALLER_DIR = 'src-tauri/target/release/bundle/nsis';
 // Installer names (docs §83): Tauri names the local file after productName ("YSM工具" from
 // 1.1.16, "YSM模型工具" before); GitHub gets an ASCII copy (it rewrites non-ASCII asset names).

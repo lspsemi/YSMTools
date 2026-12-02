@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>YSM工具 · 下载</title>
-<meta name="description" content="YSM工具：查看与调试 Yes Steve Model 模型。全新 Material 3 Expressive 界面。">
+<title>YSM Tools · 下载</title>
+<meta name="description" content="YSM Tools：查看与调试 Yes Steve Model 模型。全新 Material 3 Expressive 界面。">
 <meta name="theme-color" content="#fff7fb">
 <link rel="icon" href="assets/app-logo.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@8..144,25..151,100..1000,0..100&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<!-- Self-hosted text fonts (第 157 节): rebuild with node tools/update-site-fonts.mjs -->
+<link rel="preload" href="assets/fonts/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/resource-han-rounded-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/resource-han-rounded-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 <style>
 @font-face{font-family:"Material Symbols Outlined";src:url("assets/fonts/material-symbols-outlined.woff2") format("woff2");font-weight:400 500;font-display:block}
 
@@ -32,7 +34,7 @@
   --outline:#80747c; --outline-variant:#d2c2cc;
   --inverse-surface:#362e33; --inverse-on-surface:#fbedf3;
 
-  --font:"Google Sans Flex","Roboto Flex","HarmonyOS Sans SC","MiSans","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --font:"Google Sans Flex","YSM Rounded SC","HarmonyOS Sans SC","MiSans","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
   --mono:"Cascadia Code","JetBrains Mono",Consolas,ui-monospace,monospace;
 
   /* M3 Expressive motion: spatial springs */
@@ -94,7 +96,15 @@ img{display:block;max-width:100%}
 .appbar .lang-btn{margin-left:auto;padding:0 16px 0 12px;gap:8px;min-width:84px}
 @media (min-width:880px){.nav{display:flex}.appbar .lang-btn{margin-left:8px}}
 .brand{white-space:nowrap}
+/* Brand name: "YSM Tools" in both languages, macaron gradient text (第 156 节). */
+.brand-name{font-weight:800;font-variation-settings:"wdth" 120,"ROND" 100;background:linear-gradient(100deg,#f48fb1 0%,#ffab76 22%,#f2c14e 42%,#6fd0a0 62%,#7aaefc 80%,#b392f0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(135,76,138,.16))}
 @media (max-width:479px){.appbar .btn.filled{width:40px;padding:0}.appbar .btn.filled>span:not(.icon){display:none}.appbar .lang-btn{min-width:0}}
+/* Top bar hover: one macaron rainbow color per button, red → violet left to right (第 160 节). */
+.nav a:nth-child(1){--hv:#f6a3a8}.nav a:nth-child(2){--hv:#ffbd8a}.nav a:nth-child(3){--hv:#f5d575}
+.nav a:nth-child(4){--hv:#a3deb2}.nav a:nth-child(5){--hv:#92d8dc}.nav a:nth-child(6){--hv:#a6c3fa}
+.appbar .lang-btn{--hv:#c9b0f4}
+.nav a:hover,.appbar .lang-btn:hover{background:color-mix(in srgb,var(--hv) 58%,transparent);color:color-mix(in srgb,var(--hv) 30%,#2d2230)}
+.appbar .lang-btn:hover::after{opacity:0}
 
 /* ---------- Expressive shapes ---------- */
 .shape{position:relative;display:grid;place-items:center;isolation:isolate}
@@ -153,6 +163,9 @@ section.block{padding:96px 0 0}
 .sec-label{display:inline-flex;align-items:center;gap:8px;color:var(--primary);font-weight:600;font-size:14px;letter-spacing:.08em}
 .sec-label .icon{font-size:20px}
 h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;letter-spacing:-.015em;font-variation-settings:"wdth" 115,"opsz" 96,"ROND" 100}
+/* Every section heading: the shared macaron gradient, one continuous sweep over the whole heading (第 161 节). */
+h2{width:fit-content;max-width:100%;background:linear-gradient(100deg,#f48fb1 0%,#ffab76 22%,#f2c14e 42%,#6fd0a0 62%,#7aaefc 80%,#b392f0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(135,76,138,.16))}
+h2 span,h2 .brand-name{background:none;color:inherit;filter:none;font-variation-settings:inherit}
 .sec-head p{margin:0;color:var(--on-surface-variant);font-size:18px}
 
 /* ---------- Feature bento ---------- */
@@ -272,7 +285,6 @@ h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;lett
 .step .num{--shape-fill:color-mix(in srgb,var(--sc) 70%,#fff);color:#2d2230}
 .step h3{color:color-mix(in srgb,var(--sc) 30%,#2d2230)}
 #start .sec-label{color:color-mix(in srgb,var(--macaron-6) 75%,#2d2230)}
-#start .sec-head h2{width:fit-content;max-width:100%;background:linear-gradient(100deg,#f48fb1 0%,#ffab76 22%,#f2c14e 42%,#6fd0a0 62%,#7aaefc 80%,#b392f0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(135,76,138,.16))}
 
 /* ---------- Download ---------- */
 .dl{position:relative;overflow:hidden;border-radius:var(--r-xxl);background:var(--primary-container);color:var(--on-primary-container);padding:40px 24px;display:grid;gap:36px}
@@ -301,7 +313,7 @@ h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;font-weight:800;lett
 /* macaron download panel */
 .dl{background:linear-gradient(125deg,color-mix(in srgb,var(--macaron-1) 30%,#fff) 0%,color-mix(in srgb,var(--macaron-2) 26%,#fff) 26%,color-mix(in srgb,var(--macaron-3) 26%,#fff) 46%,color-mix(in srgb,var(--macaron-4) 24%,#fff) 68%,color-mix(in srgb,var(--macaron-5) 26%,#fff) 86%,color-mix(in srgb,var(--macaron-6) 28%,#fff) 100%);color:#2d2230}
 .dl .sec-label{color:color-mix(in srgb,var(--macaron-6) 75%,#2d2230)}
-.dl h2>span{background:linear-gradient(100deg,#e57a9c 0%,#ee9a66 25%,#c9981a 48%,#3fa679 70%,#4b8ad8 88%,#8f6fd6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
 .dl .wavy .wave{stroke:url(#waveGrad)}
 .dl .wavy .track{stroke:rgba(255,255,255,.7)}
 .dl .req{background:rgba(255,255,255,.82);box-shadow:0 8px 24px -12px rgba(135,76,138,.25)}
@@ -693,7 +705,7 @@ html:not([lang=en]) .en-only{display:none!important}
 .aw-sp-badge img{position:relative;width:46%;animation:aw-breathe 2.4s ease-in-out infinite}
 @keyframes aw-breathe{50%{transform:scale(1.05)}}
 .aw-sp-card{position:absolute;left:32px;right:32px;top:164px;bottom:16px;padding:76px 24px 20px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:28px;color:var(--on-surface);background:linear-gradient(to bottom,color-mix(in oklch,var(--sp-active) 7%,var(--surface-container-low)),var(--surface-container-low) 55%);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--sp-active) 14%,transparent),0 1px 3px rgba(0,0,0,.12),0 12px 32px -6px rgba(60,20,60,.22)}
-.aw-sp-card b{font-size:26px;font-weight:600;letter-spacing:0}
+.aw-sp-card b{font-size:26px;font-weight:800;letter-spacing:0}
 .aw-sp-card small{font-size:14px;color:var(--on-surface-variant)}
 .aw-sp-card svg{width:216px;height:12px;margin-top:22px;overflow:visible}
 .aw-sp-card .trk{fill:none;stroke:var(--sp-track);stroke-width:4;stroke-linecap:round}
@@ -707,7 +719,7 @@ html:not([lang=en]) .en-only{display:none!important}
 
 <header class="appbar" id="appbar">
   <div class="wrap">
-    <a class="brand" href="#top"><span class="shape brand-mark" data-shape="random"><img src="assets/app-logo.svg" alt="" width="28" height="28"></span><span data-en="YSM Tools">YSM工具</span></a>
+    <a class="brand" href="#top"><span class="shape brand-mark" data-shape="random"><img src="assets/app-logo.svg" alt="" width="28" height="28"></span><span class="brand-name">YSM Tools</span></a>
     <nav class="nav" aria-label="页面导航" data-en-aria-label="Page navigation">
       <a class="zh-only" href="#design">全新界面</a>
       <a href="#features"><span data-en="Features">特性</span></a>
@@ -751,12 +763,12 @@ html:not([lang=en]) .en-only{display:none!important}
       </defs></svg>
       <div class="aw-splash" id="aw-splash">
         <div class="aw-sp-bits"></div>
-        <div class="aw-sp-card"><b data-t="title">YSM工具</b><small id="aw-sp-ver"></small><svg viewBox="0 0 216 12"><path class="trk"/><path class="wv"/></svg></div>
+        <div class="aw-sp-card"><b class="brand-name" data-t="title">YSM Tools</b><small id="aw-sp-ver"></small><svg viewBox="0 0 216 12"><path class="trk"/><path class="wv"/></svg></div>
         <div class="aw-sp-badge"><svg class="halo" viewBox="-1 -1 2 2"><path/></svg><svg class="shp" viewBox="-1 -1 2 2"><path/></svg><img src="assets/app-logo.svg" alt=""></div>
       </div>
       <div class="aw-win" id="aw-win">
         <div class="aw-cap">
-          <img src="assets/app-logo.svg" alt=""><span data-t="title">YSM工具</span>
+          <img src="assets/app-logo.svg" alt=""><span class="brand-name" data-t="title">YSM Tools</span>
           <div class="aw-wc">
             <button type="button" tabindex="-1" data-tip="min"><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button>
             <button type="button" tabindex="-1" data-tip="max"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1.5"/></svg></button>
@@ -764,7 +776,7 @@ html:not([lang=en]) .en-only{display:none!important}
           </div>
         </div>
         <div class="aw-head">
-          <div class="aw-brand"><span class="mk"><img src="assets/app-logo.svg" alt=""></span><span data-t="title">YSM工具</span></div>
+          <div class="aw-brand"><span class="mk"><img src="assets/app-logo.svg" alt=""></span><span class="brand-name" data-t="title">YSM Tools</span></div>
           <div class="aw-acts">
             <button class="aw-ib" type="button" tabindex="-1" data-tip="import"><span class="icon">drive_folder_upload</span></button>
             <button class="aw-ib" type="button" tabindex="-1" data-tip="zip"><span class="icon">folder_zip</span></button>
@@ -1080,8 +1092,8 @@ html:not([lang=en]) .en-only{display:none!important}
       <div class="shape deco" data-shape="cookie12" aria-hidden="true"></div>
       <div style="position:relative">
         <span class="sec-label"><span class="icon">download</span><span data-en="Download">下载</span></span>
-        <h2 style="margin-top:10px"><span data-en="Get YSM Tools">获取 YSM工具</span></h2>
-        <svg class="wavy" viewBox="0 0 360 14" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="waveGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="250" y2="0"><stop offset="0" stop-color="#e57a9c"/><stop offset=".3" stop-color="#ee9a66"/><stop offset=".5" stop-color="#d6a828"/><stop offset=".7" stop-color="#4fb589"/><stop offset=".85" stop-color="#5b9be6"/><stop offset="1" stop-color="#9d7fe0"/></linearGradient></defs><path class="track" d="M250 7 H356"/><path class="wave" id="wave"/></svg>
+        <h2 style="margin-top:10px"><span data-en="Get">获取</span> <span class="brand-name">YSM Tools</span></h2>
+        <svg class="wavy" viewBox="0 0 360 14" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="waveGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="250" y2="0"><stop offset="0" stop-color="#f48fb1"/><stop offset=".3" stop-color="#ffab76"/><stop offset=".5" stop-color="#f2c14e"/><stop offset=".7" stop-color="#6fd0a0"/><stop offset=".85" stop-color="#7aaefc"/><stop offset="1" stop-color="#b392f0"/></linearGradient></defs><path class="track" d="M250 7 H356"/><path class="wave" id="wave"/></svg>
         <p class="lead"><span data-en="Current version &lt;strong data-version&gt;V1.1.23&lt;/strong&gt;. The installer is on GitHub; download and run &lt;code&gt;YSMTools_&amp;lt;version&amp;gt;_x64-setup.exe&lt;/code&gt;.">当前版本 <strong data-version>V1.1.23</strong>。</span></p>
         <div class="cta">
           <a class="btn filled lg" href="https://github.com/lspsemi/YSMTools/releases/latest" target="_blank" rel="noopener"><span class="icon">install_desktop</span><span data-en="Download installer">下载安装包</span></a>        </div>
@@ -1138,7 +1150,7 @@ html:not([lang=en]) .en-only{display:none!important}
 <footer>
   <div class="wrap">
     <div>
-      <a class="brand" href="#top"><span class="shape brand-mark" data-shape="random"><img src="assets/app-logo.svg" alt="" width="28" height="28"></span><span data-en="YSM Tools">YSM工具</span></a>
+      <a class="brand" href="#top"><span class="shape brand-mark" data-shape="random"><img src="assets/app-logo.svg" alt="" width="28" height="28"></span><span class="brand-name">YSM Tools</span></a>
     </div>
     <div>
       <h4><span data-en="Links">链接</span></h4>
@@ -1201,7 +1213,7 @@ html:not([lang=en]) .en-only{display:none!important}
 
   /* ---- Language: Chinese is in the markup, English sits next to it in data-en / data-en-<attr> ---- */
   const TEXT = {
-    zh: { title: 'YSM工具 · 下载', desc: document.querySelector('meta[name=description]').content,
+    zh: { title: 'YSM Tools · 下载', desc: document.querySelector('meta[name=description]').content,
           copied: '已复制到剪贴板', selected: '已选中，按 Ctrl+C 复制', dev: '开发中', latest: '最新版本', noNotes: '本版本暂无更新说明', clError: '更新日志暂时无法加载', clEmpty: '还没有更新日志', release: '下载此版本', types: { new: '新功能', improve: '改进', fix: '修复' }, other: 'EN', otherLabel: 'Switch to English', otherLang: 'en' },
     en: { title: 'YSM Tools · Download',
           desc: 'YSM Tools: open Yes Steve Model packs on your PC and preview the model, animations, action-wheel actions, sounds and cover as they appear in the game, and manage your local model library.',
@@ -2064,7 +2076,7 @@ html:not([lang=en]) .en-only{display:none!important}
 
   /* ---------- text (zh, en) ---------- */
   const T = {
-    title: ['YSM工具', 'YSM Tools'], min: ['最小化', 'Minimize'], max: ['最大化', 'Maximize'], close: ['关闭', 'Close'],
+    title: ['YSM Tools', 'YSM Tools'], min: ['最小化', 'Minimize'], max: ['最大化', 'Maximize'], close: ['关闭', 'Close'],
     import: ['导入模型文件夹', 'Import model folder'], zip: ['导入 ZIP 或 YSM 模型', 'Import ZIP or YSM model'], lang: ['语言', 'Language'], theme: ['切换主题', 'Toggle theme'], full: ['全屏', 'Full screen'],
     viewer: ['查看器', 'Viewer'], preview: ['预览', 'Preview'], details: ['详情', 'Details'], settings: ['设置', 'Settings'], library: ['模型库', 'Library'],
     search: ['搜索模型', 'Search models'], all: ['全部', 'All'], fav: ['收藏', 'Favorites'], recent: ['最近', 'Recent'], add: ['导入模型', 'Import model'], load: ['加载', 'Load'],
